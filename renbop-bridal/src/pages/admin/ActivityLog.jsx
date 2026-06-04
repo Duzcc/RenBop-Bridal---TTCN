@@ -62,7 +62,7 @@ const ActivityLog = () => {
         if (actionStr.includes('DELETE')) return 'bg-red-500';
         if (actionStr.includes('CREATE') || actionStr.includes('POST')) return 'bg-emerald-500';
         if (actionStr.includes('UPDATE') || actionStr.includes('PUT')) return 'bg-blue-500';
-        return 'bg-[#c9a96e]';
+        return 'bg-[#BFA06C]';
     };
 
     const filteredLogs = useMemo(() => {
@@ -81,7 +81,7 @@ const ActivityLog = () => {
 
     if (loading) return (
         <div className="flex items-center justify-center h-full">
-            <div className="animate-spin rounded-full h-12 w-12 border-4 border-[#c9a96e] border-t-transparent" />
+            <div className="animate-spin rounded-full h-12 w-12 border-4 border-[#BFA06C] border-t-transparent" />
         </div>
     );
 
@@ -89,29 +89,29 @@ const ActivityLog = () => {
         <div className="max-w-[1000px] mx-auto px-6 py-8 font-sans">
             <div className="flex flex-wrap items-center justify-between mb-8 gap-4">
                 <div>
-                    <h1 className="text-3xl font-black text-[#0d0e17] tracking-tight mb-2">Nhật ký hoạt động (Timeline)</h1>
-                    <p className="text-[#6b6b80] font-medium">Theo dõi chi tiết các thay đổi dữ liệu trong hệ thống và hỗ trợ Undo/Redo.</p>
+                    <h1 className="text-3xl font-black text-[#0D1F1A] tracking-tight mb-2">Nhật ký hoạt động (Timeline)</h1>
+                    <p className="text-[#6B6055] font-medium">Theo dõi chi tiết các thay đổi dữ liệu trong hệ thống và hỗ trợ Undo/Redo.</p>
                 </div>
-                <div className="flex items-center bg-white border border-[#e8e8f0] rounded-xl p-1.5 shadow-sm">
+                <div className="flex items-center bg-white border border-[#e8dfd0] rounded-xl p-1.5 shadow-sm">
                     <DateFilter onFilterChange={({ fromDate, toDate }) => { setFromDate(fromDate); setToDate(toDate); }} />
                 </div>
             </div>
 
-            <div className="relative border-l-2 border-[#e8e8f0] ml-6 pl-8 space-y-8 py-4">
+            <div className="relative border-l-2 border-[#e8dfd0] ml-6 pl-8 space-y-8 py-4">
                 {filteredLogs.map((log) => (
                     <div key={log.id} className="relative group">
                         {/* Timeline Dot */}
                         <div className={`absolute -left-[41px] w-5 h-5 rounded-full border-4 border-white shadow-sm flex items-center justify-center z-10 transition-transform group-hover:scale-125 ${getActionColor(log.action)}`} />
 
-                        <div className={`bg-white rounded-2xl border ${log.isReverted ? 'border-red-200 bg-red-50/30' : 'border-[#e8e8f0]'} shadow-sm p-5 transition-all hover:shadow-md`}>
+                        <div className={`bg-white rounded-2xl border ${log.isReverted ? 'border-red-200 bg-red-50/30' : 'border-[#e8dfd0]'} shadow-sm p-5 transition-all hover:shadow-md`}>
                             
                             <div className="flex items-start justify-between gap-4">
                                 <div>
                                     <div className="flex items-center gap-3 mb-2">
-                                        <span className="text-[12px] font-black uppercase tracking-widest text-[#0d0e17] bg-[#f8f8fc] px-2 py-1 rounded-md">
+                                        <span className="text-[12px] font-black uppercase tracking-widest text-[#0D1F1A] bg-[#faf6f0] px-2 py-1 rounded-md">
                                             {formatAction(log.action)}
                                         </span>
-                                        <span className="text-[12px] font-bold text-[#c9a96e]">
+                                        <span className="text-[12px] font-bold text-[#BFA06C]">
                                             {log.entityName} #{log.entityId || ''}
                                         </span>
                                         {log.isReverted && (
@@ -120,11 +120,11 @@ const ActivityLog = () => {
                                             </span>
                                         )}
                                     </div>
-                                    <p className="text-[14px] text-[#0d0e17] font-medium mb-3">
+                                    <p className="text-[14px] text-[#0D1F1A] font-medium mb-3">
                                         <span className="font-bold text-blue-600">{log.userEmail}</span> đã thực hiện thao tác trên hệ thống.
                                     </p>
                                     
-                                    <div className="flex items-center gap-4 text-[12px] font-bold text-[#9999b0]">
+                                    <div className="flex items-center gap-4 text-[12px] font-bold text-[#9E9288]">
                                         <span className="flex items-center gap-1.5"><Clock size={14} /> {new Date(log.createdAt).toLocaleString('vi-VN')}</span>
                                         <span className="flex items-center gap-1.5"><Tag size={14} /> {log.ipAddress}</span>
                                     </div>
@@ -133,7 +133,7 @@ const ActivityLog = () => {
                                 <div className="flex flex-col items-end gap-2">
                                     <button 
                                         onClick={() => setExpandedLog(expandedLog === log.id ? null : log.id)}
-                                        className="p-2 bg-[#f8f8fc] hover:bg-[#e8e8f0] rounded-xl text-[#6b6b80] transition-colors"
+                                        className="p-2 bg-[#faf6f0] hover:bg-[#e8dfd0] rounded-xl text-[#6B6055] transition-colors"
                                     >
                                         <ChevronDown size={18} className={`transition-transform duration-300 ${expandedLog === log.id ? 'rotate-180' : ''}`} />
                                     </button>
@@ -142,17 +142,17 @@ const ActivityLog = () => {
 
                             {/* Expanded Details & Undo */}
                             {expandedLog === log.id && (
-                                <div className="mt-5 pt-5 border-t border-[#f4f4f8] animate-in slide-in-from-top-2 duration-200">
+                                <div className="mt-5 pt-5 border-t border-[#f5f0ea] animate-in slide-in-from-top-2 duration-200">
                                     <div className="grid grid-cols-2 gap-4 mb-5">
-                                        <div className="bg-[#f8f8fc] p-4 rounded-xl border border-[#e8e8f0]">
-                                            <h4 className="text-[11px] font-black uppercase tracking-widest text-[#9999b0] mb-2">Giá trị trước đó (Previous Value)</h4>
-                                            <pre className="text-[11px] font-mono text-[#0d0e17] overflow-x-auto whitespace-pre-wrap max-h-[150px] admin-scroll">
+                                        <div className="bg-[#faf6f0] p-4 rounded-xl border border-[#e8dfd0]">
+                                            <h4 className="text-[11px] font-black uppercase tracking-widest text-[#9E9288] mb-2">Giá trị trước đó (Previous Value)</h4>
+                                            <pre className="text-[11px] font-mono text-[#0D1F1A] overflow-x-auto whitespace-pre-wrap max-h-[150px] admin-scroll">
                                                 {log.previousValue ? JSON.stringify(JSON.parse(log.previousValue), null, 2) : 'N/A'}
                                             </pre>
                                         </div>
-                                        <div className="bg-[#f8f8fc] p-4 rounded-xl border border-[#e8e8f0]">
-                                            <h4 className="text-[11px] font-black uppercase tracking-widest text-[#9999b0] mb-2">Giá trị mới (New Value)</h4>
-                                            <pre className="text-[11px] font-mono text-[#0d0e17] overflow-x-auto whitespace-pre-wrap max-h-[150px] admin-scroll">
+                                        <div className="bg-[#faf6f0] p-4 rounded-xl border border-[#e8dfd0]">
+                                            <h4 className="text-[11px] font-black uppercase tracking-widest text-[#9E9288] mb-2">Giá trị mới (New Value)</h4>
+                                            <pre className="text-[11px] font-mono text-[#0D1F1A] overflow-x-auto whitespace-pre-wrap max-h-[150px] admin-scroll">
                                                 {log.newValue ? JSON.stringify(JSON.parse(log.newValue), null, 2) : 'N/A'}
                                             </pre>
                                         </div>
@@ -178,7 +178,7 @@ const ActivityLog = () => {
                 ))}
 
                 {filteredLogs.length === 0 && (
-                    <div className="text-center py-10 text-[#9999b0] font-medium text-[14px]">
+                    <div className="text-center py-10 text-[#9E9288] font-medium text-[14px]">
                         Chưa có nhật ký hoạt động nào.
                     </div>
                 )}

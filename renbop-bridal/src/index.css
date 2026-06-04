@@ -20,20 +20,23 @@
   --bark:        #7A6E63;
   --silk:        #FDFAF7;
 
-  /* Admin tokens */
-  --admin-sidebar-bg: #0d0e1a;
-  --admin-sidebar-surface: #141628;
-  --admin-sidebar-border: rgba(255, 255, 255, 0.045);
-  --admin-gold: #c9a96e;
-  --admin-gold-light: #e2c08a;
-  --admin-gold-glow: rgba(201, 169, 110, 0.12);
-  --admin-content-bg: #faf9f6;
-  --admin-card-bg: #ffffff;
-  --admin-card-border: rgba(13, 14, 23, 0.05);
-  --admin-text-primary: #0d0e17;
-  --admin-text-secondary: #5e5e70;
-  --admin-text-muted: #8d8d9f;
-  --admin-topbar-bg: rgba(250, 249, 246, 0.8);
+  /* Admin tokens — fully aligned with Noir Romantique storefront palette */
+  --admin-sidebar-bg:     #0A1612;           /* noir — deep forest black */
+  --admin-sidebar-mid:    #0D1F1A;           /* forest */
+  --admin-sidebar-border: rgba(191,160,108,0.10);
+  --admin-gold:           var(--gold);       /* #BFA06C */
+  --admin-gold-light:     var(--gold-light); /* #D4BA8A */
+  --admin-gold-pale:      var(--gold-pale);  /* #EBD9B4 */
+  --admin-gold-glow:      rgba(191,160,108,0.12);
+  --admin-content-bg:     #F5F0EA;           /* warm mist — slightly deeper than storefront */
+  --admin-card-bg:        #FDFAF7;           /* silk */
+  --admin-card-surface:   #FAF6F0;           /* warm off-white rows */
+  --admin-card-border:    rgba(191,160,108,0.18);
+  --admin-border-soft:    #E8DFD0;           /* warm separator */
+  --admin-text-primary:   #0D1F1A;           /* forest */
+  --admin-text-secondary: #6B6055;           /* bark */
+  --admin-text-muted:     #9E9288;           /* warm-gray */
+  --admin-topbar-bg:      rgba(253,250,247,0.88); /* silk glass */
 }
 
 @layer base {
@@ -381,8 +384,56 @@
 /* ─── Admin Scrollbar ──────────────────────────────────────────── */
 .admin-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
 .admin-scroll::-webkit-scrollbar-track { background: transparent; }
-.admin-scroll::-webkit-scrollbar-thumb { background: rgba(201, 169, 110, 0.3); border-radius: 99px; }
-.admin-scroll::-webkit-scrollbar-thumb:hover { background: rgba(201, 169, 110, 0.6); }
+.admin-scroll::-webkit-scrollbar-thumb { background: rgba(191, 160, 108, 0.3); border-radius: 99px; }
+.admin-scroll::-webkit-scrollbar-thumb:hover { background: rgba(191, 160, 108, 0.6); }
+
+/* ─── Admin Utility Classes ─────────────────────────────────────── */
+.admin-card {
+  background: var(--admin-card-bg);
+  border: 1px solid var(--admin-card-border);
+  border-radius: 1rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.admin-card:hover { border-color: rgba(191,160,108,0.35); }
+
+.admin-badge-gold {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 6px;
+  font-size: 10px; font-weight: 700;
+  background: rgba(191,160,108,0.12);
+  color: #BFA06C;
+}
+.admin-input {
+  background: var(--admin-card-surface);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.admin-input:focus {
+  border-color: #BFA06C;
+  background: var(--admin-card-bg);
+}
+.admin-btn-primary {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: 10px;
+  font-size: 12px; font-weight: 700;
+  background: #0D1F1A; color: #F5F0EA;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+  cursor: pointer;
+}
+.admin-btn-primary:hover { background: #0A1612; box-shadow: 0 4px 16px rgba(13,31,26,0.25); }
+
+.admin-btn-gold {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: 10px;
+  font-size: 12px; font-weight: 700;
+  background: #BFA06C; color: #0A1612;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+  cursor: pointer;
+}
+.admin-btn-gold:hover { background: #D4BA8A; box-shadow: 0 4px 16px rgba(191,160,108,0.35); }
 
 /* ─── Public Scrollbar ─────────────────────────────────────────── */
 ::-webkit-scrollbar { width: 6px; height: 6px; }

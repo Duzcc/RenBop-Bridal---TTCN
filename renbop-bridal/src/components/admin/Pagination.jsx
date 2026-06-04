@@ -35,16 +35,16 @@ const Pagination = ({ currentPage, totalPages, onPageChange }) => {
     };
 
     return (
-        <div className="flex items-center justify-between px-6 py-4 bg-white border-t border-[#e8e8f0]">
-            <div className="text-[12px] font-medium text-[#9999b0]">
-                Trang <span className="font-bold text-[#0d0e17]">{currentPage}</span> / {totalPages}
+        <div className="flex items-center justify-between px-6 py-4 bg-white border-t border-[#e8dfd0]">
+            <div className="text-[12px] font-medium text-[#9E9288]">
+                Trang <span className="font-bold text-[#0D1F1A]">{currentPage}</span> / {totalPages}
             </div>
             
             <div className="flex items-center gap-1.5">
                 <button 
                     onClick={() => onPageChange(currentPage - 1)}
                     disabled={currentPage === 1}
-                    className="w-8 h-8 flex items-center justify-center rounded-lg border border-[#e8e8f0] text-[#6b6b80] hover:border-[#c9a96e] hover:text-[#c9a96e] disabled:opacity-50 disabled:hover:border-[#e8e8f0] disabled:hover:text-[#6b6b80] transition-all bg-white shadow-sm"
+                    className="w-8 h-8 flex items-center justify-center rounded-lg border border-[#e8dfd0] text-[#6B6055] hover:border-[#BFA06C] hover:text-[#BFA06C] disabled:opacity-50 disabled:hover:border-[#e8dfd0] disabled:hover:text-[#6B6055] transition-all bg-white shadow-sm"
                 >
                     <ChevronLeft size={16} />
                 </button>
@@ -52,7 +52,7 @@ const Pagination = ({ currentPage, totalPages, onPageChange }) => {
                 {getPageNumbers().map((page, index) => (
                     <React.Fragment key={index}>
                         {page === '...' ? (
-                            <div className="w-8 h-8 flex items-center justify-center text-[#9999b0]">
+                            <div className="w-8 h-8 flex items-center justify-center text-[#9E9288]">
                                 <MoreHorizontal size={14} />
                             </div>
                         ) : (
@@ -60,8 +60,8 @@ const Pagination = ({ currentPage, totalPages, onPageChange }) => {
                                 onClick={() => onPageChange(page)}
                                 className={`w-8 h-8 flex items-center justify-center rounded-lg text-[13px] font-bold transition-all shadow-sm ${
                                     currentPage === page 
-                                        ? 'bg-[#c9a96e] text-white border-transparent' 
-                                        : 'bg-white border border-[#e8e8f0] text-[#6b6b80] hover:border-[#c9a96e] hover:text-[#c9a96e]'
+                                        ? 'bg-[#BFA06C] text-white border-transparent' 
+                                        : 'bg-white border border-[#e8dfd0] text-[#6B6055] hover:border-[#BFA06C] hover:text-[#BFA06C]'
                                 }`}
                             >
                                 {page}
@@ -73,7 +73,7 @@ const Pagination = ({ currentPage, totalPages, onPageChange }) => {
                 <button 
                     onClick={() => onPageChange(currentPage + 1)}
                     disabled={currentPage === totalPages}
-                    className="w-8 h-8 flex items-center justify-center rounded-lg border border-[#e8e8f0] text-[#6b6b80] hover:border-[#c9a96e] hover:text-[#c9a96e] disabled:opacity-50 disabled:hover:border-[#e8e8f0] disabled:hover:text-[#6b6b80] transition-all bg-white shadow-sm"
+                    className="w-8 h-8 flex items-center justify-center rounded-lg border border-[#e8dfd0] text-[#6B6055] hover:border-[#BFA06C] hover:text-[#BFA06C] disabled:opacity-50 disabled:hover:border-[#e8dfd0] disabled:hover:text-[#6B6055] transition-all bg-white shadow-sm"
                 >
                     <ChevronRight size={16} />
                 </button>

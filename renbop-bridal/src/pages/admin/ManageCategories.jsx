@@ -144,7 +144,7 @@ const ManageCategories = () => {
 
     // Simple color palette for category badges
     const PALETTE = [
-        { bg: 'bg-[#c9a96e]/10', text: 'text-[#c9a96e]', border: 'border-[#c9a96e]/30' },
+        { bg: 'bg-[#BFA06C]/10', text: 'text-[#BFA06C]', border: 'border-[#BFA06C]/30' },
         { bg: 'bg-blue-50',      text: 'text-blue-600',   border: 'border-blue-200' },
         { bg: 'bg-purple-50',    text: 'text-purple-600',  border: 'border-purple-200' },
         { bg: 'bg-emerald-50',   text: 'text-emerald-600', border: 'border-emerald-200' },
@@ -157,18 +157,18 @@ const ManageCategories = () => {
             {/* Header */}
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-[#0d0e17]">Quản lý Danh Mục</h1>
-                    <p className="text-[13px] font-medium text-[#6b6b80] mt-0.5">
+                    <h1 className="text-2xl font-bold text-[#0D1F1A]">Quản lý Danh Mục</h1>
+                    <p className="text-[13px] font-medium text-[#6B6055] mt-0.5">
                         {categories.length} danh mục · {categories.filter(c => (c.productCount || 0) > 0).length} có sản phẩm
                     </p>
                 </div>
                 <div className="flex gap-2">
                     <button onClick={fetchCategories}
-                        className="flex items-center gap-2 px-3 py-2 bg-white border border-[#e8e8f0] rounded-xl text-[12px] font-bold hover:bg-[#f8f8fc] transition-all shadow-sm">
+                        className="flex items-center gap-2 px-3 py-2 bg-white border border-[#e8dfd0] rounded-xl text-[12px] font-bold hover:bg-[#faf6f0] transition-all shadow-sm">
                         <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
                     </button>
                     <button onClick={openCreate}
-                        className="flex items-center gap-1.5 bg-[#0d0e17] hover:bg-black text-white px-4 py-2 rounded-xl text-[12px] font-bold transition-all shadow-sm">
+                        className="flex items-center gap-1.5 bg-[#0D1F1A] hover:bg-black text-white px-4 py-2 rounded-xl text-[12px] font-bold transition-all shadow-sm">
                         <Plus size={14} /> Thêm Danh Mục
                     </button>
                 </div>
@@ -176,16 +176,16 @@ const ManageCategories = () => {
 
             {/* Search */}
             <div className="relative max-w-sm">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9999b0]" />
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9E9288]" />
                 <input type="text" placeholder="Tìm kiếm danh mục..."
                     value={search} onChange={e => { setSearch(e.target.value); setCurrentPage(1); }}
-                    className="w-full pl-9 pr-4 py-2 bg-white border border-[#e8e8f0] rounded-xl text-[13px] outline-none focus:border-[#c9a96e] transition-all shadow-sm" />
+                    className="w-full pl-9 pr-4 py-2 bg-white border border-[#e8dfd0] rounded-xl text-[13px] outline-none focus:border-[#BFA06C] transition-all shadow-sm" />
             </div>
 
             {/* Kanban Card Grid */}
             {loading ? (
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 animate-pulse">
-                    {[1,2,3,4,5].map(i => <div key={i} className="h-[160px] bg-white rounded-2xl border border-[#e8e8f0]" />)}
+                    {[1,2,3,4,5].map(i => <div key={i} className="h-[160px] bg-white rounded-2xl border border-[#e8dfd0]" />)}
                 </div>
             ) : (
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
@@ -193,18 +193,18 @@ const ManageCategories = () => {
                         const p = PALETTE[idx % PALETTE.length];
                         return (
                             <div key={cat.id}
-                                className="relative bg-white rounded-2xl border border-[#e8e8f0] shadow-sm p-5 flex flex-col gap-3 hover:shadow-lg hover:-translate-y-1 transition-all group cursor-default overflow-hidden">
+                                className="relative bg-white rounded-2xl border border-[#e8dfd0] shadow-sm p-5 flex flex-col gap-3 hover:shadow-lg hover:-translate-y-1 transition-all group cursor-default overflow-hidden">
                                 {/* Background accent */}
-                                <div className={`absolute top-0 left-0 right-0 h-1 rounded-t-2xl ${p.bg.replace('/10','')}`} style={{background: p.text.includes('c9a96e') ? '#c9a96e' : undefined}} />
+                                <div className={`absolute top-0 left-0 right-0 h-1 rounded-t-2xl ${p.bg.replace('/10','')}`} style={{background: p.text.includes('c9a96e') ? '#BFA06C' : undefined}} />
 
                                 {/* Icon & Name */}
                                 <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-xl font-black border ${p.bg} ${p.text} ${p.border} shrink-0`}>
                                     {cat.name?.[0]?.toUpperCase() || '?'}
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <div className="font-black text-[#0d0e17] text-[14px] leading-tight truncate">{cat.name}</div>
+                                    <div className="font-black text-[#0D1F1A] text-[14px] leading-tight truncate">{cat.name}</div>
                                     {cat.description ? (
-                                        <p className="text-[11px] text-[#9999b0] mt-1 leading-snug line-clamp-2">{cat.description}</p>
+                                        <p className="text-[11px] text-[#9E9288] mt-1 leading-snug line-clamp-2">{cat.description}</p>
                                     ) : (
                                         <p className="text-[11px] text-[#c8c8d8] mt-1 italic">Chưa có mô tả</p>
                                     )}
@@ -212,22 +212,22 @@ const ManageCategories = () => {
 
                                 {/* Footer */}
                                 <div className="flex items-center justify-between">
-                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${(cat.productCount||0) > 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-[#f4f4f8] text-[#9999b0]'}`}>
+                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${(cat.productCount||0) > 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-[#f5f0ea] text-[#9E9288]'}`}>
                                         {cat.productCount || 0} SP
                                     </span>
                                     {cat.slug && (
-                                        <span className="text-[10px] font-mono text-[#9999b0] truncate max-w-[80px]">/{cat.slug}</span>
+                                        <span className="text-[10px] font-mono text-[#9E9288] truncate max-w-[80px]">/{cat.slug}</span>
                                     )}
                                 </div>
 
                                 {/* Hover Actions Overlay */}
-                                <div className="absolute inset-0 bg-[#0a0b12]/90 backdrop-blur-sm rounded-2xl flex flex-col items-center justify-center gap-2.5 opacity-0 group-hover:opacity-100 transition-all duration-300">
+                                <div className="absolute inset-0 bg-[#0A1612]/90 backdrop-blur-sm rounded-2xl flex flex-col items-center justify-center gap-2.5 opacity-0 group-hover:opacity-100 transition-all duration-300">
                                     <button onClick={() => openAssignProducts(cat)}
-                                        className="flex items-center gap-2 w-[140px] justify-center px-4 py-2 bg-[#c9a96e] text-white rounded-xl text-[12px] font-bold hover:bg-[#b08e54] transition-all shadow-md">
+                                        className="flex items-center gap-2 w-[140px] justify-center px-4 py-2 bg-[#BFA06C] text-white rounded-xl text-[12px] font-bold hover:bg-[#b08e54] transition-all shadow-md">
                                         <FolderOpen size={13} /> Sắp xếp SP
                                     </button>
                                     <button onClick={() => openEdit(cat)}
-                                        className="flex items-center gap-2 w-[140px] justify-center px-4 py-2 bg-white text-[#0a0b12] rounded-xl text-[12px] font-bold hover:bg-slate-100 transition-all shadow-md">
+                                        className="flex items-center gap-2 w-[140px] justify-center px-4 py-2 bg-white text-[#0A1612] rounded-xl text-[12px] font-bold hover:bg-slate-100 transition-all shadow-md">
                                         <PenBox size={13} /> Chỉnh sửa
                                     </button>
                                     <button onClick={() => handleDelete(cat)}
@@ -241,7 +241,7 @@ const ManageCategories = () => {
 
                     {/* Dashed "Add new" card */}
                     <button onClick={openCreate}
-                        className="h-[160px] border-2 border-dashed border-[#e8e8f0] rounded-2xl flex flex-col items-center justify-center gap-2 text-[#9999b0] hover:border-[#c9a96e] hover:text-[#c9a96e] hover:bg-[#c9a96e]/5 transition-all group">
+                        className="h-[160px] border-2 border-dashed border-[#e8dfd0] rounded-2xl flex flex-col items-center justify-center gap-2 text-[#9E9288] hover:border-[#BFA06C] hover:text-[#BFA06C] hover:bg-[#BFA06C]/5 transition-all group">
                         <div className="w-10 h-10 rounded-xl border-2 border-dashed border-current flex items-center justify-center group-hover:scale-110 transition-transform">
                             <Plus size={18} />
                         </div>
@@ -250,55 +250,55 @@ const ManageCategories = () => {
                 </div>
             )}
 
-            <div className="bg-white rounded-xl shadow-sm border border-[#e8e8f0] overflow-hidden">
+            <div className="bg-white rounded-xl shadow-sm border border-[#e8dfd0] overflow-hidden">
                 <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
                 {!loading && (
-                    <div className="px-6 py-4 bg-[#f8f8fc] border-t border-[#e8e8f0] text-[11px] font-bold text-[#9999b0] uppercase tracking-wider">
-                        Hiển thị <span className="text-[#0d0e17]">{filtered.length}</span> / {categories.length} danh mục
+                    <div className="px-6 py-4 bg-[#faf6f0] border-t border-[#e8dfd0] text-[11px] font-bold text-[#9E9288] uppercase tracking-wider">
+                        Hiển thị <span className="text-[#0D1F1A]">{filtered.length}</span> / {categories.length} danh mục
                     </div>
                 )}
             </div>
 
             {/* Create / Edit Modal */}
             {isModalOpen && createPortal(
-                <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#0b0c17]/60 p-4 backdrop-blur-sm" onClick={closeModal}>
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#0A1612]/60 p-4 backdrop-blur-sm" onClick={closeModal}>
                     <div className="bg-white rounded-3xl shadow-2xl w-full max-w-[500px] animate-in fade-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
-                        <div className="flex justify-between items-center px-7 py-6 border-b border-[#f4f4f8]">
+                        <div className="flex justify-between items-center px-7 py-6 border-b border-[#f5f0ea]">
                             <div>
-                                <h2 className="text-xl font-bold text-[#0d0e17]">
+                                <h2 className="text-xl font-bold text-[#0D1F1A]">
                                     {editingCat ? 'Chỉnh sửa Danh Mục' : 'Thêm Danh Mục Mới'}
                                 </h2>
-                                {editingCat && <p className="text-[13px] font-medium text-[#9999b0] mt-0.5">{editingCat.name}</p>}
+                                {editingCat && <p className="text-[13px] font-medium text-[#9E9288] mt-0.5">{editingCat.name}</p>}
                             </div>
-                            <button onClick={closeModal} className="w-8 h-8 flex items-center justify-center rounded-full text-[#9999b0] hover:text-[#0d0e17] hover:bg-[#f4f4f8] transition-colors">
+                            <button onClick={closeModal} className="w-8 h-8 flex items-center justify-center rounded-full text-[#9E9288] hover:text-[#0D1F1A] hover:bg-[#f5f0ea] transition-colors">
                                 <X size={18} />
                             </button>
                         </div>
 
                         <form onSubmit={handleSave} className="p-7 space-y-5">
                             <div>
-                                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#6b6b80] mb-2">Tên Danh Mục *</label>
+                                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#6B6055] mb-2">Tên Danh Mục *</label>
                                 <input required type="text" value={form.name}
                                     onChange={e => setForm({ ...form, name: e.target.value })}
                                     placeholder="VD: Váy Cưới Dài, Đầm Dạ Hội..."
-                                    className="w-full bg-[#f8f8fc] border border-transparent rounded-xl p-3 text-[14px] font-medium text-[#0d0e17] outline-none focus:border-[#c9a96e] focus:bg-white transition-all" />
+                                    className="w-full bg-[#faf6f0] border border-transparent rounded-xl p-3 text-[14px] font-medium text-[#0D1F1A] outline-none focus:border-[#BFA06C] focus:bg-white transition-all" />
                             </div>
                             <div>
-                                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#6b6b80] mb-2">Mô Tả</label>
+                                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#6B6055] mb-2">Mô Tả</label>
                                 <textarea rows="3" value={form.description}
                                     onChange={e => setForm({ ...form, description: e.target.value })}
                                     placeholder="Mô tả ngắn về danh mục sản phẩm..."
-                                    className="w-full bg-[#f8f8fc] border border-transparent rounded-xl p-3 text-[14px] font-medium text-[#0d0e17] outline-none focus:border-[#c9a96e] focus:bg-white transition-all resize-none" />
+                                    className="w-full bg-[#faf6f0] border border-transparent rounded-xl p-3 text-[14px] font-medium text-[#0D1F1A] outline-none focus:border-[#BFA06C] focus:bg-white transition-all resize-none" />
                             </div>
 
-                            <div className="flex justify-end gap-3 pt-4 border-t border-[#f4f4f8]">
+                            <div className="flex justify-end gap-3 pt-4 border-t border-[#f5f0ea]">
                                 <button type="button" onClick={closeModal}
-                                    className="px-6 py-3 text-[#0d0e17] bg-[#f4f4f8] hover:bg-[#e8e8f0] rounded-xl font-bold transition-colors text-[13px]">
+                                    className="px-6 py-3 text-[#0D1F1A] bg-[#f5f0ea] hover:bg-[#e8dfd0] rounded-xl font-bold transition-colors text-[13px]">
                                     Hủy
                                 </button>
                                 <button type="submit" disabled={isSaving}
-                                    className="px-8 py-3 bg-[#0d0e17] hover:bg-black text-white rounded-xl font-bold transition-all flex items-center gap-2 disabled:opacity-70 shadow-lg shadow-black/20 text-[13px]">
-                                    {isSaving && <Loader2 size={16} className="animate-spin text-[#c9a96e]" />}
+                                    className="px-8 py-3 bg-[#0D1F1A] hover:bg-black text-white rounded-xl font-bold transition-all flex items-center gap-2 disabled:opacity-70 shadow-lg shadow-black/20 text-[13px]">
+                                    {isSaving && <Loader2 size={16} className="animate-spin text-[#BFA06C]" />}
                                     {isSaving ? 'Đang lưu...' : editingCat ? 'Cập Nhật' : 'Tạo Danh Mục'}
                                 </button>
                             </div>
@@ -310,37 +310,37 @@ const ManageCategories = () => {
 
             {/* Assign Products Modal */}
             {isAssignModalOpen && assigningCat && createPortal(
-                <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#0b0c17]/60 p-4 backdrop-blur-sm" onClick={() => setIsAssignModalOpen(false)}>
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#0A1612]/60 p-4 backdrop-blur-sm" onClick={() => setIsAssignModalOpen(false)}>
                     <div className="bg-white rounded-3xl shadow-2xl w-full max-w-[600px] h-[80vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
-                        <div className="flex justify-between items-center px-7 py-6 border-b border-[#f4f4f8]">
+                        <div className="flex justify-between items-center px-7 py-6 border-b border-[#f5f0ea]">
                             <div>
-                                <h2 className="text-xl font-bold text-[#0d0e17]">Sắp Xếp Sản Phẩm</h2>
-                                <p className="text-[13px] font-medium text-[#c9a96e] mt-0.5">Danh mục: {assigningCat.name}</p>
+                                <h2 className="text-xl font-bold text-[#0D1F1A]">Sắp Xếp Sản Phẩm</h2>
+                                <p className="text-[13px] font-medium text-[#BFA06C] mt-0.5">Danh mục: {assigningCat.name}</p>
                             </div>
-                            <button onClick={() => setIsAssignModalOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-full text-[#9999b0] hover:text-[#0d0e17] hover:bg-[#f4f4f8] transition-colors">
+                            <button onClick={() => setIsAssignModalOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-full text-[#9E9288] hover:text-[#0D1F1A] hover:bg-[#f5f0ea] transition-colors">
                                 <X size={18} />
                             </button>
                         </div>
 
                         {/* Search bar for products in modal */}
-                        <div className="px-7 py-4 border-b border-[#f4f4f8] bg-[#f8f8fc]">
+                        <div className="px-7 py-4 border-b border-[#f5f0ea] bg-[#faf6f0]">
                             <div className="relative">
-                                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9999b0]" />
+                                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9E9288]" />
                                 <input type="text" placeholder="Tìm sản phẩm cần sắp xếp..."
                                     value={searchProductText} onChange={e => setSearchProductText(e.target.value)}
-                                    className="w-full pl-9 pr-4 py-2 bg-white border border-[#e8e8f0] rounded-xl text-[13px] outline-none focus:border-[#c9a96e] transition-all shadow-sm" />
+                                    className="w-full pl-9 pr-4 py-2 bg-white border border-[#e8dfd0] rounded-xl text-[13px] outline-none focus:border-[#BFA06C] transition-all shadow-sm" />
                             </div>
                         </div>
 
                         {/* Products list */}
                         <div className="flex-1 overflow-y-auto p-7 space-y-3 admin-scroll">
                             {loadingProducts ? (
-                                <div className="flex flex-col items-center justify-center py-12 text-[#9999b0] font-medium">
-                                    <Loader2 className="animate-spin text-[#c9a96e] mb-2" size={24} />
+                                <div className="flex flex-col items-center justify-center py-12 text-[#9E9288] font-medium">
+                                    <Loader2 className="animate-spin text-[#BFA06C] mb-2" size={24} />
                                     Đang tải danh sách sản phẩm...
                                 </div>
                             ) : allProducts.length === 0 ? (
-                                <div className="text-center py-12 text-[#9999b0] font-medium text-[13px]">Không có sản phẩm nào trong hệ thống.</div>
+                                <div className="text-center py-12 text-[#9E9288] font-medium text-[13px]">Không có sản phẩm nào trong hệ thống.</div>
                             ) : (
                                 (() => {
                                     const filteredProds = allProducts.filter(p =>
@@ -348,7 +348,7 @@ const ManageCategories = () => {
                                         p.slug?.toLowerCase().includes(searchProductText.toLowerCase())
                                     );
                                     if (filteredProds.length === 0) {
-                                        return <div className="text-center py-12 text-[#9999b0] font-medium text-[13px]">Không tìm thấy sản phẩm phù hợp.</div>;
+                                        return <div className="text-center py-12 text-[#9E9288] font-medium text-[13px]">Không tìm thấy sản phẩm phù hợp.</div>;
                                     }
                                     return filteredProds.map(p => {
                                         const isChecked = selectedProductIds.has(p.id);
@@ -364,24 +364,24 @@ const ManageCategories = () => {
                                                 setSelectedProductIds(next);
                                             }}
                                             className={`flex items-center gap-4 p-3 rounded-2xl border transition-all cursor-pointer select-none ${
-                                                isChecked ? 'border-[#c9a96e] bg-[#c9a96e]/5 shadow-sm' : 'border-[#e8e8f0] hover:bg-[#f8f8fc]'
+                                                isChecked ? 'border-[#BFA06C] bg-[#BFA06C]/5 shadow-sm' : 'border-[#e8dfd0] hover:bg-[#faf6f0]'
                                             }`}>
                                                 <input type="checkbox" checked={isChecked} readOnly
-                                                    className="w-4 h-4 rounded text-[#c9a96e] focus:ring-[#c9a96e] border-[#e8e8f0]" />
+                                                    className="w-4 h-4 rounded text-[#BFA06C] focus:ring-[#BFA06C] border-[#e8dfd0]" />
                                                 
                                                 {imageSrc ? (
-                                                    <img src={imageSrc} alt={p.name} className="w-12 h-12 rounded-xl object-cover border border-[#e8e8f0] shrink-0" />
+                                                    <img src={imageSrc} alt={p.name} className="w-12 h-12 rounded-xl object-cover border border-[#e8dfd0] shrink-0" />
                                                 ) : (
-                                                    <div className="w-12 h-12 rounded-xl bg-[#f4f4f8] flex items-center justify-center text-[10px] font-bold text-[#9999b0] border border-[#e8e8f0] shrink-0">Không ảnh</div>
+                                                    <div className="w-12 h-12 rounded-xl bg-[#f5f0ea] flex items-center justify-center text-[10px] font-bold text-[#9E9288] border border-[#e8dfd0] shrink-0">Không ảnh</div>
                                                 )}
 
                                                 <div className="flex-1 min-w-0">
-                                                    <div className="font-bold text-[#0d0e17] text-[13px] truncate">{p.name}</div>
+                                                    <div className="font-bold text-[#0D1F1A] text-[13px] truncate">{p.name}</div>
                                                     <div className="flex items-center gap-2 mt-0.5">
-                                                        <span className="text-[11px] font-mono text-[#9999b0]">ID: {p.id}</span>
+                                                        <span className="text-[11px] font-mono text-[#9E9288]">ID: {p.id}</span>
                                                         {p.category && (
                                                             <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
-                                                                p.category.id === assigningCat.id ? 'bg-[#c9a96e]/15 text-[#c9a96e]' : 'bg-[#f4f4f8] text-[#9999b0]'
+                                                                p.category.id === assigningCat.id ? 'bg-[#BFA06C]/15 text-[#BFA06C]' : 'bg-[#f5f0ea] text-[#9E9288]'
                                                             }`}>
                                                                 {p.category.name}
                                                             </span>
@@ -396,18 +396,18 @@ const ManageCategories = () => {
                         </div>
 
                         {/* Footer */}
-                        <div className="flex justify-between items-center px-7 py-5 border-t border-[#f4f4f8] bg-[#f8f8fc]">
-                            <div className="text-[12px] font-bold text-[#6b6b80]">
-                                Đã chọn: <span className="text-[#c9a96e] font-mono">{selectedProductIds.size}</span> sản phẩm
+                        <div className="flex justify-between items-center px-7 py-5 border-t border-[#f5f0ea] bg-[#faf6f0]">
+                            <div className="text-[12px] font-bold text-[#6B6055]">
+                                Đã chọn: <span className="text-[#BFA06C] font-mono">{selectedProductIds.size}</span> sản phẩm
                             </div>
                             <div className="flex gap-2">
                                 <button type="button" onClick={() => setIsAssignModalOpen(false)}
-                                    className="px-5 py-2.5 text-[#0d0e17] bg-white border border-[#e8e8f0] hover:bg-[#f8f8fc] rounded-xl font-bold transition-colors text-[13px]">
+                                    className="px-5 py-2.5 text-[#0D1F1A] bg-white border border-[#e8dfd0] hover:bg-[#faf6f0] rounded-xl font-bold transition-colors text-[13px]">
                                     Hủy
                                 </button>
                                 <button type="button" onClick={handleSaveProducts} disabled={isSavingProducts || loadingProducts}
-                                    className="px-7 py-2.5 bg-[#0d0e17] hover:bg-black text-white rounded-xl font-bold transition-all flex items-center gap-2 disabled:opacity-70 shadow-md text-[13px]">
-                                    {isSavingProducts && <Loader2 size={16} className="animate-spin text-[#c9a96e]" />}
+                                    className="px-7 py-2.5 bg-[#0D1F1A] hover:bg-black text-white rounded-xl font-bold transition-all flex items-center gap-2 disabled:opacity-70 shadow-md text-[13px]">
+                                    {isSavingProducts && <Loader2 size={16} className="animate-spin text-[#BFA06C]" />}
                                     Lưu thay đổi
                                 </button>
                             </div>

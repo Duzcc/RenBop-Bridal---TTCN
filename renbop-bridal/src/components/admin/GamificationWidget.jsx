@@ -42,7 +42,7 @@ const GamificationWidget = () => {
         : 100;
 
     return (
-        <div className="mx-4 mt-2 mb-6 p-4 rounded-2xl bg-gradient-to-br from-[#1a1b2e] to-[#0d0e17] border border-white/5 relative overflow-hidden group">
+        <div className="mx-4 mt-2 mb-6 p-4 rounded-2xl bg-gradient-to-br from-[#1a1b2e] to-[#0D1F1A] border border-white/5 relative overflow-hidden group">
             {/* Glossy effect */}
             <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
 
@@ -51,7 +51,7 @@ const GamificationWidget = () => {
                     <Icon size={20} />
                 </div>
                 <div className="flex-1 min-w-0">
-                    <div className="text-[9px] font-black uppercase tracking-widest text-[#9999b0] mb-0.5">Cấp độ của bạn</div>
+                    <div className="text-[9px] font-black uppercase tracking-widest text-[#9E9288] mb-0.5">Cấp độ của bạn</div>
                     <div className={`text-[14px] font-black tracking-wide ${config.color}`}>{stats.level}</div>
                 </div>
                 <div className="text-right flex-shrink-0">

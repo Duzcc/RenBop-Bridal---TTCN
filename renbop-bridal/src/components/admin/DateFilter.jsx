@@ -85,13 +85,13 @@ const DateFilter = ({ onFilterChange, className = '' }) => {
                 <select 
                     value={preset} 
                     onChange={e => setPreset(e.target.value)}
-                    className="appearance-none bg-[#f8f8fc] border border-transparent rounded-lg text-[12px] font-bold text-[#0d0e17] px-3 py-1.5 pr-7 outline-none hover:bg-[#f0f0f5] cursor-pointer transition-all"
+                    className="appearance-none bg-[#faf6f0] border border-transparent rounded-lg text-[12px] font-bold text-[#0D1F1A] px-3 py-1.5 pr-7 outline-none hover:bg-[#f0f0f5] cursor-pointer transition-all"
                 >
                     {PRESETS.map(p => (
                         <option key={p.id} value={p.id}>{p.label}</option>
                     ))}
                 </select>
-                <ChevronDown size={14} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#9999b0] pointer-events-none" />
+                <ChevronDown size={14} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#9E9288] pointer-events-none" />
             </div>
 
             {preset === 'CUSTOM' && (
@@ -100,15 +100,15 @@ const DateFilter = ({ onFilterChange, className = '' }) => {
                         type="date" 
                         value={fromDate} 
                         onChange={e => setFromDate(e.target.value)}
-                        className="bg-[#f8f8fc] border border-transparent rounded-lg text-[12px] font-bold text-[#0d0e17] px-2 py-1.5 outline-none hover:bg-[#f0f0f5] transition-all" 
+                        className="bg-[#faf6f0] border border-transparent rounded-lg text-[12px] font-bold text-[#0D1F1A] px-2 py-1.5 outline-none hover:bg-[#f0f0f5] transition-all" 
                         title="Từ ngày" 
                     />
-                    <span className="text-[#9999b0] text-[12px]">-</span>
+                    <span className="text-[#9E9288] text-[12px]">-</span>
                     <input 
                         type="date" 
                         value={toDate} 
                         onChange={e => setToDate(e.target.value)}
-                        className="bg-[#f8f8fc] border border-transparent rounded-lg text-[12px] font-bold text-[#0d0e17] px-2 py-1.5 outline-none hover:bg-[#f0f0f5] transition-all" 
+                        className="bg-[#faf6f0] border border-transparent rounded-lg text-[12px] font-bold text-[#0D1F1A] px-2 py-1.5 outline-none hover:bg-[#f0f0f5] transition-all" 
                         title="Đến ngày" 
                     />
                 </div>

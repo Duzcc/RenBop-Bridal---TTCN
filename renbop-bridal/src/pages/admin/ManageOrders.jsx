@@ -123,16 +123,16 @@ const ManageOrders = () => {
 
     return (
         <>
-        <div className="w-full h-full flex flex-col p-6 space-y-4 font-sans bg-[#f4f4f8] print:hidden">
+        <div className="w-full h-full flex flex-col p-6 space-y-4 font-sans bg-[#f5f0ea] print:hidden">
             {/* Header & Stats Compact */}
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-xl font-bold text-[#0d0e17]">Quản lý Đơn hàng</h1>
-                    <p className="text-[12px] font-medium text-[#6b6b80] mt-0.5">Hiển thị {filtered.length} trên tổng số {orders.length} đơn</p>
+                    <h1 className="text-xl font-bold text-[#0D1F1A]">Quản lý Đơn hàng</h1>
+                    <p className="text-[12px] font-medium text-[#6B6055] mt-0.5">Hiển thị {filtered.length} trên tổng số {orders.length} đơn</p>
                 </div>
                 
                 {/* Compact Stats */}
-                <div className="hidden lg:flex items-center gap-2 bg-white rounded-xl border border-[#e8e8f0] p-1.5 shadow-sm">
+                <div className="hidden lg:flex items-center gap-2 bg-white rounded-xl border border-[#e8dfd0] p-1.5 shadow-sm">
                     {[
                         { key: 'PENDING', icon: Clock, label: 'Chờ xử lý' },
                         { key: 'IN_PROGRESS', icon: Filter, label: 'Đang xử lý' },
@@ -140,91 +140,91 @@ const ManageOrders = () => {
                     ].map(item => (
                         <div key={item.key} 
                             onClick={() => setFilterStatus(filterStatus === item.key ? 'ALL' : item.key)}
-                            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg cursor-pointer transition-all ${filterStatus === item.key ? 'bg-[#f8f8fc] ring-1 ring-[#c9a96e]' : 'hover:bg-[#f8f8fc]'}`}>
+                            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg cursor-pointer transition-all ${filterStatus === item.key ? 'bg-[#faf6f0] ring-1 ring-[#BFA06C]' : 'hover:bg-[#faf6f0]'}`}>
                             <div className={`w-2 h-2 rounded-full`} style={{ background: STATUS_CONFIG[item.key].dot }} />
-                            <span className="text-[12px] font-bold text-[#0d0e17]">{counts[item.key] || 0}</span>
+                            <span className="text-[12px] font-bold text-[#0D1F1A]">{counts[item.key] || 0}</span>
                         </div>
                     ))}
                 </div>
 
                 <div className="flex gap-2">
-                    <button onClick={fetchOrders} className="flex items-center gap-2 px-3 py-2 bg-white border border-[#e8e8f0] rounded-xl text-[12px] font-bold hover:bg-[#f8f8fc] transition-all shadow-sm">
+                    <button onClick={fetchOrders} className="flex items-center gap-2 px-3 py-2 bg-white border border-[#e8dfd0] rounded-xl text-[12px] font-bold hover:bg-[#faf6f0] transition-all shadow-sm">
                         <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
                     </button>
-                    <button onClick={handleExportCSV} className="flex items-center gap-2 px-4 py-2 bg-[#0d0e17] hover:bg-black text-white rounded-xl text-[12px] font-bold transition-all shadow-sm">
+                    <button onClick={handleExportCSV} className="flex items-center gap-2 px-4 py-2 bg-[#0D1F1A] hover:bg-black text-white rounded-xl text-[12px] font-bold transition-all shadow-sm">
                         <ShoppingBag size={14} /> Xuất CSV
                     </button>
                 </div>
             </div>
 
             {/* Main Seamless Table Container */}
-            <div className="flex-1 flex flex-col bg-white rounded-2xl border border-[#e8e8f0] shadow-sm overflow-hidden">
+            <div className="flex-1 flex flex-col bg-white rounded-2xl border border-[#e8dfd0] shadow-sm overflow-hidden">
                 
                 {/* Advanced Filter Toolbar */}
-                <div className="flex items-center gap-3 px-4 py-3 border-b border-[#f4f4f8] bg-white flex-wrap">
+                <div className="flex items-center gap-3 px-4 py-3 border-b border-[#f5f0ea] bg-white flex-wrap">
                     <div className="relative flex-1 min-w-[200px]">
-                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9999b0]" />
+                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9E9288]" />
                         <input value={search} onChange={e => setSearch(e.target.value)}
                             placeholder="Tìm mã đơn, khách hàng..."
-                            className="w-full pl-8 pr-3 py-1.5 bg-[#f8f8fc] border border-transparent rounded-lg text-[13px] outline-none focus:border-[#c9a96e] focus:bg-white transition-all" />
+                            className="w-full pl-8 pr-3 py-1.5 bg-[#faf6f0] border border-transparent rounded-lg text-[13px] outline-none focus:border-[#BFA06C] focus:bg-white transition-all" />
                     </div>
-                    <div className="h-5 w-px bg-[#e8e8f0] hidden md:block" />
+                    <div className="h-5 w-px bg-[#e8dfd0] hidden md:block" />
                     <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
                         {['ALL', 'RENTAL', 'TAILORING', 'PURCHASE'].map(t => (
                             <button key={t} onClick={() => setFilterType(t)}
-                                className={`px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all whitespace-nowrap ${filterType === t ? 'bg-[#f4f4f8] text-[#0d0e17]' : 'text-[#6b6b80] hover:bg-[#f8f8fc]'}`}>
+                                className={`px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all whitespace-nowrap ${filterType === t ? 'bg-[#f5f0ea] text-[#0D1F1A]' : 'text-[#6B6055] hover:bg-[#faf6f0]'}`}>
                                 {t === 'ALL' ? 'Tất cả loại' : TYPE_CONFIG[t].label}
                             </button>
                         ))}
                     </div>
-                    <div className="h-5 w-px bg-[#e8e8f0] hidden md:block" />
+                    <div className="h-5 w-px bg-[#e8dfd0] hidden md:block" />
                     <DateFilter onFilterChange={({ fromDate, toDate }) => { setFromDate(fromDate); setToDate(toDate); }} />
                     <div className="ml-auto relative">
                         <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
-                            className="appearance-none bg-[#f8f8fc] border border-transparent rounded-lg text-[12px] font-bold text-[#0d0e17] px-3 py-1.5 pr-7 outline-none hover:bg-[#f0f0f5] cursor-pointer transition-all">
+                            className="appearance-none bg-[#faf6f0] border border-transparent rounded-lg text-[12px] font-bold text-[#0D1F1A] px-3 py-1.5 pr-7 outline-none hover:bg-[#f0f0f5] cursor-pointer transition-all">
                             <option value="ALL">Mọi trạng thái</option>
                             {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
                                 <option key={key} value={key}>{cfg.label}</option>
                             ))}
                         </select>
-                        <ChevronDown size={14} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#9999b0] pointer-events-none" />
+                        <ChevronDown size={14} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#9E9288] pointer-events-none" />
                     </div>
                 </div>
 
                 {/* Data Table */}
-                <div className="flex-1 overflow-auto admin-scroll bg-[#f8f8fc]">
+                <div className="flex-1 overflow-auto admin-scroll bg-[#faf6f0]">
                     <table className="w-full text-left text-[13px] border-collapse">
                         <thead className="bg-white sticky top-0 z-10 shadow-sm">
                             <tr>
-                                <th className="px-5 py-3 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px] border-b border-[#e8e8f0]">Đơn hàng</th>
-                                <th className="px-5 py-3 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px] border-b border-[#e8e8f0]">Khách hàng</th>
-                                <th className="px-5 py-3 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px] border-b border-[#e8e8f0]">Loại</th>
-                                <th className="px-5 py-3 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px] border-b border-[#e8e8f0]">Tổng tiền</th>
-                                <th className="px-5 py-3 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px] border-b border-[#e8e8f0]">Trạng thái</th>
-                                <th className="px-5 py-3 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px] border-b border-[#e8e8f0] text-right">Thao tác</th>
+                                <th className="px-5 py-3 font-bold text-[#6B6055] uppercase tracking-wider text-[10px] border-b border-[#e8dfd0]">Đơn hàng</th>
+                                <th className="px-5 py-3 font-bold text-[#6B6055] uppercase tracking-wider text-[10px] border-b border-[#e8dfd0]">Khách hàng</th>
+                                <th className="px-5 py-3 font-bold text-[#6B6055] uppercase tracking-wider text-[10px] border-b border-[#e8dfd0]">Loại</th>
+                                <th className="px-5 py-3 font-bold text-[#6B6055] uppercase tracking-wider text-[10px] border-b border-[#e8dfd0]">Tổng tiền</th>
+                                <th className="px-5 py-3 font-bold text-[#6B6055] uppercase tracking-wider text-[10px] border-b border-[#e8dfd0]">Trạng thái</th>
+                                <th className="px-5 py-3 font-bold text-[#6B6055] uppercase tracking-wider text-[10px] border-b border-[#e8dfd0] text-right">Thao tác</th>
                             </tr>
                         </thead>
                         <tbody className="bg-white">
                             {loading ? (
-                                <tr><td colSpan="6" className="py-16 text-center"><Loader2 className="animate-spin mx-auto text-[#c9a96e]" size={24} /></td></tr>
+                                <tr><td colSpan="6" className="py-16 text-center"><Loader2 className="animate-spin mx-auto text-[#BFA06C]" size={24} /></td></tr>
                             ) : paginatedOrders.length === 0 ? (
-                                <tr><td colSpan="6" className="py-16 text-center text-[#9999b0] font-medium text-[13px]">Không có dữ liệu</td></tr>
+                                <tr><td colSpan="6" className="py-16 text-center text-[#9E9288] font-medium text-[13px]">Không có dữ liệu</td></tr>
                             ) : paginatedOrders.map(o => (
-                                <tr key={o.id} onClick={() => setSelectedOrder(o)} className="hover:bg-[#f8f8fc] border-b border-[#f4f4f8] transition-colors cursor-pointer group">
+                                <tr key={o.id} onClick={() => setSelectedOrder(o)} className="hover:bg-[#faf6f0] border-b border-[#f5f0ea] transition-colors cursor-pointer group">
                                     <td className="px-5 py-3">
-                                        <div className="font-mono font-bold text-[#0d0e17] text-[13px]">#{o.id}</div>
-                                        <div className="text-[11px] text-[#9999b0] mt-0.5">{formatDate(o.createdAt).split(',')[0]}</div>
+                                        <div className="font-mono font-bold text-[#0D1F1A] text-[13px]">#{o.id}</div>
+                                        <div className="text-[11px] text-[#9E9288] mt-0.5">{formatDate(o.createdAt).split(',')[0]}</div>
                                     </td>
                                     <td className="px-5 py-3">
-                                        <div className="font-bold text-[#0d0e17]">{o.customerName}</div>
-                                        <div className="text-[11px] text-[#9999b0]">{o.customerEmail}</div>
+                                        <div className="font-bold text-[#0D1F1A]">{o.customerName}</div>
+                                        <div className="text-[11px] text-[#9E9288]">{o.customerEmail}</div>
                                     </td>
                                     <td className="px-5 py-3">
                                         <span className={`px-2 py-1 rounded-md text-[10px] font-black uppercase tracking-tight ${TYPE_CONFIG[o.orderType].bg} ${TYPE_CONFIG[o.orderType].text}`}>
                                             {TYPE_CONFIG[o.orderType].label}
                                         </span>
                                     </td>
-                                    <td className="px-5 py-3 font-mono font-bold text-[#0d0e17]">
+                                    <td className="px-5 py-3 font-mono font-bold text-[#0D1F1A]">
                                         {formatCurrency(o.totalAmount)}
                                     </td>
                                     <td className="px-5 py-3">
@@ -236,12 +236,12 @@ const ManageOrders = () => {
                                     <td className="px-5 py-3 text-right" onClick={e => e.stopPropagation()}>
                                         <div className="relative inline-block opacity-40 group-hover:opacity-100 transition-opacity">
                                             <select value={o.status} onChange={e => handleUpdateStatus(o.id, e.target.value)} disabled={updating === o.id}
-                                                className="appearance-none bg-white hover:bg-[#f8f8fc] border border-[#e8e8f0] rounded-lg text-[11px] font-bold px-2.5 py-1.5 pr-6 outline-none focus:border-[#c9a96e] cursor-pointer transition-all focus:ring-2 focus:ring-[#c9a96e]/20">
+                                                className="appearance-none bg-white hover:bg-[#faf6f0] border border-[#e8dfd0] rounded-lg text-[11px] font-bold px-2.5 py-1.5 pr-6 outline-none focus:border-[#BFA06C] cursor-pointer transition-all focus:ring-2 focus:ring-[#BFA06C]/20">
                                                 {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
                                                     <option key={key} value={key}>{cfg.label}</option>
                                                 ))}
                                             </select>
-                                            <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#9999b0] pointer-events-none" />
+                                            <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#9E9288] pointer-events-none" />
                                         </div>
                                     </td>
                                 </tr>
@@ -254,23 +254,23 @@ const ManageOrders = () => {
         </div>
         {/* Order Detail Drawer */}
             {selectedOrder && createPortal(
-                <div className="fixed inset-0 z-[150] flex items-center justify-center bg-[#0b0c17]/60 backdrop-blur-sm p-4 transition-opacity print:hidden" onClick={() => setSelectedOrder(null)}>
+                <div className="fixed inset-0 z-[150] flex items-center justify-center bg-[#0A1612]/60 backdrop-blur-sm p-4 transition-opacity print:hidden" onClick={() => setSelectedOrder(null)}>
                     <div className="bg-white w-full max-w-[800px] h-[85vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
-                        <div className="flex justify-between items-center px-8 py-6 border-b border-[#f4f4f8] shrink-0">
+                        <div className="flex justify-between items-center px-8 py-6 border-b border-[#f5f0ea] shrink-0">
                             <div>
-                                <h2 className="text-xl font-bold text-[#0d0e17]">Chi tiết Đơn hàng</h2>
-                                <p className="text-[13px] font-mono font-bold text-[#c9a96e] mt-0.5">#{selectedOrder.id}</p>
+                                <h2 className="text-xl font-bold text-[#0D1F1A]">Chi tiết Đơn hàng</h2>
+                                <p className="text-[13px] font-mono font-bold text-[#BFA06C] mt-0.5">#{selectedOrder.id}</p>
                             </div>
-                            <button onClick={() => setSelectedOrder(null)} className="p-2.5 bg-[#f4f4f8] hover:bg-[#e8e8f0] rounded-full text-[#6b6b80] transition-colors shadow-sm">
+                            <button onClick={() => setSelectedOrder(null)} className="p-2.5 bg-[#f5f0ea] hover:bg-[#e8dfd0] rounded-full text-[#6B6055] transition-colors shadow-sm">
                                 <X size={20} />
                             </button>
                         </div>
 
-                        <div className="flex-1 overflow-y-auto admin-scroll p-8 bg-[#f8f8fc] space-y-6">
+                        <div className="flex-1 overflow-y-auto admin-scroll p-8 bg-[#faf6f0] space-y-6">
                             {/* ── Status Timeline ── */}
-                            <div className="bg-white rounded-3xl border border-[#e8e8f0] p-6 shadow-sm">
+                            <div className="bg-white rounded-3xl border border-[#e8dfd0] p-6 shadow-sm">
                                 <div className="flex items-center justify-between mb-5">
-                                    <div className="text-[11px] font-black uppercase tracking-widest text-[#9999b0]">Tiến trình đơn hàng</div>
+                                    <div className="text-[11px] font-black uppercase tracking-widest text-[#9E9288]">Tiến trình đơn hàng</div>
                                     <span className={`px-3 py-1 rounded-full text-[11px] font-black border ${STATUS_CONFIG[selectedOrder.status]?.color}`}>
                                         {STATUS_CONFIG[selectedOrder.status]?.label}
                                     </span>
@@ -278,7 +278,7 @@ const ManageOrders = () => {
                                 {/* Vertical Stepper */}
                                 <div className="relative pl-4">
                                     {/* Connector line */}
-                                    <div className="absolute left-[14px] top-4 bottom-4 w-0.5 bg-[#e8e8f0]" />
+                                    <div className="absolute left-[14px] top-4 bottom-4 w-0.5 bg-[#e8dfd0]" />
                                     {[
                                         { key: 'PENDING',     label: 'Chờ xử lý',  desc: 'Đơn hàng đã được tiếp nhận và chờ xác nhận' },
                                         { key: 'IN_PROGRESS', label: 'Đang xử lý', desc: 'Nhân viên cửa hàng đang chuẩn bị váy và phụ kiện' },
@@ -306,15 +306,15 @@ const ManageOrders = () => {
                                                     }
                                                 }}
                                                 className={`relative flex items-start gap-4 pb-6 last:pb-2 transition-all ${
-                                                    isClickable ? 'cursor-pointer hover:bg-[#c9a96e]/5 p-3 rounded-2xl -ml-3 group' : 'p-3 -ml-3'
+                                                    isClickable ? 'cursor-pointer hover:bg-[#BFA06C]/5 p-3 rounded-2xl -ml-3 group' : 'p-3 -ml-3'
                                                 }`}
                                             >
                                                 {/* Dot */}
                                                 <div className={`absolute w-5 h-5 rounded-full border-2 flex items-center justify-center z-10 transition-all ${
-                                                    isCurrent ? 'border-[#c9a96e] bg-[#c9a96e] shadow-lg shadow-[#c9a96e]/30 scale-110' :
+                                                    isCurrent ? 'border-[#BFA06C] bg-[#BFA06C] shadow-lg shadow-[#BFA06C]/30 scale-110' :
                                                     isPast    ? 'border-[#1c7a59] bg-[#1c7a59]' :
                                                     isCancelled && step.key === 'CANCELLED' ? 'border-[#9c4c4c] bg-[#9c4c4c]' :
-                                                                  'border-[#e8e8f0] bg-white group-hover:border-[#c9a96e]'
+                                                                  'border-[#e8dfd0] bg-white group-hover:border-[#BFA06C]'
                                                 }`} style={{ left: '5px', top: '15px', width: '20px', height: '20px' }}>
                                                     {isPast && <svg width="9" height="7" viewBox="0 0 10 8" fill="none"><path d="M1 4L3.5 6.5L9 1" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
                                                     {isCurrent && !isCancelled && <div className="w-1.5 h-1.5 bg-white rounded-full animate-pulse" />}
@@ -323,17 +323,17 @@ const ManageOrders = () => {
                                                 {/* Content */}
                                                 <div className={`pl-8 transition-all ${isActive ? 'opacity-100' : 'opacity-50 group-hover:opacity-100'}`}>
                                                     <div className={`text-[13px] font-bold flex items-center gap-2 ${
-                                                        isCurrent ? 'text-[#c9a96e]' : 
+                                                        isCurrent ? 'text-[#BFA06C]' : 
                                                         isPast ? 'text-[#1c7a59]' : 
                                                         isCancelled && step.key === 'CANCELLED' ? 'text-[#9c4c4c]' : 
-                                                        'text-[#9999b0]'
+                                                        'text-[#9E9288]'
                                                     }`}>
                                                         <span>{step.label}</span>
-                                                        {isCurrent && <span className="text-[9px] uppercase tracking-wider bg-[#c9a96e]/10 px-2 py-0.5 rounded-md font-bold">Hiện tại</span>}
+                                                        {isCurrent && <span className="text-[9px] uppercase tracking-wider bg-[#BFA06C]/10 px-2 py-0.5 rounded-md font-bold">Hiện tại</span>}
                                                     </div>
-                                                    <div className="text-[11.5px] font-medium text-[#9999b0] mt-0.5 leading-snug">{step.desc}</div>
+                                                    <div className="text-[11.5px] font-medium text-[#9E9288] mt-0.5 leading-snug">{step.desc}</div>
                                                     {isClickable && (
-                                                        <div className="text-[9px] font-bold text-[#c9a96e] mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                        <div className="text-[9px] font-bold text-[#BFA06C] mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
                                                             ✦ Nhấp để chuyển trạng thái đơn hàng
                                                         </div>
                                                     )}
@@ -353,39 +353,39 @@ const ManageOrders = () => {
                             </div>
 
                             {/* Customer Info */}
-                            <div className="bg-white rounded-3xl border border-[#e8e8f0] p-6 shadow-sm space-y-4">
-                                <div className="text-[11px] font-black uppercase tracking-widest text-[#9999b0]">Khách hàng</div>
-                                <div className="flex items-center gap-4 p-4 bg-[#f8f8fc] rounded-2xl border border-[#f0f0f5]">
-                                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#c9a96e] to-[#e2c08a] flex items-center justify-center font-bold text-white text-lg shadow-lg shadow-[#c9a96e]/20 uppercase">
+                            <div className="bg-white rounded-3xl border border-[#e8dfd0] p-6 shadow-sm space-y-4">
+                                <div className="text-[11px] font-black uppercase tracking-widest text-[#9E9288]">Khách hàng</div>
+                                <div className="flex items-center gap-4 p-4 bg-[#faf6f0] rounded-2xl border border-[#f0f0f5]">
+                                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#BFA06C] to-[#D4BA8A] flex items-center justify-center font-bold text-white text-lg shadow-lg shadow-[#BFA06C]/20 uppercase">
                                         {selectedOrder.customerName[0]}
                                     </div>
                                     <div>
-                                        <div className="font-bold text-[#0d0e17]">{selectedOrder.customerName}</div>
-                                        <div className="text-[12px] text-[#6b6b80]">ID Khách: #{selectedOrder.customerId}</div>
+                                        <div className="font-bold text-[#0D1F1A]">{selectedOrder.customerName}</div>
+                                        <div className="text-[12px] text-[#6B6055]">ID Khách: #{selectedOrder.customerId}</div>
                                     </div>
                                 </div>
                                 <div className="space-y-2">
-                                    <div className="flex items-center gap-3 text-[13px] text-[#6b6b80]"><Mail size={14} /> {selectedOrder.customerEmail}</div>
-                                    <div className="flex items-center gap-3 text-[13px] text-[#6b6b80]"><Phone size={14} /> {selectedOrder.customerPhone || 'N/A'}</div>
-                                    <div className="flex items-center gap-3 text-[13px] text-[#6b6b80]"><Calendar size={14} /> Ngày đặt: {formatDate(selectedOrder.createdAt)}</div>
+                                    <div className="flex items-center gap-3 text-[13px] text-[#6B6055]"><Mail size={14} /> {selectedOrder.customerEmail}</div>
+                                    <div className="flex items-center gap-3 text-[13px] text-[#6B6055]"><Phone size={14} /> {selectedOrder.customerPhone || 'N/A'}</div>
+                                    <div className="flex items-center gap-3 text-[13px] text-[#6B6055]"><Calendar size={14} /> Ngày đặt: {formatDate(selectedOrder.createdAt)}</div>
                                 </div>
                             </div>
 
                             {/* Items List */}
-                            <div className="bg-white rounded-3xl border border-[#e8e8f0] p-6 shadow-sm space-y-4">
+                            <div className="bg-white rounded-3xl border border-[#e8dfd0] p-6 shadow-sm space-y-4">
                                 <div className="flex items-center justify-between">
-                                    <div className="text-[11px] font-black uppercase tracking-widest text-[#9999b0]">Sản phẩm ({selectedOrder.items?.length || 0})</div>
-                                    <div className="text-[14px] font-black text-[#0d0e17]">{TYPE_CONFIG[selectedOrder.orderType].label}</div>
+                                    <div className="text-[11px] font-black uppercase tracking-widest text-[#9E9288]">Sản phẩm ({selectedOrder.items?.length || 0})</div>
+                                    <div className="text-[14px] font-black text-[#0D1F1A]">{TYPE_CONFIG[selectedOrder.orderType].label}</div>
                                 </div>
                                 <div className="space-y-3">
                                     {selectedOrder.items?.map((item, idx) => (
-                                        <div key={idx} className="flex gap-4 p-4 bg-[#f8f8fc] rounded-2xl border border-[#f0f0f5] group">
-                                            <div className="w-14 h-14 bg-white rounded-xl flex items-center justify-center border border-[#e8e8f0] shadow-sm shrink-0">
-                                                <Package size={24} className="text-[#c9a96e]" />
+                                        <div key={idx} className="flex gap-4 p-4 bg-[#faf6f0] rounded-2xl border border-[#f0f0f5] group">
+                                            <div className="w-14 h-14 bg-white rounded-xl flex items-center justify-center border border-[#e8dfd0] shadow-sm shrink-0">
+                                                <Package size={24} className="text-[#BFA06C]" />
                                             </div>
                                             <div className="flex-1 min-w-0">
-                                                <div className="font-bold text-[#0d0e17] truncate">{item.productName}</div>
-                                                <div className="text-[11px] font-mono text-[#9999b0] mt-0.5">SKU: {item.sku}</div>
+                                                <div className="font-bold text-[#0D1F1A] truncate">{item.productName}</div>
+                                                <div className="text-[11px] font-mono text-[#9E9288] mt-0.5">SKU: {item.sku}</div>
                                                 {item.rentalStartDate && (
                                                     <div className="text-[10px] text-purple-600 font-bold mt-1 bg-purple-50 inline-block px-2 py-0.5 rounded">
                                                         {item.rentalStartDate} → {item.rentalEndDate}
@@ -393,25 +393,25 @@ const ManageOrders = () => {
                                                 )}
                                             </div>
                                             <div className="text-right shrink-0">
-                                                <div className="font-bold text-[#0d0e17]">{formatCurrency(item.price)}</div>
+                                                <div className="font-bold text-[#0D1F1A]">{formatCurrency(item.price)}</div>
                                             </div>
                                         </div>
                                     ))}
                                 </div>
-                                <div className="pt-4 mt-4 border-t border-[#f4f4f8] space-y-2">
-                                    <div className="flex justify-between text-[13px] text-[#6b6b80]"><span>Tạm tính:</span><span>{formatCurrency(selectedOrder.totalAmount)}</span></div>
-                                    <div className="flex justify-between text-[13px] text-[#6b6b80]"><span>Giảm giá:</span><span>{formatCurrency(0)}</span></div>
+                                <div className="pt-4 mt-4 border-t border-[#f5f0ea] space-y-2">
+                                    <div className="flex justify-between text-[13px] text-[#6B6055]"><span>Tạm tính:</span><span>{formatCurrency(selectedOrder.totalAmount)}</span></div>
+                                    <div className="flex justify-between text-[13px] text-[#6B6055]"><span>Giảm giá:</span><span>{formatCurrency(0)}</span></div>
                                     <div className="flex justify-between items-center pt-2">
-                                        <span className="font-bold text-[#0d0e17]">Tổng cộng:</span>
-                                        <span className="text-xl font-black text-[#0d0e17]">{formatCurrency(selectedOrder.totalAmount)}</span>
+                                        <span className="font-bold text-[#0D1F1A]">Tổng cộng:</span>
+                                        <span className="text-xl font-black text-[#0D1F1A]">{formatCurrency(selectedOrder.totalAmount)}</span>
                                     </div>
                                 </div>
                             </div>
 
                             {/* Notes */}
                             {selectedOrder.note && (
-                                <div className="bg-white rounded-3xl border border-[#e8e8f0] p-6 shadow-sm">
-                                    <div className="text-[11px] font-black uppercase tracking-widest text-[#9999b0] mb-3">Ghi chú từ khách</div>
+                                <div className="bg-white rounded-3xl border border-[#e8dfd0] p-6 shadow-sm">
+                                    <div className="text-[11px] font-black uppercase tracking-widest text-[#9E9288] mb-3">Ghi chú từ khách</div>
                                     <div className="p-4 bg-[#fff9eb] rounded-2xl border border-[#fff2d1] text-[13px] text-[#856404] font-medium leading-relaxed italic">
                                         "{selectedOrder.note}"
                                     </div>
@@ -419,9 +419,9 @@ const ManageOrders = () => {
                             )}
                         </div>
 
-                        <div className="px-8 py-6 border-t border-[#f4f4f8] bg-white flex gap-3 shrink-0 flex-wrap">
+                        <div className="px-8 py-6 border-t border-[#f5f0ea] bg-white flex gap-3 shrink-0 flex-wrap">
                             <button onClick={() => setSelectedOrder(null)}
-                                className="flex-1 min-w-[100px] px-6 py-3.5 bg-[#f4f4f8] hover:bg-[#e8e8f0] text-[#0d0e17] rounded-2xl font-bold transition-all text-[13px]">
+                                className="flex-1 min-w-[100px] px-6 py-3.5 bg-[#f5f0ea] hover:bg-[#e8dfd0] text-[#0D1F1A] rounded-2xl font-bold transition-all text-[13px]">
                                 Đóng
                             </button>
                             {selectedOrder.status !== 'CANCELLED' && selectedOrder.status !== 'COMPLETED' && (
@@ -450,7 +450,7 @@ const ManageOrders = () => {
                                     { key: 'createdAt', label: 'Ngày Tạo' }
                                 ];
                                 downloadCSV(filtered, headers, `Danh_sach_don_hang_${new Date().toISOString().split('T')[0]}.csv`);
-                            }} className="flex items-center gap-2 bg-[#0d0e17] hover:bg-black text-white px-5 py-3.5 rounded-2xl text-[13px] font-black transition-all shadow-lg shadow-black/20">
+                            }} className="flex items-center gap-2 bg-[#0D1F1A] hover:bg-black text-white px-5 py-3.5 rounded-2xl text-[13px] font-black transition-all shadow-lg shadow-black/20">
                                 <Download size={16} /> Xuất CSV
                             </button>
                         </div>

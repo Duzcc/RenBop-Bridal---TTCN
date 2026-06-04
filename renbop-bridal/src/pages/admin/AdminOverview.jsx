@@ -16,7 +16,7 @@ import { exportDashboardPDF } from '../../utils/exportPDF';
 
 /* ── Mock data ── */
 const STATUS_COLORS = {
-    PENDING:     '#c9a96e', // Gold
+    PENDING:     '#BFA06C', // Gold
     IN_PROGRESS: '#4b6b94', // Steel blue
     COMPLETED:   '#1c7a59', // Deep emerald
     CANCELLED:   '#9c4c4c', // Muted rose
@@ -32,8 +32,8 @@ const STATUS_LABEL = {
 const AreaTooltip = ({ active, payload, label }) => {
     if (!active || !payload?.length) return null;
     return (
-        <div className="bg-[#0a0b12] text-white px-4 py-3 rounded-xl shadow-2xl text-[12px] font-bold min-w-[140px] border border-white/5">
-            <p className="text-[#c9a96e] mb-2 uppercase tracking-wider text-[10px]">{label}</p>
+        <div className="bg-[#0A1612] text-white px-4 py-3 rounded-xl shadow-2xl text-[12px] font-bold min-w-[140px] border border-white/5">
+            <p className="text-[#BFA06C] mb-2 uppercase tracking-wider text-[10px]">{label}</p>
             {payload.map((p, i) => (
                 <div key={i} className="flex justify-between gap-4">
                     <span className="text-white/60">{p.name}</span>
@@ -48,7 +48,7 @@ const DonutTooltip = ({ active, payload }) => {
     if (!active || !payload?.length) return null;
     const d = payload[0];
     return (
-        <div className="bg-[#0a0b12] text-white px-3 py-2 rounded-xl shadow-2xl text-[12px] font-bold border border-white/5">
+        <div className="bg-[#0A1612] text-white px-3 py-2 rounded-xl shadow-2xl text-[12px] font-bold border border-white/5">
             <span className="text-white/60 mr-2">{STATUS_LABEL[d.name] || d.name}:</span>
             <span style={{ color: d.payload.fill }}>{d.value} đơn</span>
         </div>
@@ -58,15 +58,15 @@ const DonutTooltip = ({ active, payload }) => {
 /* ── Skeleton Loader ── */
 const SkeletonDashboard = () => (
     <div className="max-w-[1400px] mx-auto px-6 py-8 space-y-6 font-sans animate-pulse">
-        <div className="h-10 w-64 bg-[#e8e8f0] rounded-xl mb-4" />
+        <div className="h-10 w-64 bg-[#e8dfd0] rounded-xl mb-4" />
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-            <div className="h-64 bg-[#e8e8f0] rounded-3xl" />
+            <div className="h-64 bg-[#e8dfd0] rounded-3xl" />
             <div className="lg:col-span-2 grid grid-cols-2 gap-6">
-                {[1,2,3,4].map(i => <div key={i} className="h-32 bg-[#f4f4f8] rounded-3xl" />)}
+                {[1,2,3,4].map(i => <div key={i} className="h-32 bg-[#f5f0ea] rounded-3xl" />)}
             </div>
-            <div className="h-64 bg-[#e8e8f0] rounded-3xl" />
+            <div className="h-64 bg-[#e8dfd0] rounded-3xl" />
         </div>
-        <div className="h-[400px] bg-[#f4f4f8] rounded-3xl" />
+        <div className="h-[400px] bg-[#f5f0ea] rounded-3xl" />
     </div>
 );
 
@@ -158,10 +158,10 @@ const AdminOverview = () => {
             label: isFiltered ? 'Đơn hàng kỳ chọn' : 'Đơn hàng hôm nay', 
             value: (isFiltered ? stats?.totalOrders : stats?.todayOrders) ?? '0', 
             icon: ShoppingBag, 
-            color: 'text-[#c9a96e]', 
-            bg: 'bg-[#c9a96e]/5', 
+            color: 'text-[#BFA06C]', 
+            bg: 'bg-[#BFA06C]/5', 
             trend: isFiltered ? 'Kỳ chọn' : 'Mới', 
-            stroke: '#c9a96e' 
+            stroke: '#BFA06C' 
         },
         { 
             label: isFiltered ? 'Khách hàng mới (Kỳ)' : 'Khách hàng mới', 
@@ -188,11 +188,11 @@ const AdminOverview = () => {
     return (
         <div id="dashboard-content" className="max-w-[1400px] mx-auto px-8 py-8 space-y-8 font-sans">
             {/* Header */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-charcoal/5 pb-6">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(13,31,26,0.06)] pb-6">
                 <div className="text-left">
-                    <h1 className="text-2xl md:text-3xl font-serif text-[#0d0e17] tracking-tight">Tổng Quan Hệ Thống</h1>
-                    <p className="text-[12px] font-semibold text-[#8d8d9f] mt-1.5 flex items-center gap-2">
-                        <Calendar size={13} className="text-[#c9a96e]" />
+                    <h1 className="text-2xl md:text-3xl font-serif text-[#0D1F1A] tracking-tight">Tổng Quan Hệ Thống</h1>
+                    <p className="text-[12px] font-semibold text-[#9E9288] mt-1.5 flex items-center gap-2">
+                        <Calendar size={13} className="text-[#BFA06C]" />
                         Hôm nay, {new Date().toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                     </p>
                 </div>
@@ -208,19 +208,19 @@ const AdminOverview = () => {
                         id="btn-export-pdf"
                         onClick={handleExportPDF}
                         disabled={exporting}
-                        className="hidden md:flex items-center gap-2 px-4 py-2 bg-[#0d0e17] hover:bg-black text-white rounded-xl text-[11px] font-bold transition-all shadow-sm disabled:opacity-60"
+                        className="hidden md:flex items-center gap-2 px-4 py-2 bg-[#0D1F1A] hover:bg-black text-white rounded-xl text-[11px] font-bold transition-all shadow-sm disabled:opacity-60"
                     >
-                        {exporting ? <Loader2 size={13} className="animate-spin" /> : <FileDown size={13} className="text-[#c9a96e]" />}
+                        {exporting ? <Loader2 size={13} className="animate-spin" /> : <FileDown size={13} className="text-[#BFA06C]" />}
                         {exporting ? 'Đang xuất...' : 'Xuất Báo Cáo'}
                     </button>
-                    <div className="flex items-center bg-white border border-charcoal/5 rounded-xl p-1 shadow-sm h-10">
+                    <div className="flex items-center bg-white border border-[rgba(13,31,26,0.06)] rounded-xl p-1 shadow-sm h-10">
                         <DateFilter onFilterChange={({ fromDate, toDate }) => { setFromDate(fromDate); setToDate(toDate); }} />
                     </div>
                     {(!fromDate && !toDate) && (
-                        <div className="flex items-center gap-1 p-1 bg-[#f8f8fc] border border-charcoal/5 rounded-xl h-10">
+                        <div className="flex items-center gap-1 p-1 bg-[#faf6f0] border border-[rgba(13,31,26,0.06)] rounded-xl h-10">
                             {[7, 30, 365].map(days => (
                                 <button key={days} onClick={() => setRevenuePeriod(days)}
-                                    className={`px-3.5 py-1 text-[11px] font-bold rounded-lg transition-all h-full ${revenuePeriod === days ? 'bg-white text-[#0d0e17] shadow-sm' : 'text-[#8d8d9f] hover:text-[#0d0e17]'}`}>
+                                    className={`px-3.5 py-1 text-[11px] font-bold rounded-lg transition-all h-full ${revenuePeriod === days ? 'bg-white text-[#0D1F1A] shadow-sm' : 'text-[#9E9288] hover:text-[#0D1F1A]'}`}>
                                     {days === 365 ? '1 năm' : `${days} ngày`}
                                 </button>
                             ))}
@@ -233,11 +233,11 @@ const AdminOverview = () => {
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
                 
                 {/* 1. Actionable Alerts (Span 1) */}
-                <div className="bg-[#0a0b12] rounded-[24px] p-6 shadow-xl text-white flex flex-col justify-between relative overflow-hidden group h-[380px] border border-white/5">
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-[#c9a96e] rounded-full blur-[70px] opacity-15 group-hover:opacity-30 transition-opacity duration-700" />
+                <div className="bg-[#0A1612] rounded-[24px] p-6 shadow-xl text-white flex flex-col justify-between relative overflow-hidden group h-[380px] border border-white/5">
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-[#BFA06C] rounded-full blur-[70px] opacity-15 group-hover:opacity-30 transition-opacity duration-700" />
                     <div>
                         <div className="flex items-center gap-2 mb-6 text-left">
-                            <BellRing size={18} className="text-[#c9a96e]" />
+                            <BellRing size={18} className="text-[#BFA06C]" />
                             <h3 className="font-bold text-[14px] uppercase tracking-wider text-white/90">Cần Xử Lý Ngay</h3>
                         </div>
                         <div className="space-y-5 relative z-10 text-left">
@@ -269,12 +269,12 @@ const AdminOverview = () => {
                 {/* 2. KPI Metrics (Span 2) */}
                 <div className="lg:col-span-2 grid grid-cols-2 gap-6 h-[380px]">
                     {cards.map((card, idx) => (
-                        <div key={idx} className="bg-white rounded-[24px] border border-charcoal/5 p-6 shadow-sm hover:shadow-md hover:border-champagne/30 hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group relative overflow-hidden text-left">
+                        <div key={idx} className="bg-white rounded-[24px] border border-[rgba(13,31,26,0.06)] p-6 shadow-sm hover:shadow-md hover:border-[rgba(191,160,108,0.30)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group relative overflow-hidden text-left">
                             <div className="absolute -right-4 -bottom-4 w-20 h-20 rounded-full blur-xl opacity-0 group-hover:opacity-[0.04] transition-opacity duration-300"
                                  style={{ backgroundColor: card.stroke }} />
                             
                             <div className="flex items-start justify-between relative z-10">
-                                <div className={`${card.bg} ${card.color} p-3 rounded-xl transition-transform duration-300 shadow-sm border border-charcoal/5`}>
+                                <div className={`${card.bg} ${card.color} p-3 rounded-xl transition-transform duration-300 shadow-sm border border-[rgba(13,31,26,0.06)]`}>
                                     <card.icon size={16} />
                                 </div>
                                 <div className="flex items-center gap-1 text-[9px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100 shadow-sm">
@@ -283,21 +283,21 @@ const AdminOverview = () => {
                             </div>
                             
                             <div className="mt-6 relative z-10">
-                                <p className="text-[#8d8d9f] text-[9px] font-bold uppercase tracking-widest mb-1.5">{card.label}</p>
-                                <p className="text-xl md:text-2xl font-black text-[#0d0e17] tracking-tight group-hover:text-champagne transition-colors">{card.value}</p>
+                                <p className="text-[#9E9288] text-[9px] font-bold uppercase tracking-widest mb-1.5">{card.label}</p>
+                                <p className="text-xl md:text-2xl font-black text-[#0D1F1A] tracking-tight group-hover:text-champagne transition-colors">{card.value}</p>
                             </div>
                         </div>
                     ))}
                 </div>
 
                 {/* 3. Fitting Sessions Timeline (Span 1) */}
-                <div className="bg-white rounded-[24px] border border-charcoal/5 shadow-sm p-6 flex flex-col h-[380px]">
+                <div className="bg-white rounded-[24px] border border-[rgba(13,31,26,0.06)] shadow-sm p-6 flex flex-col h-[380px]">
                     <div className="flex items-center justify-between mb-5 text-left">
-                        <h3 className="font-bold text-[14px] text-[#0d0e17] uppercase tracking-wider">Lịch Hẹn Thử Váy</h3>
-                        <span className="bg-[#c9a96e]/10 text-champagne px-2 py-0.5 rounded-md text-[10px] font-bold">{stats?.upcomingFittings?.length || 0} Lịch</span>
+                        <h3 className="font-bold text-[14px] text-[#0D1F1A] uppercase tracking-wider">Lịch Hẹn Thử Váy</h3>
+                        <span className="bg-[#BFA06C]/10 text-champagne px-2 py-0.5 rounded-md text-[10px] font-bold">{stats?.upcomingFittings?.length || 0} Lịch</span>
                     </div>
                     <div className="flex-1 overflow-y-auto pr-2 admin-scroll space-y-5 relative text-left">
-                        <div className="absolute left-2 top-2 bottom-2 w-px bg-charcoal/5" />
+                        <div className="absolute left-2 top-2 bottom-2 w-px bg-[rgba(13,31,26,0.06)]" />
                         {(stats?.upcomingFittingsList || []).map((fit, i) => (
                             <div key={fit.id} className="relative pl-6">
                                 <div className={`absolute left-0 top-1 w-4 h-4 rounded-full border-4 border-white ${
@@ -307,15 +307,15 @@ const AdminOverview = () => {
                                 <div className="text-[10px] font-bold text-champagne mb-0.5">
                                     {fit.fittingDate ? new Date(fit.fittingDate).toLocaleString('vi-VN', {hour:'2-digit', minute:'2-digit', day:'2-digit', month:'2-digit'}) : '—'}
                                 </div>
-                                <div className="text-[12.5px] font-bold text-[#0d0e17] truncate">Phụ trách: {fit.staffName || 'Chưa gán'}</div>
-                                <div className="text-[10.5px] font-medium text-[#8d8d9f] mt-0.5">Đơn may đo #{fit.tailoringOrderId}</div>
+                                <div className="text-[12.5px] font-bold text-[#0D1F1A] truncate">Phụ trách: {fit.staffName || 'Chưa gán'}</div>
+                                <div className="text-[10.5px] font-medium text-[#9E9288] mt-0.5">Đơn may đo #{fit.tailoringOrderId}</div>
                             </div>
                         ))}
                         {(!stats?.upcomingFittingsList || stats.upcomingFittingsList.length === 0) && (
-                            <div className="text-[11.5px] text-[#8d8d9f] font-medium mt-4 text-center">Không có lịch hẹn.</div>
+                            <div className="text-[11.5px] text-[#9E9288] font-medium mt-4 text-center">Không có lịch hẹn.</div>
                         )}
                     </div>
-                    <button className="mt-4 pt-3 border-t border-charcoal/5 text-[11px] font-bold text-[#8d8d9f] hover:text-[#0d0e17] text-center transition-colors">
+                    <button className="mt-4 pt-3 border-t border-[rgba(13,31,26,0.06)] text-[11px] font-bold text-[#9E9288] hover:text-[#0D1F1A] text-center transition-colors">
                         XEM TOÀN BỘ LỊCH HẸN
                     </button>
                 </div>
@@ -325,11 +325,11 @@ const AdminOverview = () => {
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
                 
                 {/* Area Chart */}
-                <div className="lg:col-span-2 bg-white rounded-[24px] border border-charcoal/5 shadow-sm p-6 text-left">
+                <div className="lg:col-span-2 bg-white rounded-[24px] border border-[rgba(13,31,26,0.06)] shadow-sm p-6 text-left">
                     <div className="flex flex-wrap items-center justify-between mb-6 gap-3">
                         <div>
-                            <h3 className="text-[14px] font-bold text-[#0d0e17] uppercase tracking-wider">Doanh Thu & Đơn Hàng</h3>
-                            <p className="text-[11px] text-[#8d8d9f] mt-0.5">Biểu đồ thống kê chi tiết</p>
+                            <h3 className="text-[14px] font-bold text-[#0D1F1A] uppercase tracking-wider">Doanh Thu & Đơn Hàng</h3>
+                            <p className="text-[11px] text-[#9E9288] mt-0.5">Biểu đồ thống kê chi tiết</p>
                         </div>
                         <div className="flex items-center gap-4 text-[10px] font-bold uppercase tracking-wider">
                             <span className="flex items-center gap-1.5 text-[#5e5e70]">
@@ -345,19 +345,19 @@ const AdminOverview = () => {
                             <AreaChart data={revenueData} margin={{ top: 5, right: 5, left: 10, bottom: 5 }}>
                                 <defs>
                                     <linearGradient id="gradGold" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#c9a96e" stopOpacity={0.25} />
-                                        <stop offset="95%" stopColor="#c9a96e" stopOpacity={0} />
+                                        <stop offset="5%" stopColor="#BFA06C" stopOpacity={0.25} />
+                                        <stop offset="95%" stopColor="#BFA06C" stopOpacity={0} />
                                     </linearGradient>
                                     <linearGradient id="gradBlue" x1="0" y1="0" x2="0" y2="1">
                                         <stop offset="5%" stopColor="#60a5fa" stopOpacity={0.2} />
                                         <stop offset="95%" stopColor="#60a5fa" stopOpacity={0} />
                                     </linearGradient>
                                 </defs>
-                                <XAxis dataKey="name" tick={{ fontSize: 10, fontWeight: 700, fill: '#8d8d9f' }} axisLine={false} tickLine={false} />
-                                <YAxis yAxisId="left" tickFormatter={formatAxisCurrency} tick={{ fontSize: 9, fontWeight: 700, fill: '#8d8d9f' }} axisLine={false} tickLine={false} width={40} />
-                                <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 9, fontWeight: 700, fill: '#8d8d9f' }} axisLine={false} tickLine={false} width={24} />
+                                <XAxis dataKey="name" tick={{ fontSize: 10, fontWeight: 700, fill: '#9E9288' }} axisLine={false} tickLine={false} />
+                                <YAxis yAxisId="left" tickFormatter={formatAxisCurrency} tick={{ fontSize: 9, fontWeight: 700, fill: '#9E9288' }} axisLine={false} tickLine={false} width={40} />
+                                <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 9, fontWeight: 700, fill: '#9E9288' }} axisLine={false} tickLine={false} width={24} />
                                 <Tooltip content={<AreaTooltip />} cursor={{ stroke: 'rgba(13, 14, 23, 0.05)', strokeWidth: 1 }} />
-                                <Area yAxisId="left" type="monotone" dataKey="doanhThu" stroke="#c9a96e" strokeWidth={2.5} fill="url(#gradGold)" dot={false} activeDot={{ r: 4, fill: '#c9a96e', stroke: 'white', strokeWidth: 2 }} />
+                                <Area yAxisId="left" type="monotone" dataKey="doanhThu" stroke="#BFA06C" strokeWidth={2.5} fill="url(#gradGold)" dot={false} activeDot={{ r: 4, fill: '#BFA06C', stroke: 'white', strokeWidth: 2 }} />
                                 <Area yAxisId="right" type="monotone" dataKey="donHang" stroke="#60a5fa" strokeWidth={2} fill="url(#gradBlue)" dot={false} activeDot={{ r: 4, fill: '#60a5fa', stroke: 'white', strokeWidth: 2 }} />
                             </AreaChart>
                         </ResponsiveContainer>
@@ -365,9 +365,9 @@ const AdminOverview = () => {
                 </div>
 
                 {/* Donut Chart */}
-                <div className="bg-white rounded-[24px] border border-charcoal/5 shadow-sm p-6 flex flex-col text-left">
+                <div className="bg-white rounded-[24px] border border-[rgba(13,31,26,0.06)] shadow-sm p-6 flex flex-col text-left">
                     <div className="mb-4">
-                        <h3 className="text-[14px] font-bold text-[#0d0e17] uppercase tracking-wider">Trạng Thái Đơn Hàng</h3>
+                        <h3 className="text-[14px] font-bold text-[#0D1F1A] uppercase tracking-wider">Trạng Thái Đơn Hàng</h3>
                     </div>
                     <div className="flex-1 min-h-[190px]">
                         <ResponsiveContainer width="100%" height="100%">
@@ -383,7 +383,7 @@ const AdminOverview = () => {
                                         { name: 'COMPLETED', value: 45 }, { name: 'PENDING', value: 20 },
                                         { name: 'IN_PROGRESS', value: 25 }, { name: 'CANCELLED', value: 10 }
                                     ]).map((entry, index) => (
-                                        <Cell key={index} fill={STATUS_COLORS[entry.name] || '#8d8d9f'} />
+                                        <Cell key={index} fill={STATUS_COLORS[entry.name] || '#9E9288'} />
                                     ))}
                                 </Pie>
                                 <Tooltip content={<DonutTooltip />} />
@@ -400,12 +400,12 @@ const AdminOverview = () => {
                             return (
                                 <div key={i} className="flex items-center justify-between text-[11.5px]">
                                     <div className="flex items-center gap-2">
-                                        <span className="w-2.5 h-2.5 rounded-full" style={{ background: STATUS_COLORS[d.name] || '#8d8d9f' }} />
+                                        <span className="w-2.5 h-2.5 rounded-full" style={{ background: STATUS_COLORS[d.name] || '#9E9288' }} />
                                         <span className="font-semibold text-[#5e5e70]">{STATUS_LABEL[d.name] || d.name}</span>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <span className="font-bold text-[#0d0e17]">{d.value}</span>
-                                        <span className="text-[9.5px] font-bold text-[#8d8d9f] w-8 text-right">{pct}%</span>
+                                        <span className="font-bold text-[#0D1F1A]">{d.value}</span>
+                                        <span className="text-[9.5px] font-bold text-[#9E9288] w-8 text-right">{pct}%</span>
                                     </div>
                                 </div>
                             );
@@ -414,15 +414,15 @@ const AdminOverview = () => {
                 </div>
 
                 {/* Funnel Chart (Luxury Midnight Gold Funnel) */}
-                <div className="bg-gradient-to-br from-[#0a0b12] to-[#141522] rounded-[24px] p-6 shadow-xl text-white flex flex-col justify-between border border-white/5 relative overflow-hidden text-left">
-                    <div className="absolute -right-12 -top-12 w-36 h-36 bg-[#c9a96e] rounded-full blur-[80px] opacity-10" />
+                <div className="bg-gradient-to-br from-[#0A1612] to-[#141522] rounded-[24px] p-6 shadow-xl text-white flex flex-col justify-between border border-white/5 relative overflow-hidden text-left">
+                    <div className="absolute -right-12 -top-12 w-36 h-36 bg-[#BFA06C] rounded-full blur-[80px] opacity-10" />
                     <div className="mb-4 relative z-10">
-                        <h3 className="text-[13px] font-bold uppercase tracking-wider text-[#c9a96e]">Phễu Chuyển Đổi</h3>
+                        <h3 className="text-[13px] font-bold uppercase tracking-wider text-[#BFA06C]">Phễu Chuyển Đổi</h3>
                         <p className="text-[11px] text-gray-400 font-medium mt-0.5">Tiến trình chốt hợp đồng cưới</p>
                     </div>
                     <div className="flex-1 flex flex-col justify-center gap-2.5 relative z-10">
                         {[
-                            { name: 'Tiếp cận khách hàng', value: 1250, bg: 'from-[#c9a96e]/15 to-[#c9a96e]/5 border-[#c9a96e]/20 text-[#e2c08a]', w: 'w-full' },
+                            { name: 'Tiếp cận khách hàng', value: 1250, bg: 'from-[#BFA06C]/15 to-[#BFA06C]/5 border-[#BFA06C]/20 text-[#D4BA8A]', w: 'w-full' },
                             { name: 'Tư vấn / Thử váy', value: 450, bg: 'from-[#4b6b94]/15 to-[#4b6b94]/5 border-[#4b6b94]/20 text-[#7190b8]', w: 'w-[88%]' },
                             { name: 'Ký hợp đồng thuê/may', value: 180, bg: 'from-[#7d568c]/15 to-[#7d568c]/5 border-[#7d568c]/20 text-[#9c75ab]', w: 'w-[76%]' },
                             { name: 'Giao váy thành công', value: 65, bg: 'from-[#1c7a59]/15 to-[#1c7a59]/5 border-[#1c7a59]/20 text-[#3aa680]', w: 'w-[64%]' }
@@ -436,7 +436,7 @@ const AdminOverview = () => {
                                     </div>
                                 </div>
                                 {i < arr.length - 1 && (
-                                    <div className="h-4.5 flex items-center justify-center text-[9px] font-bold text-[#c9a96e]/85">
+                                    <div className="h-4.5 flex items-center justify-center text-[9px] font-bold text-[#BFA06C]/85">
                                         ✦ Tỷ lệ giữ chân: {Math.round((arr[i+1].value / step.value) * 100)}%
                                     </div>
                                 )}
@@ -447,19 +447,19 @@ const AdminOverview = () => {
             </div>
 
             {/* Bottom Row: Recent Orders Table */}
-            <div className="bg-white rounded-[24px] border border-charcoal/5 shadow-sm overflow-hidden text-left">
-                <div className="px-8 py-5 border-b border-charcoal/5 flex items-center justify-between">
+            <div className="bg-white rounded-[24px] border border-[rgba(13,31,26,0.06)] shadow-sm overflow-hidden text-left">
+                <div className="px-8 py-5 border-b border-[rgba(13,31,26,0.06)] flex items-center justify-between">
                     <div>
-                        <h3 className="text-[14px] font-bold text-[#0d0e17] uppercase tracking-wider">Đơn Hàng Mới Nhất</h3>
-                        <p className="text-[11.5px] text-[#8d8d9f] mt-0.5">{stats?.recentOrders?.length || 0} đơn giao dịch gần đây</p>
+                        <h3 className="text-[14px] font-bold text-[#0D1F1A] uppercase tracking-wider">Đơn Hàng Mới Nhất</h3>
+                        <p className="text-[11.5px] text-[#9E9288] mt-0.5">{stats?.recentOrders?.length || 0} đơn giao dịch gần đây</p>
                     </div>
-                    <button className="text-[12.5px] font-bold text-[#c9a96e] flex items-center gap-1 hover:gap-2 transition-all">
+                    <button className="text-[12.5px] font-bold text-[#BFA06C] flex items-center gap-1 hover:gap-2 transition-all">
                         XEM TẤT CẢ <ChevronRight size={15} />
                     </button>
                 </div>
                 <div className="overflow-x-auto admin-scroll">
                     <table className="w-full text-left text-[12.5px]">
-                        <thead className="bg-[#f8f8fc] text-[9.5px] font-bold uppercase tracking-wider text-[#8d8d9f] border-b border-charcoal/5">
+                        <thead className="bg-[#faf6f0] text-[9.5px] font-bold uppercase tracking-wider text-[#9E9288] border-b border-[rgba(13,31,26,0.06)]">
                             <tr>
                                 <th className="px-8 py-4.5">ID / Khách hàng</th>
                                 <th className="px-8 py-4.5">Số tiền</th>
@@ -467,21 +467,21 @@ const AdminOverview = () => {
                                 <th className="px-8 py-4.5 text-right"></th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-charcoal/5">
+                        <tbody className="divide-y divide-[rgba(13,31,26,0.06)]">
                             {stats?.recentOrders?.length > 0 ? stats.recentOrders.map((order) => (
-                                <tr key={order.id} className="hover:bg-[#f8f8fc] transition-colors group">
+                                <tr key={order.id} className="hover:bg-[#faf6f0] transition-colors group">
                                     <td className="px-8 py-4">
                                         <div className="flex items-center gap-3">
-                                            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#c9a96e] to-[#e2c08a] flex items-center justify-center text-[#0d0e1a] text-[11px] font-bold uppercase shrink-0 shadow-sm">
+                                            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#BFA06C] to-[#D4BA8A] flex items-center justify-center text-[#0D1F1A] text-[11px] font-bold uppercase shrink-0 shadow-sm">
                                                 {(order.customerName || '#')[0]}
                                             </div>
                                             <div>
-                                                <div className="font-bold text-[#0d0e17]">#{order.id}</div>
-                                                <div className="text-[10.5px] text-[#8d8d9f] mt-0.5">{order.customerName}</div>
+                                                <div className="font-bold text-[#0D1F1A]">#{order.id}</div>
+                                                <div className="text-[10.5px] text-[#9E9288] mt-0.5">{order.customerName}</div>
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="px-8 py-4 font-bold text-[#0d0e17]">
+                                    <td className="px-8 py-4 font-bold text-[#0D1F1A]">
                                         {formatCurrency(order.totalAmount)}
                                     </td>
                                     <td className="px-8 py-4">
@@ -491,19 +491,19 @@ const AdminOverview = () => {
                                             order.status === 'CANCELLED' ? 'bg-red-50     text-red-700     border-red-200'     :
                                                                            'bg-blue-50    text-blue-700    border-blue-200'
                                         }`}>
-                                            <span className="w-1.5 h-1.5 rounded-full" style={{ background: STATUS_COLORS[order.status] || '#8d8d9f' }} />
+                                            <span className="w-1.5 h-1.5 rounded-full" style={{ background: STATUS_COLORS[order.status] || '#9E9288' }} />
                                             {STATUS_LABEL[order.status] || order.status}
                                         </span>
                                     </td>
                                     <td className="px-8 py-4 text-right">
-                                        <button className="p-2 bg-[#f8f8fc] rounded-lg text-[#8d8d9f] opacity-0 group-hover:opacity-100 group-hover:text-[#c9a96e] group-hover:bg-[#c9a96e]/10 transition-all">
+                                        <button className="p-2 bg-[#faf6f0] rounded-lg text-[#9E9288] opacity-0 group-hover:opacity-100 group-hover:text-[#BFA06C] group-hover:bg-[#BFA06C]/10 transition-all">
                                             <ChevronRight size={15} />
                                         </button>
                                     </td>
                                 </tr>
                             )) : (
                                 <tr>
-                                    <td colSpan={4} className="px-8 py-12 text-center text-[#8d8d9f] font-medium">
+                                    <td colSpan={4} className="px-8 py-12 text-center text-[#9E9288] font-medium">
                                         Chưa có dữ liệu đơn hàng.
                                     </td>
                                 </tr>
