@@ -23,7 +23,7 @@ const refreshAccessToken = async () => {
             // Refresh cũng hết hạn → logout
             localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
             localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
-            localStorage.removeItem(STORAGE_KEYS.USER);
+            localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
             window.location.href = '/login';
             return null;
         }
@@ -64,7 +64,8 @@ export const apiClient = async (endpoint, options = {}, _retry = false) => {
         });
 
         // ── Auto-refresh khi 401 ───────────────────────────────────────
-        const isAuthEndpoint = endpoint.includes('/auth/login') || endpoint.includes('/auth/2fa/verify');
+        const isAuthEndpoint = endpoint.includes('/auth/login')
+            || endpoint.includes('/auth/2fa/verify');
         if (response.status === 401 && !_retry && !isAuthEndpoint) {
             const newToken = await refreshAccessToken();
             if (newToken) {
