@@ -1,167 +1,385 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, useInView, AnimatePresence } from 'framer-motion';
+import { MapPin, Phone, Mail, Clock, Instagram, Facebook, ArrowRight, Award, Heart, Star, Scissors, Sparkles } from 'lucide-react';
+
+/* ── Counter Animation Hook ─────────────────────────────────── */
+const useCounter = (target, duration = 2000, start = false) => {
+    const [count, setCount] = useState(0);
+    useEffect(() => {
+        if (!start) return;
+        let startTime;
+        const step = (timestamp) => {
+            if (!startTime) startTime = timestamp;
+            const progress = Math.min((timestamp - startTime) / duration, 1);
+            setCount(Math.floor(progress * target));
+            if (progress < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+    }, [target, duration, start]);
+    return count;
+};
+
+/* ── Stat Card ───────────────────────────────────────────────── */
+const StatCard = ({ value, suffix, label, delay }) => {
+    const ref = useRef(null);
+    const inView = useInView(ref, { once: true });
+    const count = useCounter(value, 2000, inView);
+    return (
+        <motion.div
+            ref={ref}
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.7, delay }}
+            className="text-center"
+        >
+            <div className="font-serif text-5xl md:text-7xl text-[var(--gold)] mb-2 leading-none">
+                {count}{suffix}
+            </div>
+            <div className="font-sans text-[10px] tracking-[0.2em] uppercase text-[var(--silk)]/50 font-bold">{label}</div>
+        </motion.div>
+    );
+};
 
 const About = () => {
-    const [formData, setFormData] = useState({
-        name: '',
-        email: '',
-        phone: '',
-        comment: ''
-    });
+    const [formData, setFormData] = useState({ name: '', email: '', phone: '', comment: '' });
+    const [submitted, setSubmitted] = useState(false);
+    const [focused, setFocused] = useState('');
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        alert('Thank you for reaching out. We will respond shortly.');
-        setFormData({ name: '', email: '', phone: '', comment: '' });
+        setSubmitted(true);
+        setTimeout(() => {
+            setSubmitted(false);
+            setFormData({ name: '', email: '', phone: '', comment: '' });
+        }, 4000);
     };
 
+    const showrooms = [
+        {
+            city: 'Hà Nội',
+            address: '52 Hàng Trống, Hoàn Kiếm',
+            phone: '024 3826 xxxx',
+            hours: 'Thứ 2–7: 9:00–19:00 | CN: 10:00–17:00',
+        },
+        {
+            city: 'TP. Hồ Chí Minh',
+            address: '123 Lê Thánh Tôn, Quận 1',
+            phone: '028 3822 xxxx',
+            hours: 'Thứ 2–7: 9:00–19:00 | CN: 10:00–17:00',
+        },
+        {
+            city: 'Nam Định',
+            address: '88 Nguyễn Du, TP. Nam Định',
+            phone: '0228 3xxx xxxx',
+            hours: 'Thứ 2–7: 9:00–18:00',
+        },
+    ];
+
+    const values = [
+        { icon: Scissors, title: 'Thủ công tinh xảo', desc: 'Mỗi chiếc váy là một tác phẩm được thêu tay bởi các nghệ nhân lành nghề với hơn 20 năm kinh nghiệm.' },
+        { icon: Heart, title: 'Câu chuyện cá nhân', desc: 'Chúng tôi tin rằng mỗi cô dâu có một câu chuyện riêng — và chiếc váy cưới phải kể lại câu chuyện đó.' },
+        { icon: Award, title: 'Chất liệu hảo hạng', desc: 'Lụa Pháp, ren Bruxelles, pha lê Swarovski — chúng tôi chỉ chọn những nguyên liệu đẳng cấp thế giới.' },
+        { icon: Star, title: 'Trải nghiệm hoàng gia', desc: 'Từ buổi tư vấn đầu tiên đến khi bạn bước vào hôn lễ — chúng tôi đồng hành cùng bạn từng bước.' },
+    ];
+
     return (
-        <div className="min-h-screen bg-ivory pt-32 pb-24">
-            <div className="container-luxury">
-                {/* Header */}
-                <div className="text-center mb-24">
-                    <span className="font-sans text-xs font-bold tracking-[0.2em] text-champagne uppercase mb-4 block">
-                        Est. 2010
-                    </span>
-                    <h1 className="font-serif text-5xl md:text-6xl text-charcoal italic">The Atelier</h1>
+        <div className="min-h-screen bg-[var(--mist)] overflow-x-hidden">
+
+            {/* ── HERO ────────────────────────────────────────────────── */}
+            <section className="relative h-[85vh] min-h-[550px] flex items-end overflow-hidden pt-20">
+                {/* Background image & overlay */}
+                <div className="absolute inset-0">
+                    <img
+                        src="/images/a16.webp"
+                        alt="Renbop Bridal Atelier"
+                        className="w-full h-full object-cover"
+                        style={{ animation: 'kenBurns 30s infinite alternate' }}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[var(--noir)] via-[var(--noir)]/45 to-transparent" />
                 </div>
 
-                {/* Story Section */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center mb-32">
-                    <motion.div
-                        initial={{ opacity: 0, x: -50 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        viewport={{ once: true }}
+                {/* Content */}
+                <div className="relative z-10 container-luxury pb-20 md:pb-28">
+                    <motion.span
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.8 }}
-                        className="relative"
+                        className="block font-sans text-xs tracking-[0.3em] uppercase text-[var(--gold-light)] mb-5 font-bold"
                     >
-                        <div className="aspect-[4/5] bg-gray-100 overflow-hidden">
-                            <img
-                                src="https://images.unsplash.com/photo-1549416878-b9ca95e1ee15?w=800&h=1000&fit=crop"
-                                alt="Atelier"
-                                className="w-full h-full object-cover"
-                            />
-                        </div>
-                        <div className="absolute -bottom-8 -right-8 w-48 h-48 bg-white p-4 hidden lg:block border border-gray-100 shadow-xl">
-                            <img
-                                src="https://images.unsplash.com/photo-1585421514738-01798e348b17?w=400&h=400&fit=crop"
-                                alt="Detail"
-                                className="w-full h-full object-cover grayscale"
-                            />
-                        </div>
-                    </motion.div>
-
-                    <motion.div
-                        initial={{ opacity: 0, x: 50 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.8 }}
-                        className="lg:pl-8 space-y-6"
+                        Est. 2010 — Hà Nội, Việt Nam
+                    </motion.span>
+                    <motion.h1
+                        initial={{ opacity: 0, y: 30 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.9, delay: 0.1 }}
+                        className="font-serif text-5xl md:text-7xl lg:text-8xl text-[var(--silk)] leading-[1.05] mb-6 italic"
                     >
-                        <h2 className="font-serif text-4xl text-charcoal leading-tight">
-                            Crafting dreams into <span className="italic text-champagne">reality</span>.
-                        </h2>
-                        <div className="space-y-4 font-sans text-gray-500 leading-relaxed text-sm md:text-base">
-                            <p>
-                                Renbop Bridal was founded on the belief that every bride deserves a gown as unique as her love story.
-                                Situated in the heart of Vietnam's fashion district, our atelier is a sanctuary of creativity and craftsmanship.
-                            </p>
-                            <p>
-                                We specialize in bespoke bridal wear, blending traditional techniques with modern silhouettes. Each gown is meticulously hand-crafted using the finest imported silks, French lace, and Swarovski crystals.
-                            </p>
-                            <p>
-                                Beyond the dress, we offer a personalized experience. From the first sketch to the final fitting, our team is dedicated to making your journey unforgettable.
-                            </p>
-                        </div>
-                        <div className="pt-4">
-                            <img src="/signatures/signature.png" alt="" className="h-12 opacity-50" />
-                            {/* Placeholder for signature, or remove if no image */}
-                            <span className="font-serif text-xl italic text-charcoal block mt-2">Dung Hoang - Creative Director</span>
-                        </div>
-                    </motion.div>
+                        The Atelier
+                        <br />
+                        <span className="text-gold-shimmer font-serif">of Dreams</span>
+                    </motion.h1>
+                    <motion.p
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.8, delay: 0.3 }}
+                        className="font-sans text-[var(--silk)]/70 text-base max-w-lg leading-relaxed"
+                    >
+                        Nơi mỗi chiếc váy cưới là một kiệt tác được sinh ra từ đam mê và sự tỉ mỉ không biên giới của những nghệ nhân chế tác thủ công.
+                    </motion.p>
                 </div>
 
-                {/* Contact Section */}
-                <div className="bg-white p-8 lg:p-20 border border-charcoal/5 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-64 h-64 bg-champagne/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl"></div>
+                {/* Decorative line */}
+                <div className="absolute bottom-0 left-0 right-0 h-px bg-[var(--gold)]/10" />
+            </section>
 
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 relative z-10">
-                        {/* Information */}
-                        <div>
-                            <h2 className="font-serif text-3xl md:text-4xl text-charcoal mb-8">Get in Touch</h2>
-                            <p className="text-gray-500 mb-12 font-sans text-sm">
-                                Whether you're ready to start your bespoke journey or have a question about our collections, we're here to help.
-                            </p>
-
-                            <div className="space-y-8">
-                                <div>
-                                    <h4 className="font-bold text-xs uppercase tracking-widest text-charcoal mb-2">Showroom</h4>
-                                    <p className="text-gray-500 text-sm">123 Le Thanh Ton, District 1<br />Ho Chi Minh City, Vietnam</p>
-                                </div>
-                                <div>
-                                    <h4 className="font-bold text-xs uppercase tracking-widest text-charcoal mb-2">Contact</h4>
-                                    <p className="text-gray-500 text-sm">
-                                        <a href="mailto:hello@renbop.com" className="hover:text-champagne transition-colors">hello@renbop.com</a><br />
-                                        <a href="tel:+84901234567" className="hover:text-champagne transition-colors">+84 90 123 4567</a>
-                                    </p>
-                                </div>
-                                <div className="pt-4">
-                                    <h4 className="font-bold text-xs uppercase tracking-widest text-charcoal mb-4">Follow Us</h4>
-                                    <div className="flex gap-4">
-                                        {['Instagram', 'Facebook', 'Pinterest'].map(social => (
-                                            <a key={social} href="#" className="text-xs text-gray-400 hover:text-charcoal transition-colors underline decoration-transparent hover:decoration-current underline-offset-4">{social}</a>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Form */}
-                        <form onSubmit={handleSubmit} className="space-y-6">
-                            <div className="grid grid-cols-2 gap-6">
-                                <input
-                                    type="text"
-                                    placeholder="Name"
-                                    value={formData.name}
-                                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                    className="w-full py-3 bg-transparent border-b border-gray-300 focus:border-charcoal focus:outline-none transition-colors text-sm placeholder-gray-400"
-                                />
-                                <input
-                                    type="tel"
-                                    placeholder="Phone"
-                                    value={formData.phone}
-                                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                                    className="w-full py-3 bg-transparent border-b border-gray-300 focus:border-charcoal focus:outline-none transition-colors text-sm placeholder-gray-400"
-                                />
-                            </div>
-                            <input
-                                type="email"
-                                placeholder="Email"
-                                value={formData.email}
-                                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                required
-                                className="w-full py-3 bg-transparent border-b border-gray-300 focus:border-charcoal focus:outline-none transition-colors text-sm placeholder-gray-400"
-                            />
-                            <textarea
-                                placeholder="How can we help?"
-                                value={formData.comment}
-                                onChange={(e) => setFormData({ ...formData, comment: e.target.value })}
-                                rows={4}
-                                className="w-full py-3 bg-transparent border-b border-gray-300 focus:border-charcoal focus:outline-none transition-colors text-sm placeholder-gray-400 resize-none"
-                            />
-
-                            <div className="pt-4 text-right">
-                                <button
-                                    type="submit"
-                                    className="bg-charcoal text-white px-10 py-4 uppercase tracking-[0.2em] text-xs font-bold hover:bg-champagne transition-all duration-300 shadow-lg"
-                                >
-                                    Send Message
-                                </button>
-                            </div>
-                        </form>
+            {/* ── STATS ──────────────────────────────────────────────── */}
+            <section className="py-20 md:py-24 bg-[var(--noir)] border-y border-[var(--gold)]/10">
+                <div className="container-luxury">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-12">
+                        <StatCard value={15} suffix="+" label="Năm kinh nghiệm" delay={0} />
+                        <StatCard value={3000} suffix="+" label="Cô dâu tin tưởng" delay={0.1} />
+                        <StatCard value={3} suffix="" label="Showroom toàn quốc" delay={0.2} />
+                        <StatCard value={98} suffix="%" label="Hài lòng tuyệt đối" delay={0.3} />
                     </div>
                 </div>
-            </div>
+            </section>
+
+            {/* ── BRAND STORY ────────────────────────────────────────── */}
+            <section className="section-padding">
+                <div className="container-luxury">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 xl:gap-24 items-center">
+                        {/* Images Collage */}
+                        <motion.div
+                            initial={{ opacity: 0, x: -40 }}
+                            whileInView={{ opacity: 1, x: 0 }}
+                            viewport={{ once: true }}
+                            transition={{ duration: 0.9 }}
+                            className="relative"
+                        >
+                            <div className="aspect-[4/5] overflow-hidden border border-[var(--gold)]/20 shadow-lg rounded-sm bg-[var(--silk)]">
+                                <img
+                                    src="/images/a17.webp"
+                                    alt="Atelier craftsmanship"
+                                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-[2.5s]"
+                                />
+                            </div>
+                            {/* Floating accent card */}
+                            <div className="absolute -bottom-8 -right-6 md:-right-12 w-44 h-44 md:w-52 md:h-52 bg-white shadow-2xl overflow-hidden border border-[var(--gold)]/15 rounded-sm p-1">
+                                <img
+                                    src="/images/a18.webp"
+                                    alt="Detail"
+                                    className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-700 rounded-sm"
+                                />
+                            </div>
+                            {/* Gold accent line */}
+                            <div className="absolute -top-6 -left-6 w-16 h-16 border-l-2 border-t-2 border-[var(--gold)]/30" />
+                        </motion.div>
+
+                        {/* Story Text */}
+                        <motion.div
+                            initial={{ opacity: 0, x: 40 }}
+                            whileInView={{ opacity: 1, x: 0 }}
+                            viewport={{ once: true }}
+                            transition={{ duration: 0.9 }}
+                            className="lg:pl-8 space-y-8"
+                        >
+                            <div>
+                                <span className="font-sans text-xs font-bold tracking-[0.2em] text-[var(--gold)] uppercase block mb-4">
+                                    Câu chuyện của chúng tôi
+                                </span>
+                                <h2 className="font-serif text-4xl md:text-5xl text-[var(--forest)] leading-tight mb-8 italic">
+                                    Nơi giấc mơ trở thành{' '}
+                                    <span className="text-gold-shimmer font-serif">hiện thực</span>.
+                                </h2>
+                            </div>
+                            <div className="space-y-6 font-sans text-[var(--forest)]/60 leading-relaxed text-sm md:text-base">
+                                <p>
+                                    Renbop Bridal được thành lập năm 2010 với một niềm tin đơn giản: <strong className="text-[var(--forest)] font-bold">mỗi cô dâu xứng đáng có một chiếc váy cưới duy nhất</strong> — không chỉ là một bộ trang phục, mà là hiện thân thuần khiết nhất của câu chuyện tình yêu.
+                                </p>
+                                <p>
+                                    Xưởng may Haute Couture của chúng tôi là nơi hội tụ của những nghệ nhân thêu ren lành nghề nhất, những thước lụa quý nhập khẩu từ Ý và Pháp, và trên hết — là sự trân quý sâu sắc đối với nghệ thuật chế tác thủ công tinh xảo.
+                                </p>
+                            </div>
+                        </motion.div>
+                    </div>
+                </div>
+            </section>
+
+            {/* ── VALUES ─────────────────────────────────────────────── */}
+            <section className="section-padding bg-[var(--silk)] border-y border-[var(--gold)]/10">
+                <div className="container-luxury">
+                    <div className="text-center max-w-2xl mx-auto mb-20">
+                        <span className="font-sans text-xs font-bold tracking-[0.25em] text-[var(--gold)] uppercase block mb-3">Renbop Philosophy</span>
+                        <h2 className="font-serif text-4xl text-[var(--forest)] italic">Giá Trị Cốt Lõi</h2>
+                        <div className="w-12 h-px bg-[var(--gold)]/30 mx-auto mt-5" />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                        {values.map((v, i) => {
+                            const Icon = v.icon;
+                            return (
+                                <motion.div
+                                    key={i}
+                                    initial={{ opacity: 0, y: 20 }}
+                                    whileInView={{ opacity: 1, y: 0 }}
+                                    viewport={{ once: true }}
+                                    transition={{ duration: 0.6, delay: i * 0.1 }}
+                                    className="bg-[var(--mist)] border border-[var(--gold)]/15 p-8 rounded-sm hover:border-[var(--gold)] transition-colors shadow-sm"
+                                >
+                                    <div className="w-12 h-12 rounded-sm bg-[var(--gold)]/10 border border-[var(--gold)]/20 flex items-center justify-center mb-6">
+                                        <Icon size={20} className="text-[var(--gold)]" />
+                                    </div>
+                                    <h3 className="font-serif text-xl text-[var(--forest)] mb-4">{v.title}</h3>
+                                    <p className="font-sans text-xs text-[var(--forest)]/50 leading-relaxed">{v.desc}</p>
+                                </motion.div>
+                            );
+                        })}
+                    </div>
+                </div>
+            </section>
+
+            {/* ── SHOWROOMS ───────────────────────────────────────────── */}
+            <section className="section-padding bg-[var(--mist)]">
+                <div className="container-luxury">
+                    <div className="text-center max-w-2xl mx-auto mb-20">
+                        <span className="font-sans text-xs font-bold tracking-[0.25em] text-[var(--gold)] uppercase block mb-3">Visit Us</span>
+                        <h2 className="font-serif text-4xl text-[var(--forest)] italic">Hệ Thống Showroom</h2>
+                        <div className="w-12 h-px bg-[var(--gold)]/30 mx-auto mt-5" />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        {showrooms.map((s, i) => (
+                            <motion.div
+                                key={i}
+                                initial={{ opacity: 0, y: 20 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true }}
+                                transition={{ duration: 0.6, delay: i * 0.1 }}
+                                className="bg-[var(--silk)] border border-[var(--gold)]/15 p-8 rounded-sm hover:shadow-md transition-all duration-300 relative group"
+                            >
+                                <div className="absolute top-0 left-0 right-0 h-1 bg-[var(--gold)] scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
+                                <span className="font-sans text-[10px] font-bold tracking-[0.2em] text-[var(--gold)] uppercase block mb-2">Renbop Atelier</span>
+                                <h3 className="font-serif text-2xl text-[var(--forest)] mb-6">{s.city}</h3>
+                                
+                                <div className="space-y-4 font-sans text-xs text-[var(--forest)]/60">
+                                    <p className="flex items-start gap-3">
+                                        <MapPin size={14} className="text-[var(--gold)] shrink-0 mt-0.5" />
+                                        <span>{s.address}</span>
+                                    </p>
+                                    <p className="flex items-center gap-3">
+                                        <Phone size={14} className="text-[var(--gold)] shrink-0" />
+                                        <span>{s.phone}</span>
+                                    </p>
+                                    <p className="flex items-start gap-3">
+                                        <Clock size={14} className="text-[var(--gold)] shrink-0 mt-0.5" />
+                                        <span>{s.hours}</span>
+                                    </p>
+                                </div>
+                            </motion.div>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            {/* ── CONTACT FORM ────────────────────────────────────────── */}
+            <section className="section-padding bg-[var(--silk)] border-t border-[var(--gold)]/10 relative overflow-hidden">
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-[var(--gold)]/3 blur-3xl pointer-events-none" />
+                
+                <div className="container-luxury max-w-xl relative z-10">
+                    <div className="text-center mb-16">
+                        <span className="font-sans text-xs font-bold tracking-[0.25em] text-[var(--gold)] uppercase block mb-3">Connect With Us</span>
+                        <h2 className="font-serif text-4xl text-[var(--forest)] italic">Gửi Lời Nhắn</h2>
+                        <div className="w-12 h-px bg-[var(--gold)]/30 mx-auto mt-5" />
+                        <p className="font-sans text-xs text-[var(--forest)]/50 leading-relaxed mt-4 max-w-sm mx-auto">
+                            Liên hệ đặt lịch hẹn riêng tư, thiết kế may đo Couture hoặc gửi các phản hồi trực tiếp tới nhà sáng lập.
+                        </p>
+                    </div>
+
+                    <AnimatePresence mode="wait">
+                        {submitted ? (
+                            <motion.div
+                                initial={{ opacity: 0, scale: 0.96 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.96 }}
+                                className="bg-[var(--mist)] border border-[var(--gold)]/20 p-10 text-center rounded-sm space-y-4"
+                            >
+                                <div className="w-12 h-12 rounded-full bg-[var(--gold)]/10 flex items-center justify-center mx-auto border border-[var(--gold)]/20">
+                                    <Sparkles size={20} className="text-[var(--gold)]" />
+                                </div>
+                                <h3 className="font-serif text-2xl text-[var(--forest)]">Cảm ơn lời nhắn của bạn!</h3>
+                                <p className="font-sans text-xs text-[var(--forest)]/60 leading-relaxed">
+                                    Renbop Bridal sẽ phản hồi thư của bạn trong vòng 24 giờ làm việc.
+                                </p>
+                            </motion.div>
+                        ) : (
+                            <motion.form
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                onSubmit={handleSubmit}
+                                className="space-y-6"
+                            >
+                                <div className="space-y-1.5">
+                                    <label className="text-[9px] font-sans font-bold tracking-widest uppercase text-[var(--forest)]/60">Tên của bạn *</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        value={formData.name}
+                                        onChange={e => setFormData({ ...formData, name: e.target.value })}
+                                        className="w-full px-4 py-3 bg-transparent border border-[var(--gold)]/25 focus:border-[var(--gold)] outline-none text-sm transition-colors rounded-sm"
+                                        placeholder="Nguyễn Lan"
+                                    />
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div className="space-y-1.5">
+                                        <label className="text-[9px] font-sans font-bold tracking-widest uppercase text-[var(--forest)]/60">Địa chỉ Email *</label>
+                                        <input
+                                            type="email"
+                                            required
+                                            value={formData.email}
+                                            onChange={e => setFormData({ ...formData, email: e.target.value })}
+                                            className="w-full px-4 py-3 bg-transparent border border-[var(--gold)]/25 focus:border-[var(--gold)] outline-none text-sm transition-colors rounded-sm"
+                                            placeholder="your@email.com"
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <label className="text-[9px] font-sans font-bold tracking-widest uppercase text-[var(--forest)]/60">Số điện thoại *</label>
+                                        <input
+                                            type="tel"
+                                            required
+                                            value={formData.phone}
+                                            onChange={e => setFormData({ ...formData, phone: e.target.value })}
+                                            className="w-full px-4 py-3 bg-transparent border border-[var(--gold)]/25 focus:border-[var(--gold)] outline-none text-sm transition-colors rounded-sm"
+                                            placeholder="090 123 xxxx"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <label className="text-[9px] font-sans font-bold tracking-widest uppercase text-[var(--forest)]/60">Lời nhắn của bạn *</label>
+                                    <textarea
+                                        required
+                                        rows={4}
+                                        value={formData.comment}
+                                        onChange={e => setFormData({ ...formData, comment: e.target.value })}
+                                        className="w-full px-4 py-3 bg-transparent border border-[var(--gold)]/25 focus:border-[var(--gold)] outline-none text-sm transition-colors rounded-sm resize-none"
+                                        placeholder="Tôi muốn đặt may đo riêng..."
+                                    />
+                                </div>
+
+                                <button
+                                    type="submit"
+                                    className="w-full btn-primary py-4 uppercase tracking-[0.25em] text-[11px] font-bold"
+                                >
+                                    <span>Gửi yêu cầu liên hệ</span>
+                                </button>
+                            </motion.form>
+                        )}
+                    </AnimatePresence>
+                </div>
+            </section>
         </div>
     );
 };

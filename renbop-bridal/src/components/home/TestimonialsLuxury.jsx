@@ -1,162 +1,145 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Quote } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
 
 const testimonials = [
     {
         id: 1,
-        text: "The moment I stepped into Renbop, I knew I was in good hands. The dress fit perfectly and the details were simply breathtaking. Thank you for making my dream come true.",
-        author: "Minh Anh",
-        role: "Hanoi Bride",
-        image: "https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?q=80&w=2670&auto=format&fit=crop"
+        text: 'Ngay từ khoảnh khắc bước vào Renbop, mình biết đây là nơi mình đã chọn đúng. Chiếc váy cưới vừa vặn hoàn hảo, từng chi tiết thêu tay thực sự mê hồn.',
+        author: 'Minh Anh',
+        role: 'Cô Dâu Hà Nội',
+        dress: 'Royyal Collection',
+        image: '/images/a13.webp',
     },
     {
         id: 2,
-        text: "Professional, attentive, and incredibly talented. The team helped me find a style that I didn't even know I wanted, but turned out to be absolutely perfect.",
-        author: "Thu Ha",
-        role: "Nam Dinh Bride",
-        image: "https://images.unsplash.com/photo-1606216794074-735e91aa2c92?q=80&w=2574&auto=format&fit=crop"
+        text: 'Chuyên nghiệp, tận tâm và thực sự tài năng. Đội ngũ stylist giúp mình tìm ra phong cách mà chưa bao giờ mình nghĩ tới — nhưng lại hoàn hảo tuyệt đối.',
+        author: 'Thu Hà',
+        role: 'Cô Dâu Nam Định',
+        dress: 'Luxury Couture',
+        image: '/images/a14.webp',
     },
     {
         id: 3,
-        text: "Every stitch, every layer of tulle was perfection. I have never felt more beautiful than I did on my wedding day wearing the Royyal collection.",
-        author: "Lan Huong",
-        role: "Hanoi Bride",
-        image: "https://images.unsplash.com/photo-1519741347686-c1e0aa4f7b4b?q=80&w=2574&auto=format&fit=crop"
+        text: 'Từng đường kim mũi chỉ, từng lớp voan bồng bềnh đều hoàn hảo. Chưa bao giờ mình thấy mình lộng lẫy đến vậy trong ngày trọng đại.',
+        author: 'Lan Hương',
+        role: 'Cô dâu Hà Nội',
+        dress: 'Renroy Collection',
+        image: '/images/a15.webp',
     },
 ];
 
 const TestimonialsLuxury = () => {
-    const [currentIndex, setCurrentIndex] = useState(0);
-    const [direction, setDirection] = useState(0);
-    const [ref, isVisible] = useScrollReveal();
+    const [cur, setCur] = useState(0);
+    const [dir, setDir] = useState(1);
+    const [ref, visible] = useScrollReveal(0.1);
 
-    const paginate = (newDirection) => {
-        setDirection(newDirection);
-        setCurrentIndex((prev) => {
-            let next = prev + newDirection;
-            if (next < 0) next = testimonials.length - 1;
-            if (next >= testimonials.length) next = 0;
-            return next;
-        });
+    const go = (d) => {
+        setDir(d);
+        setCur(p => (p + d + testimonials.length) % testimonials.length);
     };
 
     const variants = {
-        enter: (direction) => ({
-            x: direction > 0 ? 100 : -100,
-            opacity: 0,
-            scale: 0.95
-        }),
-        center: {
-            zIndex: 1,
-            x: 0,
-            opacity: 1,
-            scale: 1,
-            transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] }
-        },
-        exit: (direction) => ({
-            zIndex: 0,
-            x: direction < 0 ? 100 : -100,
-            opacity: 0,
-            scale: 0.95,
-            transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] }
-        })
+        enter: (d) => ({ x: d > 0 ? 60 : -60, opacity: 0 }),
+        center: { x: 0, opacity: 1, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } },
+        exit: (d) => ({ x: d < 0 ? 60 : -60, opacity: 0, transition: { duration: 0.4 } }),
     };
 
-    return (
-        <section className="py-24 lg:py-32 bg-ivory-dark relative overflow-hidden">
-            {/* Background Decor */}
-            <div className="absolute top-0 right-0 w-1/3 h-full bg-ivory opacity-50 transform skew-x-12 translate-x-12" />
-            <div className="container-luxury relative z-10">
+    const t = testimonials[cur];
 
+    return (
+        <section className="section-padding overflow-hidden" style={{ background: 'var(--noir)' }}>
+            <div className="container-noir">
                 <motion.div
                     ref={ref}
                     initial={{ opacity: 0 }}
-                    animate={isVisible ? { opacity: 1 } : {}}
-                    transition={{ duration: 1 }}
-                    className="flex flex-col lg:flex-row items-center gap-12 lg:gap-24"
+                    animate={visible ? { opacity: 1 } : {}}
+                    transition={{ duration: 0.8 }}
+                    className="grid grid-cols-1 lg:grid-cols-2 gap-0 min-h-[520px]"
                 >
-                    {/* Left: Image Card */}
-                    <div className="w-full lg:w-1/2 relative h-[500px] lg:h-[600px]">
-                        <AnimatePresence initial={false} custom={direction}>
+                    {/* ── Left: Image ── */}
+                    <div className="relative overflow-hidden h-[400px] lg:h-auto">
+                        <AnimatePresence initial={false} custom={dir}>
                             <motion.div
-                                key={currentIndex}
-                                custom={direction}
+                                key={cur}
+                                custom={dir}
                                 variants={variants}
                                 initial="enter"
                                 animate="center"
                                 exit="exit"
-                                className="absolute inset-0 w-full h-full"
+                                className="absolute inset-0"
                             >
                                 <img
-                                    src={testimonials[currentIndex].image}
-                                    alt={testimonials[currentIndex].author}
-                                    className="w-full h-full object-cover object-top shadow-xl"
+                                    src={t.image}
+                                    alt={t.author}
+                                    className="w-full h-full object-cover object-top"
                                 />
+                                <div className="absolute inset-0" style={{ background: 'linear-gradient(to right, transparent 60%, var(--noir) 100%)' }} />
+                                <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, var(--noir)/40% 0, transparent 40%)' }} />
                             </motion.div>
                         </AnimatePresence>
 
-                        {/* Navigation Buttons (Overlapping Image) */}
-                        <div className="absolute bottom-0 right-0 bg-white p-4 flex gap-4 shadow-lg z-20">
+                        {/* Nav buttons over image */}
+                        <div className="absolute bottom-5 left-5 flex gap-3 z-10">
                             <button
-                                onClick={() => paginate(-1)}
-                                className="p-2 border border-charcoal text-charcoal hover:bg-charcoal hover:text-white transition-colors"
+                                onClick={() => go(-1)}
+                                className="w-10 h-10 flex items-center justify-center transition-all duration-300"
+                                style={{ border: '1px solid rgba(191,160,108,0.4)', color: 'var(--gold)' }}
+                                onMouseEnter={e => e.currentTarget.style.background = 'var(--gold)'}
+                                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                             >
-                                <ChevronLeft size={24} />
+                                <ChevronLeft size={18} />
                             </button>
                             <button
-                                onClick={() => paginate(1)}
-                                className="p-2 border border-charcoal text-charcoal hover:bg-charcoal hover:text-white transition-colors"
+                                onClick={() => go(1)}
+                                className="w-10 h-10 flex items-center justify-center transition-all duration-300"
+                                style={{ border: '1px solid rgba(191,160,108,0.4)', color: 'var(--gold)' }}
+                                onMouseEnter={e => { e.currentTarget.style.background = 'var(--gold)'; e.currentTarget.style.color = 'var(--noir)'; }}
+                                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--gold)'; }}
                             >
-                                <ChevronRight size={24} />
+                                <ChevronRight size={18} />
                             </button>
                         </div>
                     </div>
 
-                    {/* Right: Content */}
-                    <div className="w-full lg:w-1/2 self-center">
-                        <div className="mb-8 text-champagne">
-                            <Quote size={48} strokeWidth={1} />
+                    {/* ── Right: Quote ── */}
+                    <div className="flex flex-col justify-center px-8 lg:px-16 py-12 lg:py-0" style={{ background: 'var(--forest)' }}>
+                        {/* Large decorative quote */}
+                        <div className="font-serif text-8xl leading-none mb-8" style={{ color: 'rgba(191,160,108,0.15)', fontFamily: 'EB Garamond, serif', lineHeight: 1 }}>
+                            "
                         </div>
 
-                        <div className="relative h-[280px]"> {/* Fixed height for text stability */}
-                            <AnimatePresence mode="wait">
-                                <motion.div
-                                    key={currentIndex}
-                                    initial={{ opacity: 0, y: 20 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, y: -20 }}
-                                    transition={{ duration: 0.5 }}
-                                    className="absolute top-0 left-0 w-full"
-                                >
-                                    <p className="font-serif text-3xl lg:text-4xl text-charcoal leading-snug mb-8 italic">
-                                        "{testimonials[currentIndex].text}"
+                        <AnimatePresence mode="wait">
+                            <motion.div
+                                key={cur}
+                                initial={{ opacity: 0, y: 16 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -16 }}
+                                transition={{ duration: 0.5 }}
+                            >
+                                <p className="font-serif text-xl lg:text-2xl italic leading-relaxed mb-8" style={{ color: 'var(--mist)', fontFamily: 'EB Garamond, serif', fontWeight: 400 }}>
+                                    "{t.text}"
+                                </p>
+                                <div className="mb-8">
+                                    <p className="font-sans font-semibold text-sm tracking-widest uppercase" style={{ color: 'var(--gold-pale)' }}>
+                                        {t.author}
                                     </p>
+                                    <p className="text-xs mt-1" style={{ color: 'var(--bark)', fontFamily: 'DM Sans, sans-serif' }}>
+                                        {t.role} · <em style={{ color: 'var(--gold)', fontStyle: 'italic' }}>{t.dress}</em>
+                                    </p>
+                                </div>
+                            </motion.div>
+                        </AnimatePresence>
 
-                                    <div>
-                                        <h4 className="font-sans text-lg font-bold text-charcoal uppercase tracking-wide">
-                                            {testimonials[currentIndex].author}
-                                        </h4>
-                                        <p className="font-sans text-sm text-gray-500 mt-1">
-                                            {testimonials[currentIndex].role}
-                                        </p>
-                                    </div>
-                                </motion.div>
-                            </AnimatePresence>
-                        </div>
-
-                        {/* Progress Indicator */}
-                        <div className="flex gap-2 mt-8">
-                            {testimonials.map((_, idx) => (
+                        {/* Progress dots */}
+                        <div className="flex gap-2">
+                            {testimonials.map((_, i) => (
                                 <button
-                                    key={idx}
-                                    onClick={() => {
-                                        setDirection(idx > currentIndex ? 1 : -1);
-                                        setCurrentIndex(idx);
-                                    }}
-                                    className={`h-1 transition-all duration-300 ${idx === currentIndex ? 'w-12 bg-champagne' : 'w-4 bg-gray-300 hover:bg-gray-400'
-                                        }`}
+                                    key={i}
+                                    onClick={() => { setDir(i > cur ? 1 : -1); setCur(i); }}
+                                    className="h-px transition-all duration-500"
+                                    style={{ width: i === cur ? '2.5rem' : '1rem', background: i === cur ? 'var(--gold)' : 'rgba(191,160,108,0.2)' }}
                                 />
                             ))}
                         </div>

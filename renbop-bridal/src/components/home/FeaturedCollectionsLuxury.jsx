@@ -1,141 +1,149 @@
-import React, { useRef } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import React from 'react';
+import { motion } from 'framer-motion';
+import { useScrollReveal } from '../../hooks/useScrollReveal';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { useScrollReveal } from '../../hooks/useScrollReveal';
 
-const collections = [
+const COLLECTIONS = [
     {
         id: 1,
-        title: "Renbop Collection",
-        price: "1 - 5 Million VND",
-        image: "https://images.unsplash.com/photo-1546193430-c2d207739ed7?q=80&w=1978&auto=format&fit=crop",
-        link: "/collections/bộ-sưu-tập-từ-1-5tr",
-        size: "large" // Takes up more space
+        name: 'Renbop Collection',
+        price: '1 – 5 Triệu VNĐ',
+        tag: 'Phổ Biến Nhất',
+        image: '/images/a7.webp',
+        link: '/collections/bộ-sưu-tập-từ-1-5tr',
     },
     {
         id: 2,
-        title: "Renroy Collection",
-        price: "5 - 7 Million VND",
-        image: "https://images.unsplash.com/photo-1550246140-29f40b909e5a?q=80&w=2574&auto=format&fit=crop",
-        link: "/collections/bst-từ-5-7tr",
-        size: "medium"
+        name: 'Renroy Collection',
+        price: '5 – 7 Triệu VNĐ',
+        tag: 'Tinh Tế',
+        image: '/images/a8.webp',
+        link: '/collections/bst-từ-5-7tr',
     },
     {
         id: 3,
-        title: "Royyal Collection",
-        price: "8 - 12 Million VND",
-        image: "https://images.unsplash.com/photo-1532453288672-3a27e9be9efd?q=80&w=2564&auto=format&fit=crop",
-        link: "/collections/bst-royyal-8-12tr",
-        size: "medium"
+        name: 'Royyal Collection',
+        price: '8 – 12 Triệu VNĐ',
+        tag: 'Lộng Lẫy',
+        image: '/images/a9.webp',
+        link: '/collections/bst-royyal-8-12tr',
     },
     {
         id: 4,
-        title: "Luxury Couture",
-        price: "12 - 30 Million VND",
-        image: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=2583&auto=format&fit=crop",
-        link: "/collections/bst-luxury-12-30tr",
-        size: "large"
-    }
+        name: 'Luxury Couture',
+        price: '12 – 30 Triệu VNĐ',
+        tag: 'Độc Bản',
+        image: '/images/a10.webp',
+        link: '/collections/bst-luxury-12-30tr',
+    },
 ];
 
 const FeaturedCollectionsLuxury = () => {
-    const [headerRef, headerVisible] = useScrollReveal();
+    const [headerRef, headerVisible] = useScrollReveal(0.1);
 
     return (
-        <section className="section-padding bg-ivory overflow-hidden">
-            <div className="container-luxury">
+        <section className="section-padding overflow-hidden" style={{ background: 'var(--mist)' }}>
+            <div className="container-noir">
+
                 {/* Section Header */}
                 <motion.div
                     ref={headerRef}
-                    initial={{ opacity: 0, y: 40 }}
+                    initial={{ opacity: 0, y: 30 }}
                     animate={headerVisible ? { opacity: 1, y: 0 } : {}}
-                    transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
-                    className="flex flex-col md:flex-row justify-between items-end mb-16 lg:mb-24 gap-8 border-b border-charcoal/10 pb-12"
+                    transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+                    className="flex flex-col md:flex-row justify-between items-end mb-16 lg:mb-20 pb-10"
+                    style={{ borderBottom: '1px solid rgba(13,31,26,0.08)' }}
                 >
-                    <div className="max-w-2xl text-left">
-                        <span className="block font-sans text-xs font-bold tracking-[0.25em] text-champagne uppercase mb-4">
-                            Curated Selections
+                    <div>
+                        <span className="cinzel block text-[10px] tracking-[0.3em] uppercase mb-4" style={{ color: 'var(--gold)' }}>
+                            Tuyển Chọn Độc Quyền
                         </span>
-                        <h2 className="font-serif text-4xl md:text-6xl text-charcoal leading-tight">
-                            Discover Our <br />
-                            <span className="italic font-light">Collections</span>
+                        <h2 className="font-serif leading-tight" style={{ color: 'var(--forest)', fontFamily: 'EB Garamond, serif', fontWeight: 400 }}>
+                            Khám Phá<br />
+                            <em style={{ color: 'var(--gold)', fontStyle: 'italic' }}>Bộ Sưu Tập Váy Cưới</em>
                         </h2>
                     </div>
-                    <p className="font-sans text-charcoal-light/70 max-w-sm text-left md:text-right leading-[1.8] text-sm md:text-base">
-                        From delicate lace to structural satin, explore our handpicked series designed to define your perfect bridal moment.
+                    <p className="max-w-xs text-sm leading-relaxed mt-4 md:mt-0 md:text-right" style={{ color: 'var(--bark)', fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
+                        Từ ren thêu tinh xảo đến satin thượng hạng — mỗi bộ sưu tập là một hành trình nghệ thuật.
                     </p>
                 </motion.div>
 
-                {/* Asymmetric Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
-                    {collections.map((collection, index) => (
-                        <CollectionCard
-                            key={collection.id}
-                            collection={collection}
-                            index={index}
-                        />
+                {/* Asymmetric Masonry Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-7">
+                    {COLLECTIONS.map((col, i) => (
+                        <CollCard key={col.id} col={col} index={i} />
                     ))}
                 </div>
+
+                {/* View All CTA */}
+                <motion.div
+                    initial={{ opacity: 0 }}
+                    whileInView={{ opacity: 1 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: 0.4 }}
+                    className="mt-16 text-center"
+                >
+                    <Link to="/collections/all" className="btn-primary inline-flex items-center gap-3">
+                        <span>Xem Toàn Bộ Bộ Sưu Tập</span>
+                        <ArrowRight size={14} />
+                    </Link>
+                </motion.div>
             </div>
         </section>
     );
 };
 
-const CollectionCard = ({ collection, index }) => {
-    const [ref, isVisible] = useScrollReveal(0.1);
-    
-    // Create an asymmetric layout: alternate margin tops
-    const asymmetricClass = index % 2 === 1 ? 'md:mt-24' : '';
+const CollCard = ({ col, index }) => {
+    const [ref, visible] = useScrollReveal(0.1);
+    const isTall = index % 2 === 1;
 
     return (
         <motion.div
             ref={ref}
             initial={{ opacity: 0, y: 50 }}
-            animate={isVisible ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: index * 0.1 }}
-            className={`relative group cursor-pointer ${asymmetricClass} ${
-                collection.size === 'large' ? 'md:h-[650px]' : 'md:h-[550px]'
-            } h-[450px] w-full overflow-hidden`}
+            animate={visible ? { opacity: 1, y: 0 } : {}}
+            transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: index * 0.12 }}
+            className={`relative group overflow-hidden ${isTall ? 'md:mt-12' : ''}`}
+            style={{ height: isTall ? '560px' : '480px' }}
         >
-            <Link to={collection.link} className="block h-full w-full">
-                {/* Image Base */}
-                <div className="h-full w-full overflow-hidden relative">
-                    <motion.div
-                        className="h-full w-full bg-ivory-dark"
-                        whileHover={{ scale: 1.07 }}
-                        transition={{ duration: 1.5, ease: [0.16, 1, 0.3, 1] }}
-                    >
-                        <img
-                            src={collection.image}
-                            alt={collection.title}
-                            className="h-full w-full object-cover object-center"
-                        />
-                    </motion.div>
+            <Link to={col.link} className="block h-full">
+                {/* Image */}
+                <motion.img
+                    src={col.image}
+                    alt={col.name}
+                    className="w-full h-full object-cover"
+                    whileHover={{ scale: 1.06 }}
+                    transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }}
+                />
 
-                    {/* Overlay Gradient */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-charcoal/80 via-charcoal/20 to-transparent opacity-80 group-hover:opacity-60 transition-opacity duration-700" />
+                {/* Gradient overlay */}
+                <div className="absolute inset-0 bg-gradient-to-t from-noir/85 via-noir/20 to-transparent" />
+                <div className="absolute inset-0 bg-noir/0 group-hover:bg-noir/15 transition-all duration-700" />
+
+                {/* Tag */}
+                <div className="absolute top-5 left-5">
+                    <span className="cinzel text-[9px] tracking-[0.3em] uppercase px-3 py-1.5" style={{ background: 'rgba(10,22,18,0.7)', color: 'var(--gold)', border: '1px solid rgba(191,160,108,0.3)', backdropFilter: 'blur(8px)' }}>
+                        {col.tag}
+                    </span>
                 </div>
 
-                {/* Content Overlay */}
-                <div className="absolute bottom-0 left-0 w-full p-8 md:p-10 flex flex-col justify-end text-ivory">
-                    <div className="transform translate-y-6 group-hover:translate-y-0 transition-transform duration-700 ease-out">
-                        <div className="flex items-center gap-3 mb-4 opacity-0 group-hover:opacity-100 transition-opacity duration-700 delay-100">
-                            <div className="w-6 h-[1px] bg-champagne" />
-                            <span className="font-sans text-[10px] uppercase tracking-[0.2em] text-champagne font-semibold">
-                                View Collection
-                            </span>
-                        </div>
-                        
-                        <h3 className="font-serif text-3xl md:text-5xl mb-3 font-light tracking-wide">
-                            {collection.title}
-                        </h3>
-                        
-                        <p className="font-sans text-xs md:text-sm tracking-[0.15em] text-ivory/70 uppercase">
-                            {collection.price}
-                        </p>
+                {/* Content */}
+                <div className="absolute bottom-0 left-0 right-0 p-8 transform translate-y-2 group-hover:translate-y-0 transition-transform duration-500">
+                    <div className="flex items-center gap-2 mb-2 opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-100">
+                        <span className="w-5 h-px" style={{ background: 'var(--gold)' }} />
+                        <span className="cinzel text-[9px] tracking-widest uppercase" style={{ color: 'var(--gold)' }}>Xem Bộ Sưu Tập</span>
                     </div>
+                    <h3 className="font-serif text-2xl md:text-3xl mb-1 leading-tight" style={{ color: 'var(--mist)', fontFamily: 'EB Garamond, serif', fontWeight: 400 }}>
+                        {col.name}
+                    </h3>
+                    <p className="text-[11px] tracking-wider uppercase" style={{ color: 'var(--gold-pale)', fontFamily: 'DM Sans, sans-serif', opacity: 0.75 }}>
+                        {col.price}
+                    </p>
                 </div>
+
+                {/* Corner bracket decoration */}
+                <div className="absolute bottom-5 right-5 w-8 h-8 border-r border-b opacity-0 group-hover:opacity-100 transition-opacity duration-700" style={{ borderColor: 'rgba(191,160,108,0.4)' }} />
             </Link>
         </motion.div>
     );

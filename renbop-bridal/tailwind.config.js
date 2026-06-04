@@ -7,22 +7,37 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Luxury Color Palette
-        ivory: "#FDFCF0",           // Main background - warm, soft ivory
-        charcoal: "#121212",        // Primary text - deep charcoal
-        champagne: "#C5A059",       // Accent/CTA - champagne gold
+        // ── Noir Romantique Core Palette ──
+        noir:    "#0A1612",          // Deepest dark bg
+        forest:  "#0D1F1A",          // Primary dark surface
+        "forest-mid":  "#142820",    // Cards on dark
+        "forest-soft": "#1C3329",    // Borders on dark
+        gold:    "#BFA06C",          // Primary accent
+        "gold-light": "#D4BA8A",     // Gold hover
+        "gold-pale":  "#EBD9B4",     // Muted gold tint
+        mist:    "#F7F3EE",          // Off-white main bg
+        linen:   "#EDE8E0",          // Subtle secondary bg
+        "warm-gray": "#B8AFA4",      // Muted text on light
+        bark:    "#7A6E63",          // Very muted text
+        silk:    "#FDFAF7",          // Near-white surfaces
 
-        // Supporting Colors
-        "charcoal-light": "#2A2A2A", // Secondary text
-        "ivory-dark": "#F5F4E8",     // Subtle backgrounds
-        "champagne-light": "#D4B76F", // Hover states
-        "champagne-dark": "#B39048",  // Active states
+        // ── Legacy aliases (keep so old components don't break) ──
+        ivory:        "#F7F3EE",
+        charcoal:     "#0D1F1A",
+        champagne:    "#BFA06C",
+        "charcoal-light":   "#1C3329",
+        "ivory-dark":       "#EDE8E0",
+        "champagne-light":  "#D4BA8A",
+        "champagne-dark":   "#A6895A",
+        cream:  "#FDFAF7",
+        blush:  "#F7F3EE",
+        rose:   "#EDE8E0",
+        petal:  "#FDFAF7",
 
-        // Functional (keep for compatibility)
+        // Functional
         white: "#FFFFFF",
         black: "#000000",
 
-        // Extended Gray Palette
         gray: {
           50: "#FAFAFA",
           100: "#F5F5F5",
@@ -37,52 +52,57 @@ export default {
         },
       },
       fontFamily: {
-        // Serif for headings - elegant, formal
-        serif: ['"Cormorant Garamond"', 'Georgia', '"Times New Roman"', 'serif'],
-
-        // Sans-serif for body - clean, readable
-        sans: ['"Montserrat"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-
-        // Optional: Display font for hero sections
-        display: ['"Playfair Display"', 'serif'],
+        // Serif — editorial headings
+        serif: ['"EB Garamond"', 'Georgia', '"Times New Roman"', 'serif'],
+        // Display — decorative titles
+        display: ['"Cinzel"', 'serif'],
+        // Sans — body / UI
+        sans: ['"DM Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
       },
       fontSize: {
-        // Refined type scale
-        'xs': ['0.75rem', { lineHeight: '1.5' }],      // 12px
-        'sm': ['0.875rem', { lineHeight: '1.6' }],     // 14px
-        'base': ['1rem', { lineHeight: '1.75' }],      // 16px
-        'lg': ['1.125rem', { lineHeight: '1.75' }],    // 18px
-        'xl': ['1.25rem', { lineHeight: '1.75' }],     // 20px
-        '2xl': ['1.5rem', { lineHeight: '1.5' }],      // 24px
-        '3xl': ['1.875rem', { lineHeight: '1.4' }],    // 30px
-        '4xl': ['2.25rem', { lineHeight: '1.3' }],     // 36px
-        '5xl': ['3rem', { lineHeight: '1.2' }],        // 48px
-        '6xl': ['3.75rem', { lineHeight: '1.1' }],     // 60px
-        '7xl': ['4.5rem', { lineHeight: '1' }],        // 72px
+        'xs':   ['0.75rem',  { lineHeight: '1.5' }],
+        'sm':   ['0.875rem', { lineHeight: '1.6' }],
+        'base': ['1rem',     { lineHeight: '1.75' }],
+        'lg':   ['1.125rem', { lineHeight: '1.75' }],
+        'xl':   ['1.25rem',  { lineHeight: '1.75' }],
+        '2xl':  ['1.5rem',   { lineHeight: '1.5' }],
+        '3xl':  ['1.875rem', { lineHeight: '1.4' }],
+        '4xl':  ['2.25rem',  { lineHeight: '1.3' }],
+        '5xl':  ['3rem',     { lineHeight: '1.2' }],
+        '6xl':  ['3.75rem',  { lineHeight: '1.1' }],
+        '7xl':  ['4.5rem',   { lineHeight: '1' }],
+        '8xl':  ['5.5rem',   { lineHeight: '1' }],
       },
       letterSpacing: {
         tighter: '-0.05em',
-        tight: '-0.025em',
-        normal: '0',
-        wide: '0.025em',
-        wider: '0.05em',
-        widest: '0.15em',  // For luxury all-caps headings
+        tight:   '-0.025em',
+        normal:  '0',
+        wide:    '0.025em',
+        wider:   '0.05em',
+        widest:  '0.2em',
+        ultra:   '0.3em',
       },
       spacing: {
-        '18': '4.5rem',   // 72px
-        '22': '5.5rem',   // 88px
-        '26': '6.5rem',   // 104px
-        '30': '7.5rem',   // 120px
-        '34': '8.5rem',   // 136px
+        '18': '4.5rem',
+        '22': '5.5rem',
+        '26': '6.5rem',
+        '30': '7.5rem',
+        '34': '8.5rem',
+        '38': '9.5rem',
       },
       maxWidth: {
-        'container': '1280px',
-        'wide': '1440px',
+        'container': '1320px',
+        'wide': '1520px',
         'narrow': '960px',
         'text': '720px',
       },
       backdropBlur: {
         xs: '2px',
+      },
+      animation: {
+        'ken-burns': 'kenBurns 20s ease-in-out infinite',
+        'scroll-line': 'scrollLine 2s ease-in-out infinite',
+        'gold-pulse': 'goldPulseRing 2s ease-out infinite',
       },
     },
   },

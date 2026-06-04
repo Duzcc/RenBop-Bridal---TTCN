@@ -221,17 +221,17 @@ const ManageCategories = () => {
                                 </div>
 
                                 {/* Hover Actions Overlay */}
-                                <div className="absolute inset-0 bg-[#0d0e17]/80 backdrop-blur-sm rounded-2xl flex flex-col items-center justify-center gap-2.5 opacity-0 group-hover:opacity-100 transition-all duration-200">
+                                <div className="absolute inset-0 bg-[#0a0b12]/90 backdrop-blur-sm rounded-2xl flex flex-col items-center justify-center gap-2.5 opacity-0 group-hover:opacity-100 transition-all duration-300">
                                     <button onClick={() => openAssignProducts(cat)}
-                                        className="flex items-center gap-2 w-[140px] justify-center px-4 py-2 bg-[#c9a96e] text-white rounded-xl text-[12px] font-black hover:bg-[#b08e54] transition-colors shadow-lg">
+                                        className="flex items-center gap-2 w-[140px] justify-center px-4 py-2 bg-[#c9a96e] text-white rounded-xl text-[12px] font-bold hover:bg-[#b08e54] transition-all shadow-md">
                                         <FolderOpen size={13} /> Sắp xếp SP
                                     </button>
                                     <button onClick={() => openEdit(cat)}
-                                        className="flex items-center gap-2 w-[140px] justify-center px-4 py-2 bg-white text-[#0d0e17] rounded-xl text-[12px] font-black hover:bg-slate-100 transition-colors shadow-lg">
+                                        className="flex items-center gap-2 w-[140px] justify-center px-4 py-2 bg-white text-[#0a0b12] rounded-xl text-[12px] font-bold hover:bg-slate-100 transition-all shadow-md">
                                         <PenBox size={13} /> Chỉnh sửa
                                     </button>
                                     <button onClick={() => handleDelete(cat)}
-                                        className="flex items-center gap-2 w-[140px] justify-center px-4 py-2 bg-red-500 text-white rounded-xl text-[12px] font-black hover:bg-red-600 transition-colors shadow-lg">
+                                        className="flex items-center gap-2 w-[140px] justify-center px-4 py-2 bg-[#9c4c4c] text-white rounded-xl text-[12px] font-bold hover:bg-[#853f3f] transition-all shadow-md">
                                         <Trash2 size={13} /> Xóa
                                     </button>
                                 </div>

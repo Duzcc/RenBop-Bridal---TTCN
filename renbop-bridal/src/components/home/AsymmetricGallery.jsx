@@ -4,11 +4,11 @@ import { Search } from 'lucide-react';
 
 const AsymmetricGallery = () => {
     const images = [
-        'https://images.unsplash.com/photo-1594552072238-a2ea1cc37e0?w=600&h=800&fit=crop',
-        'https://images.unsplash.com/photo-1519741497674-611481863552?w=400&h=500&fit=crop',
-        'https://images.unsplash.com/photo-1606800052052-a08af7148866?w=400&h=500&fit=crop',
-        'https://images.unsplash.com/photo-1583939003579-730e3918a45a?w=400&h=500&fit=crop',
-        'https://images.unsplash.com/photo-1566616213894-2d4e1baee5d8?w=400&h=500&fit=crop',
+        '/images/a11.webp',
+        '/images/a12.webp',
+        '/images/a13.webp',
+        '/images/a14.webp',
+        '/images/a15.webp',
     ];
 
     return (

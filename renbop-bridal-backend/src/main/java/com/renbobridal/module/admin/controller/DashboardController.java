@@ -75,7 +75,7 @@ public class DashboardController {
     @PostMapping("/clear-cache")
     @Operation(summary = "Clear dashboard cache manually")
     public ResponseEntity<ApiResponse<Void>> clearCache() {
-        cacheManager.getCache("dashboard").clear();
+        cacheManager.getCache("dashboardStats").clear();
         cacheManager.getCache("dashboard_yearly").clear();
         return ResponseEntity.ok(ApiResponse.ok("Cache cleared"));
     }

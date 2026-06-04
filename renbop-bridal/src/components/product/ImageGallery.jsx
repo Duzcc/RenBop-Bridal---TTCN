@@ -6,7 +6,7 @@ const ImageGallery = ({ images = [] }) => {
     const [selectedIndex, setSelectedIndex] = useState(0);
 
     // If no images prop, mock some data or handle gracefully
-    const allImages = images.length > 0 ? images : ['https://via.placeholder.com/600x800'];
+    const allImages = images.length > 0 ? images : ['/images/a1.webp'];
 
     const handleNext = () => {
         setSelectedIndex((prev) => (prev + 1) % allImages.length);

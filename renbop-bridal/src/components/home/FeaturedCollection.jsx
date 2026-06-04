@@ -6,19 +6,19 @@ const collections = [
     {
         id: 1,
         title: 'COLLECTION 2025',
-        image: 'https://images.unsplash.com/photo-1594552072238-b8a337eda7b9?q=80&w=2787&auto=format&fit=crop',
+        image: '/images/a5.webp',
         link: '/collections/2025'
     },
     {
         id: 2,
         title: 'COLLECTION 2024',
-        image: 'https://images.unsplash.com/photo-1532009324734-20a7a5813719?q=80&w=2670&auto=format&fit=crop',
+        image: '/images/a6.webp',
         link: '/collections/2024'
     },
     {
         id: 3,
         title: 'ÁO DÀI CƯỚI',
-        image: 'https://images.unsplash.com/photo-1596451190630-186aff535bf2?q=80&w=2670&auto=format&fit=crop',
+        image: '/images/a7.webp',
         link: '/collections/ao-dai'
     }
 ];

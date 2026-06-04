@@ -276,14 +276,14 @@ const ManageOrders = () => {
                                     </span>
                                 </div>
                                 {/* Vertical Stepper */}
-                                <div className="relative pl-6">
+                                <div className="relative pl-4">
                                     {/* Connector line */}
-                                    <div className="absolute left-[11px] top-3 bottom-3 w-0.5 bg-[#e8e8f0]" />
+                                    <div className="absolute left-[14px] top-4 bottom-4 w-0.5 bg-[#e8e8f0]" />
                                     {[
-                                        { key: 'PENDING',     label: 'Chờ xử lý',  desc: 'Đơn hàng đã được tiếp nhận' },
-                                        { key: 'IN_PROGRESS', label: 'Đang xử lý', desc: 'Nhân viên đang chuẩn bị đơn hàng' },
-                                        { key: 'COMPLETED',   label: 'Hoàn thành', desc: 'Đơn hàng đã được hoàn tất' },
-                                        { key: 'CANCELLED',   label: 'Đã hủy',     desc: 'Đơn hàng đã bị hủy' },
+                                        { key: 'PENDING',     label: 'Chờ xử lý',  desc: 'Đơn hàng đã được tiếp nhận và chờ xác nhận' },
+                                        { key: 'IN_PROGRESS', label: 'Đang xử lý', desc: 'Nhân viên cửa hàng đang chuẩn bị váy và phụ kiện' },
+                                        { key: 'COMPLETED',   label: 'Hoàn thành', desc: 'Đơn hàng đã giao dịch và hoàn tất thành công' },
+                                        { key: 'CANCELLED',   label: 'Đã hủy',     desc: 'Đơn hàng đã bị hủy bỏ khỏi hệ thống' },
                                     ].map((step, idx) => {
                                         const statusOrder = ['PENDING', 'IN_PROGRESS', 'COMPLETED'];
                                         const currentIdx = statusOrder.indexOf(selectedOrder.status);
@@ -292,35 +292,52 @@ const ManageOrders = () => {
                                         const isPast     = stepIdx !== -1 && stepIdx < currentIdx;
                                         const isCancelled = selectedOrder.status === 'CANCELLED';
                                         const isActive   = isCurrent || isPast;
+                                        
                                         if (step.key === 'CANCELLED' && !isCancelled) return null;
                                         if (step.key !== 'CANCELLED' && isCancelled && step.key !== 'PENDING') return null;
+                                        
+                                        const isClickable = !isCurrent && step.key !== 'CANCELLED';
+                                        
                                         return (
-                                            <div key={step.key} className="relative flex items-start gap-4 pb-6 last:pb-0">
+                                            <div key={step.key} 
+                                                onClick={() => {
+                                                    if (isClickable) {
+                                                        handleUpdateStatus(selectedOrder.id, step.key);
+                                                    }
+                                                }}
+                                                className={`relative flex items-start gap-4 pb-6 last:pb-2 transition-all ${
+                                                    isClickable ? 'cursor-pointer hover:bg-[#c9a96e]/5 p-3 rounded-2xl -ml-3 group' : 'p-3 -ml-3'
+                                                }`}
+                                            >
                                                 {/* Dot */}
-                                                <div className={`absolute -left-6 w-5.5 h-5.5 rounded-full border-2 flex items-center justify-center z-10 transition-all ${
-                                                    isCurrent ? 'border-[#c9a96e] bg-[#c9a96e]' :
-                                                    isPast    ? 'border-emerald-500 bg-emerald-500' :
-                                                    isCancelled && step.key === 'CANCELLED' ? 'border-red-400 bg-red-400' :
-                                                                  'border-[#e8e8f0] bg-white'
-                                                }`} style={{ left: '-1.5rem', top: '2px', width: '22px', height: '22px' }}>
-                                                    {isPast && <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L3.5 6.5L9 1" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
-                                                    {isCurrent && !isCancelled && <div className="w-2 h-2 bg-white rounded-full" />}
+                                                <div className={`absolute w-5 h-5 rounded-full border-2 flex items-center justify-center z-10 transition-all ${
+                                                    isCurrent ? 'border-[#c9a96e] bg-[#c9a96e] shadow-lg shadow-[#c9a96e]/30 scale-110' :
+                                                    isPast    ? 'border-[#1c7a59] bg-[#1c7a59]' :
+                                                    isCancelled && step.key === 'CANCELLED' ? 'border-[#9c4c4c] bg-[#9c4c4c]' :
+                                                                  'border-[#e8e8f0] bg-white group-hover:border-[#c9a96e]'
+                                                }`} style={{ left: '5px', top: '15px', width: '20px', height: '20px' }}>
+                                                    {isPast && <svg width="9" height="7" viewBox="0 0 10 8" fill="none"><path d="M1 4L3.5 6.5L9 1" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+                                                    {isCurrent && !isCancelled && <div className="w-1.5 h-1.5 bg-white rounded-full animate-pulse" />}
                                                 </div>
+                                                
                                                 {/* Content */}
-                                                <div className={`transition-all ${isActive ? 'opacity-100' : 'opacity-35'}`}>
-                                                    <div className={`text-[13px] font-black ${isCurrent ? 'text-[#c9a96e]' : isPast ? 'text-emerald-600' : isCancelled && step.key === 'CANCELLED' ? 'text-red-500' : 'text-[#9999b0]'}`}>
-                                                        {step.label}
+                                                <div className={`pl-8 transition-all ${isActive ? 'opacity-100' : 'opacity-50 group-hover:opacity-100'}`}>
+                                                    <div className={`text-[13px] font-bold flex items-center gap-2 ${
+                                                        isCurrent ? 'text-[#c9a96e]' : 
+                                                        isPast ? 'text-[#1c7a59]' : 
+                                                        isCancelled && step.key === 'CANCELLED' ? 'text-[#9c4c4c]' : 
+                                                        'text-[#9999b0]'
+                                                    }`}>
+                                                        <span>{step.label}</span>
+                                                        {isCurrent && <span className="text-[9px] uppercase tracking-wider bg-[#c9a96e]/10 px-2 py-0.5 rounded-md font-bold">Hiện tại</span>}
                                                     </div>
-                                                    <div className="text-[11px] font-medium text-[#9999b0] mt-0.5">{step.desc}</div>
+                                                    <div className="text-[11.5px] font-medium text-[#9999b0] mt-0.5 leading-snug">{step.desc}</div>
+                                                    {isClickable && (
+                                                        <div className="text-[9px] font-bold text-[#c9a96e] mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                            ✦ Nhấp để chuyển trạng thái đơn hàng
+                                                        </div>
+                                                    )}
                                                 </div>
-                                                {/* Change button */}
-                                                {!isCurrent && step.key !== 'CANCELLED' && !isCancelled && (
-                                                    <button onClick={() => handleUpdateStatus(selectedOrder.id, step.key)}
-                                                        disabled={updating === selectedOrder.id}
-                                                        className="ml-auto text-[10px] font-black px-3 py-1 bg-[#f4f4f8] hover:bg-[#c9a96e]/10 hover:text-[#c9a96e] rounded-lg transition-colors shrink-0 border border-transparent hover:border-[#c9a96e]/20 disabled:opacity-50">
-                                                        Chuyển sang →
-                                                    </button>
-                                                )}
                                             </div>
                                         );
                                     })}

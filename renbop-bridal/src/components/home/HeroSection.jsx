@@ -19,7 +19,7 @@ const HeroSection = () => {
                     muted
                     playsInline
                     className="w-full h-full object-cover"
-                    poster="https://images.unsplash.com/photo-1519741497674-611481863552?w=1920&h=1080&fit=crop"
+                    poster="/images/a4.webp"
                 >
                     <source src="https://assets.mixkit.co/videos/preview/mixkit-bride-and-groom-walking-in-nature-4381-large.mp4" type="video/mp4" />
                 </video>

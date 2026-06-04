@@ -321,7 +321,7 @@ const ManageProducts = () => {
                                         <td className="px-5 py-3">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 rounded-xl bg-[#f8f8fc] overflow-hidden border border-[#e8e8f0] shrink-0">
-                                                    <img src={p.imageUrls?.[0] || 'https://images.unsplash.com/photo-1594552072238-b8a337eda7b9?w=200'}
+                                                    <img src={p.imageUrls?.[0] || '/images/a1.webp'}
                                                         alt={p.name} className="w-full h-full object-cover" />
                                                 </div>
                                                 <div>
@@ -397,7 +397,7 @@ const ManageProducts = () => {
                                     className="bg-white border border-[#e8e8f0] rounded-3xl overflow-hidden shadow-sm hover:shadow-xl hover:border-[#c9a96e] transition-all duration-300 group flex flex-col cursor-pointer relative">
                                     {/* Image container */}
                                     <div className="h-64 bg-[#f8f8fc] relative overflow-hidden shrink-0">
-                                        <img src={p.imageUrls?.[0] || 'https://images.unsplash.com/photo-1594552072238-b8a337eda7b9?w=300'}
+                                        <img src={p.imageUrls?.[0] || '/images/a1.webp'}
                                             alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                                         
                                         {/* Category badge */}
@@ -491,84 +491,136 @@ const ManageProducts = () => {
                             </button>
                         </div>
 
-                        <form onSubmit={handleSaveProduct} className="flex-1 overflow-y-auto admin-scroll p-8 bg-[#f8f8fc] space-y-8">
-                            {/* Images Section */}
-                            <div className="bg-white rounded-3xl border border-[#e8e8f0] p-6 shadow-sm space-y-4">
-                                <label className="block text-[11px] font-black uppercase tracking-widest text-[#9999b0]">Thư viện Ảnh</label>
-                                
-                                <div className="grid grid-cols-3 gap-3">
-                                    {existingImageUrls.map((url, i) => (
-                                        <div key={i} className="relative aspect-[3/4] rounded-2xl overflow-hidden border border-[#e8e8f0] group">
-                                            <img src={url} alt="" className="w-full h-full object-cover" />
-                                            <button type="button" onClick={() => removeExistingUrl(url)}
-                                                className="absolute top-2 right-2 w-7 h-7 bg-white/90 text-red-500 rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity">
-                                                <X size={14} strokeWidth={3} />
-                                            </button>
-                                        </div>
-                                    ))}
-                                    {selectedFiles.map((sf, i) => (
-                                        <div key={i} className="relative aspect-[3/4] rounded-2xl overflow-hidden border-2 border-[#c9a96e] group shadow-md">
-                                            <img src={sf.preview} alt="" className="w-full h-full object-cover" />
-                                            <button type="button" onClick={() => removeNewFile(i)}
-                                                className="absolute top-2 right-2 w-7 h-7 bg-white/90 text-red-500 rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity">
-                                                <X size={14} strokeWidth={3} />
-                                            </button>
-                                        </div>
-                                    ))}
-                                    <button type="button" onClick={() => fileInputRef.current?.click()}
-                                        className="aspect-[3/4] rounded-2xl border-2 border-dashed border-[#d0d0d0] flex flex-col items-center justify-center bg-[#f8f8fc] hover:bg-white hover:border-[#c9a96e] transition-all group">
-                                        <UploadCloud size={24} className="text-[#9999b0] group-hover:text-[#c9a96e] transition-colors" />
-                                        <span className="text-[11px] font-black uppercase mt-2 text-[#9999b0]">Thêm ảnh</span>
-                                        <input type="file" multiple accept="image/*" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Info Section */}
-                            <div className="bg-white rounded-3xl border border-[#e8e8f0] p-6 shadow-sm space-y-5">
-                                <div className="space-y-2">
-                                    <label className="block text-[11px] font-black uppercase tracking-widest text-[#9999b0]">Tên Sản Phẩm *</label>
-                                    <input required type="text" value={formData.name}
-                                        onChange={e => setFormData({ ...formData, name: e.target.value })}
-                                        className="w-full bg-[#f8f8fc] border border-transparent rounded-2xl p-4 text-[14px] font-bold text-[#0d0e17] outline-none focus:border-[#c9a96e] focus:bg-white transition-all shadow-inner" />
+                        <div className="flex-1 flex overflow-hidden bg-[#f8f8fc]">
+                            {/* Left Column - Scrollable Form */}
+                            <form onSubmit={handleSaveProduct} className="w-[58%] overflow-y-auto admin-scroll p-8 space-y-8 border-r border-[#e8e8f0]">
+                                {/* Images Section */}
+                                <div className="bg-white rounded-3xl border border-[#e8e8f0] p-6 shadow-sm space-y-4">
+                                    <label className="block text-[11px] font-black uppercase tracking-widest text-[#9999b0]">Thư viện Ảnh</label>
+                                    
+                                    <div className="grid grid-cols-3 gap-3">
+                                        {existingImageUrls.map((url, i) => (
+                                            <div key={i} className="relative aspect-[3/4] rounded-2xl overflow-hidden border border-[#e8e8f0] group">
+                                                <img src={url} alt="" className="w-full h-full object-cover" />
+                                                <button type="button" onClick={() => removeExistingUrl(url)}
+                                                    className="absolute top-2 right-2 w-7 h-7 bg-white/90 text-red-500 rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                                    <X size={14} strokeWidth={3} />
+                                                </button>
+                                            </div>
+                                        ))}
+                                        {selectedFiles.map((sf, i) => (
+                                            <div key={i} className="relative aspect-[3/4] rounded-2xl overflow-hidden border-2 border-[#c9a96e] group shadow-md">
+                                                <img src={sf.preview} alt="" className="w-full h-full object-cover" />
+                                                <button type="button" onClick={() => removeNewFile(i)}
+                                                    className="absolute top-2 right-2 w-7 h-7 bg-white/90 text-red-500 rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                                    <X size={14} strokeWidth={3} />
+                                                </button>
+                                            </div>
+                                        ))}
+                                        <button type="button" onClick={() => fileInputRef.current?.click()}
+                                            className="aspect-[3/4] rounded-2xl border-2 border-dashed border-[#d0d0d0] flex flex-col items-center justify-center bg-[#f8f8fc] hover:bg-white hover:border-[#c9a96e] transition-all group">
+                                            <UploadCloud size={24} className="text-[#9999b0] group-hover:text-[#c9a96e] transition-colors" />
+                                            <span className="text-[11px] font-black uppercase mt-2 text-[#9999b0]">Thêm ảnh</span>
+                                            <input type="file" multiple accept="image/*" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
+                                        </button>
+                                    </div>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-5">
+                                {/* Info Section */}
+                                <div className="bg-white rounded-3xl border border-[#e8e8f0] p-6 shadow-sm space-y-5">
                                     <div className="space-y-2">
-                                        <label className="block text-[11px] font-black uppercase tracking-widest text-[#9999b0]">Giá Niêm Yết (₫) *</label>
-                                        <input required type="number" value={formData.basePrice}
-                                            onChange={e => setFormData({ ...formData, basePrice: e.target.value })}
+                                        <label className="block text-[11px] font-black uppercase tracking-widest text-[#9999b0]">Tên Sản Phẩm *</label>
+                                        <input required type="text" value={formData.name}
+                                            onChange={e => setFormData({ ...formData, name: e.target.value })}
                                             className="w-full bg-[#f8f8fc] border border-transparent rounded-2xl p-4 text-[14px] font-bold text-[#0d0e17] outline-none focus:border-[#c9a96e] focus:bg-white transition-all shadow-inner" />
                                     </div>
+
+                                    <div className="grid grid-cols-2 gap-5">
+                                        <div className="space-y-2">
+                                            <label className="block text-[11px] font-black uppercase tracking-widest text-[#9999b0]">Giá Niêm Yết (₫) *</label>
+                                            <input required type="number" value={formData.basePrice}
+                                                onChange={e => setFormData({ ...formData, basePrice: e.target.value })}
+                                                className="w-full bg-[#f8f8fc] border border-transparent rounded-2xl p-4 text-[14px] font-bold text-[#0d0e17] outline-none focus:border-[#c9a96e] focus:bg-white transition-all shadow-inner" />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <label className="block text-[11px] font-black uppercase tracking-widest text-[#9999b0]">Giá Khuyến Mãi (₫)</label>
+                                            <input type="number" value={formData.salePrice}
+                                                onChange={e => setFormData({ ...formData, salePrice: e.target.value })}
+                                                className="w-full bg-[#f8f8fc] border border-transparent rounded-2xl p-4 text-[14px] font-bold text-[#c9a96e] outline-none focus:border-[#c9a96e] focus:bg-white transition-all shadow-inner" />
+                                        </div>
+                                    </div>
+
                                     <div className="space-y-2">
-                                        <label className="block text-[11px] font-black uppercase tracking-widest text-[#9999b0]">Giá Khuyến Mãi (₫)</label>
-                                        <input type="number" value={formData.salePrice}
-                                            onChange={e => setFormData({ ...formData, salePrice: e.target.value })}
-                                            className="w-full bg-[#f8f8fc] border border-transparent rounded-2xl p-4 text-[14px] font-bold text-[#c9a96e] outline-none focus:border-[#c9a96e] focus:bg-white transition-all shadow-inner" />
+                                        <label className="block text-[11px] font-black uppercase tracking-widest text-[#9999b0]">Danh Mục</label>
+                                        <div className="relative">
+                                            <select value={formData.categoryId} onChange={e => setFormData({ ...formData, categoryId: e.target.value })}
+                                                className="w-full appearance-none bg-[#f8f8fc] border border-transparent rounded-2xl p-4 pr-10 text-[14px] font-bold text-[#0d0e17] outline-none focus:border-[#c9a96e] focus:bg-white transition-all shadow-inner">
+                                                <option value="">-- Chọn danh mục --</option>
+                                                {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                                            </select>
+                                            <ChevronDown size={18} className="absolute right-4 top-1/2 -translate-y-1/2 text-[#9999b0] pointer-events-none" />
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <label className="block text-[11px] font-black uppercase tracking-widest text-[#9999b0]">Mô tả & Chất liệu</label>
+                                        <textarea rows="5" value={formData.description}
+                                            onChange={e => setFormData({ ...formData, description: e.target.value })}
+                                            placeholder="Ví dụ: Lụa satin cao cấp, phong cách Hàn Quốc..."
+                                            className="w-full bg-[#f8f8fc] border border-transparent rounded-2xl p-4 text-[14px] font-medium text-[#0d0e17] outline-none focus:border-[#c9a96e] focus:bg-white transition-all shadow-inner resize-none" />
                                     </div>
                                 </div>
+                            </form>
 
-                                <div className="space-y-2">
-                                    <label className="block text-[11px] font-black uppercase tracking-widest text-[#9999b0]">Danh Mục</label>
-                                    <div className="relative">
-                                        <select value={formData.categoryId} onChange={e => setFormData({ ...formData, categoryId: e.target.value })}
-                                            className="w-full appearance-none bg-[#f8f8fc] border border-transparent rounded-2xl p-4 pr-10 text-[14px] font-bold text-[#0d0e17] outline-none focus:border-[#c9a96e] focus:bg-white transition-all shadow-inner">
-                                            <option value="">-- Chọn danh mục --</option>
-                                            {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                                        </select>
-                                        <ChevronDown size={18} className="absolute right-4 top-1/2 -translate-y-1/2 text-[#9999b0] pointer-events-none" />
+                            {/* Right Column - Live Preview */}
+                            <div className="w-[42%] overflow-y-auto admin-scroll p-8 flex flex-col items-center justify-center bg-[#faf9f6]">
+                                <div className="w-full max-w-[270px] space-y-4 sticky top-0">
+                                    <div className="text-[10px] font-black uppercase tracking-widest text-[#9999b0] text-center">Xem trước giao diện</div>
+                                    
+                                    {/* Preview Card */}
+                                    <div className="bg-white border border-[#e8e8f0] rounded-3xl overflow-hidden shadow-xl flex flex-col relative text-left">
+                                        <div className="h-72 bg-[#f8f8fc] relative overflow-hidden shrink-0">
+                                            <img src={
+                                                selectedFiles?.[0]?.preview ||
+                                                existingImageUrls?.[0] ||
+                                                '/images/a1.webp'
+                                            } alt="Preview" className="w-full h-full object-cover" />
+                                            
+                                            {formData.categoryId && (
+                                                <span className="absolute top-4 left-4 px-2 py-0.5 rounded-md text-[9px] font-black uppercase bg-[#0d0e17] text-white tracking-widest">
+                                                    {categories.find(c => c.id.toString() === formData.categoryId.toString())?.name || 'Danh mục'}
+                                                </span>
+                                            )}
+                                        </div>
+                                        
+                                        <div className="p-5 flex-1 flex flex-col justify-between bg-white">
+                                            <div>
+                                                <h3 className="font-bold text-[#0d0e17] text-[13px] leading-snug truncate mb-1">
+                                                    {formData.name || 'Tên sản phẩm mẫu'}
+                                                </h3>
+                                                <p className="text-[10px] text-[#9999b0] font-semibold flex items-center gap-1 mb-3">
+                                                    <Package size={11} /> 0 biến thể (Bản nháp)
+                                                </p>
+                                            </div>
+                                            
+                                            <div className="flex items-center justify-between pt-3 border-t border-[#f4f4f8]">
+                                                <div className="flex items-baseline gap-1.5">
+                                                    {formData.salePrice ? (
+                                                        <>
+                                                            <span className="text-[13px] font-black text-[#c9a96e]">{formatCurrency(parseFloat(formData.salePrice))}</span>
+                                                            <span className="text-[10px] font-bold text-[#9999b0] line-through">{formatCurrency(parseFloat(formData.basePrice))}</span>
+                                                        </>
+                                                    ) : (
+                                                        <span className="text-[13px] font-black text-[#0d0e17]">{formatCurrency(parseFloat(formData.basePrice) || 0)}</span>
+                                                    )}
+                                                </div>
+                                                <span className="px-2 py-0.5 rounded-md text-[8px] font-black bg-emerald-50 text-emerald-700 border border-emerald-100 uppercase tracking-widest">Live</span>
+                                            </div>
+                                        </div>
                                     </div>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <label className="block text-[11px] font-black uppercase tracking-widest text-[#9999b0]">Mô tả & Chất liệu</label>
-                                    <textarea rows="5" value={formData.description}
-                                        onChange={e => setFormData({ ...formData, description: e.target.value })}
-                                        placeholder="Ví dụ: Lụa satin cao cấp, phong cách Hàn Quốc..."
-                                        className="w-full bg-[#f8f8fc] border border-transparent rounded-2xl p-4 text-[14px] font-medium text-[#0d0e17] outline-none focus:border-[#c9a96e] focus:bg-white transition-all shadow-inner resize-none" />
                                 </div>
                             </div>
-                        </form>
+                        </div>
 
                         <div className="px-8 py-6 border-t border-[#f4f4f8] bg-white flex gap-3 shrink-0">
                             <button onClick={closeDrawer}

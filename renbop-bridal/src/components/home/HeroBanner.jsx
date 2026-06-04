@@ -5,7 +5,7 @@ const HeroBanner = () => {
     return (
         <div className="relative w-full h-[60vh] md:h-[70vh] overflow-hidden">
             <img
-                src="https://images.unsplash.com/photo-1519741497674-611481863552?w=1920&h=1080&fit=crop"
+                src="/images/a3.webp"
                 alt="BST 2025"
                 className="w-full h-full object-cover"
             />

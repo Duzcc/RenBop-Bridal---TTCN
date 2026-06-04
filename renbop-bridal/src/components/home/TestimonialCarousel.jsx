@@ -11,7 +11,7 @@ const TestimonialCarousel = () => {
             id: 1,
             name: 'Nguyễn Minh Anh',
             role: 'Bride 2024',
-            videoThumbnail: 'https://images.unsplash.com/photo-1606800052052-a08af7148866?w=800&h=600&fit=crop',
+            videoThumbnail: '/images/a16.webp',
             videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
             quote: 'My dream dress became reality. The attention to detail was extraordinary.'
         },
@@ -19,7 +19,7 @@ const TestimonialCarousel = () => {
             id: 2,
             name: 'Trần Hoàng Nam',
             role: 'Groom 2024',
-            videoThumbnail: 'https://images.unsplash.com/photo-1566616213894-2d4e1baee5d8?w=800&h=600&fit=crop',
+            videoThumbnail: '/images/a17.webp',
             videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
             quote: 'Impeccable service and the perfect suit for my special day.'
         },
@@ -27,7 +27,7 @@ const TestimonialCarousel = () => {
             id: 3,
             name: 'Lê Thu Hà',
             role: 'Bride 2025',
-            videoThumbnail: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=800&h=600&fit=crop',
+            videoThumbnail: '/images/a18.webp',
             videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
             quote: 'Every moment felt magical in my Renbop gown.'
         }

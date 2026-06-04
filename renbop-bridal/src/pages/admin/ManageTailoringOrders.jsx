@@ -4,7 +4,7 @@ import { apiClient } from '../../utils/apiClient';
 import { useToast } from '../../context/ToastContext';
 import {
     Loader2, RefreshCw, Scissors, ChevronDown, X,
-    Calendar, CheckCircle2, Package, Search, Plus, Filter
+    Calendar, CheckCircle2, Package, Search, Plus, Filter, Info, Ruler, FileText, CheckCircle, AlertCircle
 } from 'lucide-react';
 import Pagination from '../../components/admin/Pagination';
 import DateFilter from '../../components/admin/DateFilter';
@@ -13,18 +13,53 @@ import DateFilter from '../../components/admin/DateFilter';
 const STATUS_FLOW = ['MEASURED', 'CUTTING', 'SEWING', 'FITTING', 'DONE'];
 
 const STATUS_CONFIG = {
-    MEASURED: { label: 'Khởi tạo & Lấy số đo', week: 'Tuần 1-2', color: 'bg-blue-50 text-blue-700 border-blue-200', dot: '#3b82f6', bar: '#3b82f6', desc: 'Chốt thiết kế, lấy số đo chuẩn.' },
-    CUTTING:  { label: 'Chuẩn bị vải & Cắt rập', week: 'Tuần 3-6', color: 'bg-amber-50 text-amber-700 border-amber-200', dot: '#f59e0b', bar: '#f59e0b', desc: 'Nhập lụa/ren, cắt rập 3D.' },
-    SEWING:   { label: 'Khâu nháp & Dựng phom', week: 'Tuần 7-10', color: 'bg-purple-50 text-purple-700 border-purple-200', dot: '#a855f7', bar: '#a855f7', desc: 'Lên dáng váy cơ bản (Muslin).' },
-    FITTING:  { label: 'Thử phom & Đính kết', week: 'Tuần 11-14', color: 'bg-orange-50 text-orange-700 border-orange-200', dot: '#f97316', bar: '#f97316', desc: 'Cô dâu thử váy lần 1, đính hạt/ren.' },
-    DONE:     { label: 'Hoàn thiện & Bàn giao', week: 'Tuần 15-16', color: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: '#10b981', bar: '#10b981', desc: 'Thử lần cuối, đóng gói cao cấp.' },
+    MEASURED: { 
+        label: 'Khởi Tạo & Lấy Số Đo', 
+        week: 'Tuần 1-2', 
+        color: 'bg-[#faf7f2] text-[#b39254] border-[#f0e5cf]', 
+        dot: '#c9a96e', 
+        bar: '#c9a96e', 
+        desc: 'Chốt thiết kế chất liệu, lấy số đo chuẩn xác cho cô dâu.' 
+    },
+    CUTTING:  { 
+        label: 'Chuẩn Bị Vải & Cắt Rập', 
+        week: 'Tuần 3-6', 
+        color: 'bg-[#fef8eb] text-[#d97706] border-[#fef3c7]', 
+        dot: '#d97706', 
+        bar: '#d97706', 
+        desc: 'Nhập lụa, ren Pháp cao cấp và tiến hành cắt rập 3D.' 
+    },
+    SEWING:   { 
+        label: 'Khâu Nháp & Dựng Phom', 
+        week: 'Tuần 7-10', 
+        color: 'bg-[#faf5ff] text-[#7c3aed] border-[#f3e8ff]', 
+        dot: '#7c3aed', 
+        bar: '#7c3aed', 
+        desc: 'Lên dáng váy cơ bản bằng vải muslin để chuẩn bị thử phom.' 
+    },
+    FITTING:  { 
+        label: 'Thử Phom & Đính Kết', 
+        week: 'Tuần 11-14', 
+        color: 'bg-[#fff7ed] text-[#ea580c] border-[#ffedd5]', 
+        dot: '#ea580c', 
+        bar: '#ea580c', 
+        desc: 'Cô dâu thử váy lần đầu, điều chỉnh phom dáng và thêu hoa văn.' 
+    },
+    DONE:     { 
+        label: 'Hoàn Thiện & Bàn Giao', 
+        week: 'Tuần 15-16', 
+        color: 'bg-[#ecfdf5] text-[#059669] border-[#d1fae5]', 
+        dot: '#059669', 
+        bar: '#059669', 
+        desc: 'Làm sạch hấp sấy cao cấp, đóng gói hộp gỗ thương hiệu.' 
+    },
 };
 
 /* ─── StatusPill ─────────────────────────────────────────────────── */
 const StatusPill = ({ status }) => {
     const cfg = STATUS_CONFIG[status] || {};
     return (
-        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-bold uppercase tracking-wide ${cfg.color}`}>
+        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[10px] font-black uppercase tracking-wider ${cfg.color}`}>
             <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: cfg.dot }} />
             {cfg.label || status}
         </span>
@@ -35,8 +70,8 @@ const StatusPill = ({ status }) => {
 const StatusBar = ({ status }) => {
     const idx = STATUS_FLOW.indexOf(status);
     return (
-        <div className="flex items-start gap-0 relative">
-            <div className="absolute top-4 left-4 right-4 h-0.5 bg-[#f4f4f8] -z-10 rounded-full" />
+        <div className="flex items-start gap-0 relative pt-4 pb-2">
+            <div className="absolute top-[26px] left-[10%] right-[10%] h-0.5 bg-[#f4f4f8] -z-10 rounded-full" />
             {STATUS_FLOW.map((s, i) => {
                 const done    = i <= idx;
                 const current = i === idx;
@@ -46,33 +81,33 @@ const StatusBar = ({ status }) => {
                         <div className="flex-1 flex flex-col items-center group relative">
                             {/* Connector Line Fill */}
                             {i > 0 && (
-                                <div className="absolute top-4 left-0 w-1/2 h-0.5 -z-10 transition-all duration-500" 
-                                    style={{ background: done ? cfg.bar : 'transparent', transform: 'translateX(-100%)' }} />
+                                <div className="absolute top-[10px] left-0 w-1/2 h-0.5 -z-10 transition-all duration-500" 
+                                    style={{ background: done ? cfg.bar : 'transparent', transform: 'translateY(16px) translateX(-100%)' }} />
                             )}
                             {i < STATUS_FLOW.length - 1 && (
-                                <div className="absolute top-4 right-0 w-1/2 h-0.5 -z-10 transition-all duration-500" 
-                                    style={{ background: i < idx ? cfg.bar : 'transparent' }} />
+                                <div className="absolute top-[10px] right-0 w-1/2 h-0.5 -z-10 transition-all duration-500" 
+                                    style={{ background: i < idx ? cfg.bar : 'transparent', transform: 'translateY(16px)' }} />
                             )}
                             
                             {/* Node */}
-                            <div className={`w-8 h-8 rounded-full flex items-center justify-center border-4 transition-all z-10 text-[10px] font-black ${
+                            <div className={`w-9 h-9 rounded-full flex items-center justify-center border-4 transition-all z-10 text-[10.5px] font-black ${
                                 done ? 'border-white text-white shadow-md' : 'border-white text-[#9999b0] bg-[#f4f4f8]'
-                            }`} style={done ? { background: cfg.bar, boxShadow: current ? `0 0 0 4px ${cfg.bar}33` : '0 2px 4px rgba(0,0,0,0.1)' } : {}}>
-                                {done ? (current ? <Scissors size={14} className="animate-bounce-subtle" /> : <CheckCircle2 size={14} />) : <span>{i + 1}</span>}
+                            }`} style={done ? { background: cfg.bar, boxShadow: current ? `0 0 0 4px ${cfg.bar}25` : '0 2px 4px rgba(0,0,0,0.06)' } : {}}>
+                                {done ? (current ? <Scissors size={14} className="animate-bounce" /> : <CheckCircle2 size={14} />) : <span>{i + 1}</span>}
                             </div>
                             
                             {/* Labels */}
                             <div className="mt-3 text-center px-1">
-                                <span className={`block text-[10px] font-black uppercase tracking-wider mb-0.5 transition-colors ${current ? 'text-[#0d0e17]' : 'text-[#9999b0]'}`}>
-                                    {cfg.label}
+                                <span className={`block text-[9.5px] font-black uppercase tracking-wider mb-0.5 transition-colors ${current ? 'text-[#0d0e17] font-bold' : 'text-[#9999b0]'}`}>
+                                    {cfg.label.split(' & ')[0]}
                                 </span>
-                                <span className={`block text-[9px] font-bold uppercase transition-colors ${current ? 'text-[#c9a96e]' : 'text-[#c8c8d8]'}`}>
+                                <span className={`block text-[9px] font-black uppercase transition-colors ${current ? 'text-[#c9a96e]' : 'text-[#c8c8d8]'}`}>
                                     {cfg.week}
                                 </span>
                             </div>
                             
                             {/* Hover Tooltip for CRM Context */}
-                            <div className="absolute -bottom-10 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none bg-[#0d0e17] text-white text-[10px] font-medium px-3 py-1.5 rounded-lg shadow-xl whitespace-nowrap z-20">
+                            <div className="absolute -bottom-12 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none bg-[#0d0e17] text-white text-[10px] font-medium px-3 py-2 rounded-xl shadow-xl whitespace-nowrap z-20">
                                 {cfg.desc}
                                 <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-[#0d0e17] rotate-45" />
                             </div>
@@ -103,6 +138,7 @@ const ManageTailoringOrders = () => {
     // Internal note state
     const [noteText, setNoteText]   = useState('');
     const [savingNote, setSavingNote] = useState(false);
+    
     // Deadline edit
     const [deadlineEdit, setDeadlineEdit] = useState(false);
     const [deadlineVal, setDeadlineVal]   = useState('');
@@ -141,7 +177,7 @@ const ManageTailoringOrders = () => {
                 const updatedDto = res.data;
                 setOrders(prev => prev.map(o => o.id === id ? updatedDto : o));
                 if (selected?.id === id) setSelected(updatedDto);
-                showToast(`✅ Cập nhật → ${STATUS_CONFIG[newStatus]?.label}`);
+                showToast(`✅ Tiến độ cập nhật → ${STATUS_CONFIG[newStatus]?.label}`);
             }
         } catch (err) {
             showToast(`❌ Lỗi: ${err.message}`);
@@ -181,7 +217,7 @@ const ManageTailoringOrders = () => {
                 setOrders(prev => prev.map(o => o.id === selected.id ? updatedDto : o));
                 setSelected(updatedDto);
                 setDeadlineEdit(false);
-                showToast('✅ Đã cập nhật ngày dự kiến');
+                showToast('✅ Đã cập nhật ngày hoàn thành dự kiến');
             }
         } catch (err) { showToast(`❌ Lỗi: ${err.message}`); }
         finally { setSavingDeadline(false); }
@@ -211,162 +247,196 @@ const ManageTailoringOrders = () => {
     }, [orders]);
 
     return (
-        <div className="w-full h-full flex flex-col p-6 space-y-4 font-sans bg-[#f4f4f8]">
-            {/* Header */}
+        <div className="w-full h-full flex flex-col p-6 space-y-6 font-sans" style={{ backgroundColor: 'var(--admin-content-bg)' }}>
+            
+            {/* Elegant Header */}
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-xl font-bold text-[#0d0e17]">Quản lý May Đo</h1>
-                    <p className="text-[12px] font-medium text-[#6b6b80] mt-0.5">
-                        {orders.length} phiếu · <span className="text-emerald-600 font-bold">{stats['DONE'] || 0} hoàn thành</span>
+                    <h1 className="text-3xl font-serif font-black text-[#0d0e17] tracking-tight">Quản lý May Đo Haute Couture</h1>
+                    <p className="text-[12.5px] font-medium text-[#6b6b80] mt-1.5 flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#c9a96e]"></span>
+                        Tổng số {orders.length} đơn may đo · <span className="text-emerald-600 font-bold">{stats['DONE'] || 0} tác phẩm hoàn thành bàn giao</span>
                     </p>
                 </div>
-                <div className="flex items-center gap-2">
-                    <div className="flex bg-[#f8f8fc] p-1 rounded-xl border border-[#e8e8f0]">
-                        <button onClick={() => setViewMode('TABLE')} className={`px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all ${viewMode === 'TABLE' ? 'bg-white shadow-sm text-[#0d0e17]' : 'text-[#9999b0] hover:text-[#0d0e17]'}`}>Bảng</button>
-                        <button onClick={() => setViewMode('KANBAN')} className={`px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all ${viewMode === 'KANBAN' ? 'bg-white shadow-sm text-[#0d0e17]' : 'text-[#9999b0] hover:text-[#0d0e17]'}`}>Kanban</button>
+                
+                <div className="flex items-center gap-3">
+                    <div className="flex bg-[#f8f8fc] p-1 rounded-xl border border-[#e8e8f0] shadow-inner">
+                        <button onClick={() => setViewMode('TABLE')} className={`px-4 py-1.5 rounded-lg text-[12px] font-bold transition-all ${viewMode === 'TABLE' ? 'bg-white shadow-sm text-[#0d0e17]' : 'text-[#9999b0] hover:text-[#0d0e17]'}`}>Dạng Bảng</button>
+                        <button onClick={() => setViewMode('KANBAN')} className={`px-4 py-1.5 rounded-lg text-[12px] font-bold transition-all ${viewMode === 'KANBAN' ? 'bg-white shadow-sm text-[#0d0e17]' : 'text-[#9999b0] hover:text-[#0d0e17]'}`}>Bảng Kanban</button>
                     </div>
-                    <button onClick={fetchAll} className="flex items-center gap-2 px-3 py-2 bg-white border border-[#e8e8f0] rounded-xl text-[12px] font-bold hover:bg-[#f8f8fc] transition-all shadow-sm">
-                        <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+                    
+                    <button onClick={fetchAll} className="flex items-center justify-center w-10 h-10 bg-white border border-[#e8e8f0] rounded-xl text-[#0d0e17] hover:bg-[#fcfbf9] hover:border-[#c9a96e]/30 transition-all shadow-sm active:scale-95">
+                        <RefreshCw size={15} className={loading ? 'animate-spin text-[#c9a96e]' : 'text-[#6b6b80]'} />
                     </button>
-                    <button className="flex items-center gap-1.5 bg-[#0d0e17] hover:bg-black text-white px-4 py-2 rounded-xl text-[12px] font-bold transition-all shadow-sm">
-                        <Plus size={14} /> Tạo Mới
+                    
+                    <button className="flex items-center gap-2 bg-[#0d0e17] hover:bg-black text-white px-5 py-2.5 rounded-xl text-[12px] font-bold transition-all shadow-md shadow-black/5 hover:-translate-y-0.5 active:translate-y-0">
+                        <Plus size={15} /> Tạo May Đo Mới
                     </button>
                 </div>
             </div>
 
             {/* Kanban / Table Container */}
-            <div className={`flex-1 flex flex-col ${viewMode === 'TABLE' ? 'bg-white rounded-2xl border border-[#e8e8f0] shadow-sm overflow-hidden' : 'overflow-hidden'}`}>
+            <div className={`flex-1 flex flex-col ${viewMode === 'TABLE' ? 'bg-white rounded-3xl border border-[#e8e8f0] shadow-sm overflow-hidden' : 'overflow-hidden'}`}>
+                
                 {/* Advanced Filter Toolbar */}
-                <div className="flex items-center gap-3 px-4 py-3 border-b border-[#f4f4f8] bg-white">
-                    <div className="relative flex-[2] max-w-sm">
-                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9999b0]" />
-                        <input value={search} onChange={e => { setSearch(e.target.value); setCurrentPage(1); }}
-                            placeholder="Tìm cô dâu, sản phẩm, mã phiếu..."
-                            className="w-full pl-8 pr-3 py-1.5 bg-[#f8f8fc] border border-transparent rounded-lg text-[13px] outline-none focus:border-[#c9a96e] focus:bg-white transition-all" />
+                <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 border-b border-[#f4f4f8] bg-white">
+                    <div className="flex items-center gap-3 flex-1 min-w-[280px] max-w-md">
+                        <div className="relative w-full">
+                            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9999b0]" />
+                            <input value={search} onChange={e => { setSearch(e.target.value); setCurrentPage(1); }}
+                                placeholder="Tìm theo tên cô dâu, sản phẩm, mã phiếu..."
+                                className="w-full pl-9 pr-4 py-2 bg-[#f8f8fc] border border-transparent rounded-xl text-[13px] text-[#0d0e17] font-medium placeholder-[#9999b0] outline-none focus:border-[#c9a96e]/40 focus:bg-white transition-all shadow-inner" />
+                        </div>
                     </div>
-                    <div className="h-5 w-px bg-[#e8e8f0]" />
-                    <DateFilter onFilterChange={({ fromDate, toDate }) => { setFromDate(fromDate); setToDate(toDate); setCurrentPage(1); }} />
-                    <div className="h-5 w-px bg-[#e8e8f0]" />
-                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                        {['ALL', ...STATUS_FLOW].map(s => (
-                            <button key={s} onClick={() => { setFilter(s); setCurrentPage(1); }}
-                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all whitespace-nowrap ${filterStatus === s ? 'bg-[#f4f4f8] text-[#0d0e17]' : 'text-[#6b6b80] hover:bg-[#f8f8fc]'}`}>
-                                {s === 'ALL' ? 'Tất cả' : STATUS_CONFIG[s].label}
-                                <span className={`text-[9px] px-1.5 py-0.5 rounded-md font-black ${filterStatus === s ? 'bg-[#e8e8f0] text-[#0d0e17]' : 'bg-[#f4f4f8] text-[#9999b0]'}`}>
-                                    {s === 'ALL' ? orders.length : (stats[s] || 0)}
-                                </span>
-                            </button>
-                        ))}
+                    
+                    <div className="flex items-center gap-3 flex-wrap">
+                        <div className="flex items-center bg-[#f8f8fc] rounded-xl p-1 shadow-inner border border-[#f0f0f5] overflow-x-auto no-scrollbar">
+                            {['ALL', ...STATUS_FLOW].map(s => (
+                                <button key={s} onClick={() => { setFilter(s); setCurrentPage(1); }}
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all whitespace-nowrap ${
+                                        filterStatus === s 
+                                            ? 'bg-white text-[#0d0e17] shadow-sm' 
+                                            : 'text-[#6b6b80] hover:text-[#0d0e17] hover:bg-white/50'
+                                    }`}>
+                                    {s === 'ALL' ? 'Tất cả' : STATUS_CONFIG[s].label.split(' & ')[0]}
+                                    <span className={`text-[9px] px-1.5 py-0.5 rounded font-black transition-colors ${
+                                        filterStatus === s 
+                                            ? 'bg-[#f4f4f8] text-[#c9a96e]' 
+                                            : 'bg-[#eaeaf0] text-[#9999b0]'
+                                    }`}>
+                                        {s === 'ALL' ? orders.length : (stats[s] || 0)}
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
+                        
+                        <div className="h-6 w-px bg-[#e8e8f0] hidden sm:block" />
+                        <div className="flex items-center bg-white border border-[#e8e8f0] rounded-xl p-1.5 shadow-sm">
+                            <DateFilter onFilterChange={({ fromDate, toDate }) => { setFromDate(fromDate); setToDate(toDate); setCurrentPage(1); }} />
+                        </div>
                     </div>
                 </div>
 
                 {/* Data View */}
                 {viewMode === 'TABLE' && (
-                    <div className="flex-1 overflow-auto admin-scroll bg-[#f8f8fc]">
-                    <table className="w-full text-left text-[13px] border-collapse">
-                        <thead className="bg-white sticky top-0 z-10 shadow-sm">
-                            <tr>
-                                <th className="px-5 py-3 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px] border-b border-[#e8e8f0]">ID</th>
-                                <th className="px-5 py-3 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px] border-b border-[#e8e8f0]">Cô Dâu</th>
-                                <th className="px-5 py-3 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px] border-b border-[#e8e8f0]">Sản Phẩm</th>
-                                <th className="px-5 py-3 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px] border-b border-[#e8e8f0]">Tiến Độ</th>
-                                <th className="px-5 py-3 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px] border-b border-[#e8e8f0]">Trạng Thái</th>
-                                <th className="px-5 py-3 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px] border-b border-[#e8e8f0]">Ngày Hẹn</th>
-                                <th className="px-5 py-3 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px] border-b border-[#e8e8f0] text-right">Thao Tác</th>
-                            </tr>
-                        </thead>
-                        <tbody className="bg-white">
-                            {loading ? (
-                                <tr><td colSpan="7" className="py-16 text-center"><Loader2 className="animate-spin mx-auto text-[#c9a96e]" size={24} /></td></tr>
-                            ) : filtered.length === 0 ? (
-                                <tr><td colSpan="7" className="py-16 text-center text-[#9999b0] font-medium text-[13px]">Không có phiếu may đo nào.</td></tr>
-                            ) : paginated.map(o => {
-                                const idx = STATUS_FLOW.indexOf(o.status);
-                                const progress = Math.round(((idx + 1) / STATUS_FLOW.length) * 100);
-                                const cfg = STATUS_CONFIG[o.status] || {};
-                                return (
-                                    <tr key={o.id} className="hover:bg-[#f8f8fc] border-b border-[#f4f4f8] transition-colors group relative">
-                                        <td className="px-5 py-3" onClick={() => setSelected(o)}>
-                                            <span className="font-mono font-bold text-[#0d0e17] text-[13px] cursor-pointer group-hover:text-[#c9a96e] transition-colors">#{o.id}</span>
-                                            {o.orderId && <div className="text-[10px] font-mono font-bold text-[#9999b0] mt-0.5">Đơn #{o.orderId}</div>}
-                                        </td>
-                                        <td className="px-5 py-3" onClick={() => setSelected(o)}>
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold text-white uppercase shrink-0 shadow-sm"
-                                                    style={{ background: 'linear-gradient(135deg, #c9a96e, #e2c08a)' }}>
-                                                    {(o.customerName || '?')[0]}
-                                                </div>
-                                                <div>
-                                                    <div className="font-bold text-[#0d0e17] text-[13px] cursor-pointer">{o.customerName || 'N/A'}</div>
-                                                    <div className="text-[11px] text-[#9999b0]">{o.customerEmail || '—'}</div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="px-5 py-3" onClick={() => setSelected(o)}>
-                                            <div className="font-bold text-[#0d0e17] cursor-pointer">{o.productName || '(May đo mới)'}</div>
-                                            {o.productSku && <div className="text-[11px] font-mono text-[#9999b0]">SKU: {o.productSku}</div>}
-                                        </td>
-                                        <td className="px-5 py-3" onClick={() => setSelected(o)}>
-                                            <div className="w-32 cursor-pointer">
-                                                <div className="flex justify-between text-[10px] font-bold mb-1.5">
-                                                    <span className="text-[#9999b0]">Tiến độ</span>
-                                                    <span style={{ color: cfg.bar }}>{progress}%</span>
-                                                </div>
-                                                <div className="h-1.5 bg-[#f4f4f8] rounded-full overflow-hidden">
-                                                    <div className="h-full rounded-full transition-all duration-700" style={{ width: `${progress}%`, background: cfg.bar }} />
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="px-5 py-3" onClick={() => setSelected(o)}>
-                                            <div className="cursor-pointer">
-                                                <StatusPill status={o.status} />
-                                            </div>
-                                        </td>
-                                        <td className="px-5 py-3 font-mono text-[#6b6b80] text-[11px]" onClick={() => setSelected(o)}>
-                                            {o.expectedCompletionDate
-                                                ? new Date(o.expectedCompletionDate).toLocaleDateString('vi-VN')
-                                                : <span className="text-[#9999b0]">—</span>}
-                                        </td>
-                                        <td className="px-5 py-3 text-right">
-                                            <div className="flex justify-end items-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 gap-2">
-                                                {updating === o.id ? (
-                                                    <Loader2 className="animate-spin text-[#c9a96e]" size={16} />
-                                                ) : (
-                                                    <div className="relative inline-block">
-                                                        <select value={o.status} onChange={e => handleStatusUpdate(o.id, e.target.value)}
-                                                            className="appearance-none bg-[#f4f4f8] border border-[#e8e8f0] rounded-md text-[11px] font-bold px-2 py-1 pr-6 outline-none focus:border-[#c9a96e] cursor-pointer hover:bg-[#e8e8f0] transition-colors text-[#0d0e17]">
-                                                            {STATUS_FLOW.map(s => {
-                                                                const isCurrent = o.status === s;
-                                                                const isAllowed = o.allowedNextStatuses?.includes(s);
-                                                                return (
-                                                                    <option key={s} value={s} disabled={!isCurrent && !isAllowed}>
-                                                                        {STATUS_CONFIG[s].label}
-                                                                    </option>
-                                                                );
-                                                            })}
-                                                        </select>
-                                                        <ChevronDown size={10} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#6b6b80] pointer-events-none" />
-                                                    </div>
-                                                )}
+                    <div className="flex-1 overflow-auto admin-scroll bg-white">
+                        <table className="w-full text-left text-[13px] border-collapse">
+                            <thead>
+                                <tr className="bg-[#fafafc] border-b border-[#f4f4f8]">
+                                    <th className="pl-6 pr-4 py-3.5 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px]">ID</th>
+                                    <th className="px-4 py-3.5 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px]">Cô Dâu</th>
+                                    <th className="px-4 py-3.5 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px]">Tên Sản Phẩm</th>
+                                    <th className="px-4 py-3.5 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px]">Quy Trình Hoàn Thiện</th>
+                                    <th className="px-4 py-3.5 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px]">Trạng Thái</th>
+                                    <th className="px-4 py-3.5 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px]">Ngày Giao Hẹn</th>
+                                    <th className="pl-4 pr-6 py-3.5 font-bold text-[#6b6b80] uppercase tracking-wider text-[10px] text-right">Thao Tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {loading ? (
+                                    <tr>
+                                        <td colSpan="7" className="py-24 text-center">
+                                            <div className="inline-flex flex-col items-center gap-3">
+                                                <Loader2 className="animate-spin text-[#c9a96e]" size={28} />
+                                                <span className="text-[12px] font-bold text-[#9999b0]">Đang tải dữ liệu tiến trình may đo...</span>
                                             </div>
                                         </td>
                                     </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
-
+                                ) : filtered.length === 0 ? (
+                                    <tr>
+                                        <td colSpan="7" className="py-24 text-center">
+                                            <div className="inline-flex flex-col items-center gap-3">
+                                                <Scissors className="text-[#9999b0]" size={32} />
+                                                <span className="text-[13px] text-[#9999b0] font-bold">Không tìm thấy thông tin đơn may đo nào</span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ) : paginated.map(o => {
+                                    const idx = STATUS_FLOW.indexOf(o.status);
+                                    const progress = Math.round(((idx + 1) / STATUS_FLOW.length) * 100);
+                                    const cfg = STATUS_CONFIG[o.status] || {};
+                                    return (
+                                        <tr key={o.id} className="hover:bg-[#fcfbf9]/60 border-b border-[#f8f8fa] transition-colors group relative">
+                                            <td className="pl-6 pr-4 py-4" onClick={() => setSelected(o)}>
+                                                <span className="font-mono font-bold text-[#0d0e17] text-[12.5px] cursor-pointer group-hover:text-[#c9a96e] transition-colors">#{o.id}</span>
+                                                {o.orderId && <div className="text-[9.5px] font-mono font-bold text-[#9999b0] mt-1 bg-[#f4f4f8] px-1.5 py-0.5 rounded w-fit">Đơn #{o.orderId}</div>}
+                                            </td>
+                                            <td className="px-4 py-4" onClick={() => setSelected(o)}>
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-8.5 h-8.5 rounded-full flex items-center justify-center text-[11px] font-bold text-white uppercase shrink-0 shadow-sm"
+                                                        style={{ background: 'linear-gradient(135deg, #c9a96e, #e2c08a)' }}>
+                                                        {(o.customerName || '?')[0]}
+                                                    </div>
+                                                    <div>
+                                                        <div className="font-bold text-[#0d0e17] text-[13px] cursor-pointer">{o.customerName || 'N/A'}</div>
+                                                        <div className="text-[10.5px] text-[#9999b0] mt-0.5">{o.customerEmail || '—'}</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="px-4 py-4" onClick={() => setSelected(o)}>
+                                                <div className="font-bold text-[#0d0e17] cursor-pointer text-[13px] line-clamp-1">{o.productName || '(May Đo Thiết Kế)'}</div>
+                                                {o.productSku && <div className="text-[10.5px] font-mono text-[#9999b0] mt-0.5">SKU: {o.productSku}</div>}
+                                            </td>
+                                            <td className="px-4 py-4" onClick={() => setSelected(o)}>
+                                                <div className="w-36 cursor-pointer">
+                                                    <div className="flex justify-between text-[10px] font-bold mb-1.5">
+                                                        <span className="text-[#9999b0]">Độ hoàn thiện</span>
+                                                        <span style={{ color: cfg.bar }} className="font-mono">{progress}%</span>
+                                                    </div>
+                                                    <div className="h-1.5 bg-[#f4f4f8] rounded-full overflow-hidden shadow-inner">
+                                                        <div className="h-full rounded-full transition-all duration-700" style={{ width: `${progress}%`, background: cfg.bar }} />
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="px-4 py-4" onClick={() => setSelected(o)}>
+                                                <div className="cursor-pointer">
+                                                    <StatusPill status={o.status} />
+                                                </div>
+                                            </td>
+                                            <td className="px-4 py-4 font-mono text-[#6b6b80] text-[11.5px]" onClick={() => setSelected(o)}>
+                                                {o.expectedCompletionDate
+                                                    ? new Date(o.expectedCompletionDate).toLocaleDateString('vi-VN')
+                                                    : <span className="text-[#9999b0] italic">—</span>}
+                                            </td>
+                                            <td className="pl-4 pr-6 py-4 text-right">
+                                                <div className="flex justify-end items-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 gap-2">
+                                                    {updating === o.id ? (
+                                                        <Loader2 className="animate-spin text-[#c9a96e]" size={16} />
+                                                    ) : (
+                                                        <div className="relative inline-block">
+                                                            <select value={o.status} onChange={e => handleStatusUpdate(o.id, e.target.value)}
+                                                                className="appearance-none bg-[#f8f8fc] border border-[#e8e8f0] rounded-lg text-[11px] font-bold px-2.5 py-1 pr-7 outline-none focus:border-[#c9a96e] focus:bg-white cursor-pointer hover:bg-[#eaeaf0] transition-colors text-[#0d0e17] shadow-sm">
+                                                                {STATUS_FLOW.map(s => {
+                                                                    const isCurrent = o.status === s;
+                                                                    const isAllowed = o.allowedNextStatuses?.includes(s);
+                                                                    return (
+                                                                        <option key={s} value={s} disabled={!isCurrent && !isAllowed}>
+                                                                            {STATUS_CONFIG[s].label}
+                                                                        </option>
+                                                                    );
+                                                                })}
+                                                            </select>
+                                                            <ChevronDown size={10} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#6b6b80] pointer-events-none" />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
                 )}
                 
                 {viewMode === 'KANBAN' && (
-                    <div className="flex-1 overflow-x-auto admin-scroll flex gap-5 pb-2 p-4">
+                    <div className="flex-1 overflow-x-auto admin-scroll flex gap-5 pb-4 p-4 bg-[#faf9f6]">
                         {STATUS_FLOW.map(status => {
-                            const columnOrders = paginated.filter(o => o.status === status);
+                            const columnOrders = filtered.filter(o => o.status === status);
                             const cfg = STATUS_CONFIG[status];
                             
                             return (
-                                <div key={status} className="w-[300px] shrink-0 flex flex-col max-h-full"
+                                <div key={status} className="w-[310px] shrink-0 flex flex-col max-h-full bg-white rounded-2xl border border-[#e8e8f0] p-4 shadow-sm"
                                     onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }}
                                     onDrop={(e) => {
                                         e.preventDefault();
@@ -374,24 +444,26 @@ const ManageTailoringOrders = () => {
                                             if (draggedOrder.allowedNextStatuses?.includes(status)) {
                                                 handleStatusUpdate(draggedOrder.id, status);
                                             } else {
-                                                showToast(`⚠️ Không thể chuyển từ ${STATUS_CONFIG[draggedOrder.status]?.label} sang ${STATUS_CONFIG[status]?.label}`);
+                                                showToast(`⚠️ Quy trình may đo không cho phép chuyển tiếp từ ${STATUS_CONFIG[draggedOrder.status]?.label.split(' & ')[0]} sang ${STATUS_CONFIG[status]?.label.split(' & ')[0]}`);
                                             }
                                         }
                                         setDraggedOrder(null);
                                     }}>
                                     
-                                    <div className="flex items-center justify-between mb-3 px-1">
+                                    {/* Kanban Column Title */}
+                                    <div className="flex items-center justify-between mb-4 pb-2 border-b border-[#f4f4f8] shrink-0">
                                         <div className="flex items-center gap-2">
                                             <span className="w-2.5 h-2.5 rounded-full" style={{ background: cfg.dot }} />
-                                            <h3 className="font-black text-[13px] text-[#0d0e17] uppercase tracking-wide">{cfg.label}</h3>
+                                            <h3 className="font-bold text-[12.5px] text-[#0d0e17] uppercase tracking-wider">{cfg.label.split(' & ')[0]}</h3>
                                         </div>
-                                        <span className="bg-white border border-[#e8e8f0] text-[#6b6b80] text-[10px] font-black px-2 py-0.5 rounded-md shadow-sm">
+                                        <span className="bg-[#f4f4f8] text-[#6b6b80] text-[9.5px] font-black px-2 py-0.5 rounded-md border border-[#e8e8f0]">
                                             {columnOrders.length}
                                         </span>
                                     </div>
                                     
-                                    <div className={`flex-1 overflow-y-auto admin-scroll p-1.5 space-y-3 rounded-2xl border-2 transition-colors ${
-                                        draggedOrder && draggedOrder.status !== status ? 'border-dashed border-[#c9a96e]/40 bg-[#c9a96e]/5' : 'border-transparent'
+                                    {/* Kanban Cards Scroll */}
+                                    <div className={`flex-1 overflow-y-auto admin-scroll p-1 space-y-3 rounded-xl border-2 border-transparent transition-colors ${
+                                        draggedOrder && draggedOrder.status !== status ? 'border-dashed border-[#c9a96e]/30 bg-[#c9a96e]/5' : ''
                                     }`}>
                                         {columnOrders.map(o => (
                                             <div key={o.id} draggable onClick={() => setSelected(o)}
@@ -404,19 +476,23 @@ const ManageTailoringOrders = () => {
                                                     setDraggedOrder(null);
                                                     e.currentTarget.style.opacity = '1';
                                                 }}
-                                                className="bg-white p-4 rounded-2xl border border-[#e8e8f0] shadow-sm hover:shadow-md hover:border-[#c9a96e] transition-all cursor-grab active:cursor-grabbing group">
+                                                className="bg-white p-4 rounded-xl border border-[#e8e8f0] shadow-sm hover:shadow-md hover:border-[#c9a96e] transition-all duration-300 cursor-grab active:cursor-grabbing group">
                                                 
-                                                <div className="flex items-start justify-between mb-3">
-                                                    <span className="text-[10px] font-black text-[#c9a96e] bg-[#c9a96e]/10 px-2 py-1 rounded-md tracking-wider">#{o.id}</span>
-                                                    {updating === o.id && <Loader2 className="animate-spin text-[#c9a96e]" size={14} />}
+                                                <div className="flex items-start justify-between mb-2">
+                                                    <span className="text-[9.5px] font-mono font-bold text-[#c9a96e] bg-[#faf7f0] border border-[#f0e6d2] px-2 py-0.5 rounded-md tracking-wider">#{o.id}</span>
+                                                    {updating === o.id ? (
+                                                        <Loader2 className="animate-spin text-[#c9a96e]" size={12} />
+                                                    ) : (
+                                                        o.orderId && <span className="text-[10px] text-[#9999b0] font-mono">Đơn: #{o.orderId}</span>
+                                                    )}
                                                 </div>
                                                 
-                                                <div className="font-black text-[#0d0e17] text-[14px] mb-1">{o.customerName || 'N/A'}</div>
-                                                <div className="text-[12px] font-medium text-[#6b6b80] mb-3 line-clamp-1">{o.productName || '(May đo mới)'}</div>
+                                                <div className="font-bold text-[#0d0e17] text-[13.5px] mb-1 group-hover:text-[#c9a96e] transition-colors">{o.customerName || 'N/A'}</div>
+                                                <div className="text-[11.5px] font-medium text-[#6b6b80] mb-3 line-clamp-1 leading-snug">{o.productName || '(May đo mới)'}</div>
                                                 
-                                                <div className="flex items-center justify-between pt-3 border-t border-[#f4f4f8]">
-                                                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-[#9999b0]">
-                                                        <Calendar size={12} />
+                                                <div className="flex items-center justify-between pt-2.5 border-t border-[#f4f4f8]">
+                                                    <div className="flex items-center gap-1 text-[10px] font-bold text-[#9999b0]">
+                                                        <Calendar size={11} className="text-[#c9a96e]" />
                                                         {o.expectedCompletionDate ? new Date(o.expectedCompletionDate).toLocaleDateString('vi-VN', {day:'2-digit', month:'2-digit'}) : 'Chưa hẹn'}
                                                     </div>
                                                     <div className="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-black text-white uppercase bg-gradient-to-br from-[#c9a96e] to-[#e2c08a]">
@@ -426,8 +502,8 @@ const ManageTailoringOrders = () => {
                                             </div>
                                         ))}
                                         {columnOrders.length === 0 && (
-                                            <div className="h-24 rounded-2xl border-2 border-dashed border-[#e8e8f0] flex items-center justify-center text-[12px] font-medium text-[#c0c0d0]">
-                                                Kéo thả vào đây
+                                            <div className="h-20 rounded-xl border border-dashed border-[#e8e8f0] flex items-center justify-center text-[11px] font-medium text-[#9999b0] bg-[#fafafc]/50">
+                                                Kéo thả hồ sơ vào đây
                                             </div>
                                         )}
                                     </div>
@@ -439,85 +515,190 @@ const ManageTailoringOrders = () => {
                 
                 <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
                 {!loading && (
-                    <div className="px-6 py-3 border-t border-[#e8e8f0] text-[11px] font-bold text-[#9999b0] bg-white uppercase tracking-wider flex justify-between items-center">
-                        <div>Hiển thị <span className="text-[#0d0e17]">{filtered.length}</span> phiếu</div>
+                    <div className="px-6 py-3.5 border-t border-[#e8e8f0] text-[10px] font-black text-[#9999b0] bg-[#fafafc] uppercase tracking-widest flex justify-between items-center">
+                        <div>Hiển thị <span className="text-[#0d0e17]">{filtered.length}</span> trên tổng {orders.length} hồ sơ may đo</div>
                     </div>
                 )}
             </div>
 
-            {/* Detail Modal */}
+            {/* Detail Drawer - Elegant slide-in */}
             {selected && createPortal(
-                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0b0c17]/60 backdrop-blur-sm p-4 transition-opacity" onClick={() => setSelected(null)}>
-                    <div className="bg-white w-full max-w-[800px] h-[85vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
-                        <div className="flex justify-between items-center px-7 py-6 border-b border-[#f4f4f8]">
+                <div className="fixed inset-0 z-[100] flex items-center justify-end bg-[#0d0e1a]/40 backdrop-blur-sm transition-opacity" onClick={() => setSelected(null)}>
+                    <div className="bg-white w-full max-w-[650px] h-full shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-right duration-300" onClick={e => e.stopPropagation()}>
+                        
+                        <div className="flex justify-between items-center px-6 py-5 border-b border-[#f4f4f8]">
                             <div>
-                                <h2 className="text-xl font-bold text-[#0d0e17]">
-                                    Phiếu May Đo <span className="text-[#c9a96e] font-mono">#{selected.id}</span>
+                                <h2 className="text-[17px] font-serif font-bold text-[#0d0e17]">
+                                    Chi Tiết Quy Trình May Đo
                                 </h2>
-                                {selected.orderId && <p className="text-[13px] text-[#9999b0] font-medium mt-0.5">Đơn hàng #{selected.orderId}</p>}
+                                <p className="text-[11.5px] text-[#9999b0] font-mono mt-0.5">Hồ sơ: #{selected.id}</p>
                             </div>
-                            <button onClick={() => setSelected(null)} className="p-2 bg-[#f4f4f8] hover:bg-[#e8e8f0] rounded-full text-[#6b6b80] hover:text-[#0d0e17] transition-colors">
-                                <X size={18} />
+                            <button onClick={() => setSelected(null)} className="w-9 h-9 flex items-center justify-center bg-[#f4f4f8] hover:bg-[#e8e8f0] rounded-full text-[#6b6b80] hover:text-[#0d0e17] transition-all active:scale-90">
+                                <X size={16} />
                             </button>
                         </div>
 
-                        <div className="flex-1 overflow-y-auto admin-scroll bg-[#f8f8fc] p-7 space-y-6">
-                            {/* Status Bar */}
+                        <div className="flex-1 overflow-y-auto admin-scroll bg-[#fafafc] p-6 space-y-5">
+                            
+                            {/* Stepper Status Bar */}
                             <div className="bg-white p-5 rounded-2xl border border-[#e8e8f0] shadow-sm">
-                                <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#9999b0] mb-5">Tiến Trình May</h3>
+                                <h3 className="text-[10px] font-black uppercase tracking-widest text-[#9999b0] mb-4 pb-2 border-b border-[#f4f4f8]">Bản Đồ Tiến Trình 16 Tuần</h3>
                                 <StatusBar status={selected.status} />
                             </div>
 
-                            {/* Info */}
-                            <div className="bg-white p-6 rounded-2xl border border-[#e8e8f0] shadow-sm">
-                                <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#9999b0] mb-4 pb-2 border-b border-[#f4f4f8]">Thông Tin</h3>
-                                <div className="grid grid-cols-2 gap-y-5 gap-x-4 text-[13px]">
-                                    <div><span className="text-[#9999b0] block text-[10px] font-bold uppercase mb-1">Cô Dâu</span><div className="font-bold text-[#0d0e17]">{selected.customerName || 'N/A'}</div></div>
-                                    <div><span className="text-[#9999b0] block text-[10px] font-bold uppercase mb-1">Trạng Thái</span><div><StatusPill status={selected.status} /></div></div>
-                                    <div><span className="text-[#9999b0] block text-[10px] font-bold uppercase mb-1">Sản Phẩm</span><div className="font-bold text-[#0d0e17]">{selected.productName || '(May đo mới)'}</div></div>
-                                    <div><span className="text-[#9999b0] block text-[10px] font-bold uppercase mb-1">SKU</span><div className="font-mono font-bold text-[#6b6b80]">{selected.productSku || '—'}</div></div>
-                                    <div className="col-span-2"><span className="text-[#9999b0] block text-[10px] font-bold uppercase mb-1">Ngày Hẹn Giao</span>
-                                        <div className="font-bold text-[#0d0e17]">
-                                            {selected.expectedCompletionDate ? new Date(selected.expectedCompletionDate).toLocaleDateString('vi-VN') : '—'}
+                            {/* Customer Profile & Product info */}
+                            <div className="bg-white p-5 rounded-2xl border border-[#e8e8f0] shadow-sm relative overflow-hidden">
+                                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#c9a96e] to-[#e2c08a]" />
+                                <h3 className="text-[10px] font-black uppercase tracking-widest text-[#9999b0] mb-4 border-b border-[#f4f4f8] pb-2">Thông Tin Cơ Bản</h3>
+                                
+                                <div className="grid grid-cols-2 gap-y-4 gap-x-6 text-[13px]">
+                                    <div>
+                                        <span className="text-[#9999b0] block text-[9.5px] font-bold uppercase tracking-wider mb-0.5">Cô Dâu</span>
+                                        <div className="font-bold text-[#0d0e17] flex items-center gap-2">
+                                            <div className="w-5.5 h-5.5 rounded-full bg-[#faf7f0] border border-[#e8e8f0] flex items-center justify-center text-[9px] font-bold text-[#c9a96e]">{selected.customerName?.[0]}</div>
+                                            {selected.customerName || 'N/A'}
                                         </div>
                                     </div>
-                                    {selected.notes && (
-                                        <div className="col-span-2"><span className="text-[#9999b0] block text-[10px] font-bold uppercase mb-1">Ghi Chú</span>
-                                            <div className="bg-[#f8f8fc] rounded-xl p-3 text-[13px] font-medium text-[#6b6b80] border border-[#e8e8f0]">{selected.notes}</div>
+                                    <div>
+                                        <span className="text-[#9999b0] block text-[9.5px] font-bold uppercase tracking-wider mb-0.5">Trạng Thái Thực Tế</span>
+                                        <div><StatusPill status={selected.status} /></div>
+                                    </div>
+                                    <div>
+                                        <span className="text-[#9999b0] block text-[9.5px] font-bold uppercase tracking-wider mb-0.5">Mẫu Váy Thiết Kế</span>
+                                        <div className="font-bold text-[#0d0e17]">{selected.productName || '(Chưa xác định)'}</div>
+                                    </div>
+                                    <div>
+                                        <span className="text-[#9999b0] block text-[9.5px] font-bold uppercase tracking-wider mb-0.5">Mã Sản Phẩm / SKU</span>
+                                        <div className="font-mono font-bold text-[#6b6b80] bg-[#f4f4f8] px-2 py-0.5 rounded text-[11px] w-fit border border-[#e8e8f0]">{selected.productSku || '—'}</div>
+                                    </div>
+                                    <div className="col-span-2">
+                                        <span className="text-[#9999b0] block text-[9.5px] font-bold uppercase tracking-wider mb-0.5">Ngày Hẹn Hoàn Thành Bàn Giao</span>
+                                        <div className="font-bold text-[#0d0e17] flex items-center gap-1.5 font-mono text-[14px]">
+                                            <Calendar size={14} className="text-[#c9a96e]" />
+                                            {selected.expectedCompletionDate ? new Date(selected.expectedCompletionDate).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'Chưa thiết lập ngày bàn giao'}
                                         </div>
-                                    )}
+                                    </div>
                                 </div>
                             </div>
 
-                            {/* Measurements */}
+                            {/* measurements parameters (Custom Ruler layout) */}
                             {(selected.customerMeasurements || []).length > 0 && (
-                                <div className="bg-white p-6 rounded-2xl border border-[#e8e8f0] shadow-sm">
-                                    <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#9999b0] mb-4 pb-2 border-b border-[#f4f4f8]">Số Đo Cô Dâu (Bản ghi mới nhất)</h3>
+                                <div className="bg-white p-5 rounded-2xl border border-[#e8e8f0] shadow-sm relative overflow-hidden">
+                                    <div className="absolute right-4 top-4 text-[#c9a96e]/10 pointer-events-none">
+                                        <Ruler size={64} strokeWidth={1} />
+                                    </div>
+                                    <h3 className="text-[10px] font-black uppercase tracking-widest text-[#9999b0] mb-4 pb-2 border-b border-[#f4f4f8] flex items-center gap-1.5">
+                                        <Ruler size={13} className="text-[#c9a96e]" />
+                                        Thông Số Số Đo Cô Dâu
+                                    </h3>
+                                    
                                     <div className="grid grid-cols-3 gap-3 text-center">
                                         {[
-                                            { label: 'V1 (Ngực)', value: selected.customerMeasurements[0].bust },
-                                            { label: 'V2 (Eo)', value: selected.customerMeasurements[0].waist },
-                                            { label: 'V3 (Mông)', value: selected.customerMeasurements[0].hip },
-                                            { label: 'Vai', value: selected.customerMeasurements[0].shoulder },
-                                            { label: 'Tay', value: selected.customerMeasurements[0].armLength }
+                                            { label: 'Vòng 1 (Ngực)', value: selected.customerMeasurements[0].bust },
+                                            { label: 'Vòng 2 (Eo)', value: selected.customerMeasurements[0].waist },
+                                            { label: 'Vòng 3 (Mông)', value: selected.customerMeasurements[0].hip },
+                                            { label: 'Rộng Vai', value: selected.customerMeasurements[0].shoulder },
+                                            { label: 'Độ Dài Tay', value: selected.customerMeasurements[0].armLength }
                                         ].map(m => (
-                                            <div key={m.label} className="bg-[#f8f8fc] rounded-xl p-3 border border-[#e8e8f0]">
-                                                <div className="text-[10px] font-bold text-[#9999b0] uppercase mb-1">{m.label}</div>
-                                                <div className="text-[14px] font-black text-[#0d0e17]">{m.value ? `${m.value} cm` : '--'}</div>
+                                            <div key={m.label} className="bg-[#fafafc] rounded-xl p-3 border border-[#e8e8f0] hover:border-[#c9a96e]/20 transition-colors">
+                                                <div className="text-[9.5px] font-bold text-[#9999b0] uppercase tracking-wider mb-1">{m.label.split(' ')[0]}</div>
+                                                <div className="text-[15px] font-mono font-black text-[#0d0e17]">{m.value ? `${m.value} cm` : '--'}</div>
                                             </div>
                                         ))}
                                     </div>
                                     {selected.customerMeasurements[0].note && (
-                                        <div className="mt-3 p-3 bg-[#fff9eb] border border-[#fff2d1] rounded-xl text-[12px] text-[#856404] italic">
-                                            Lưu ý: {selected.customerMeasurements[0].note}
+                                        <div className="mt-4 p-3 bg-[#fcfaf2] border border-[#f0e6d2] rounded-xl text-[12px] text-[#8c6d31] font-medium flex items-start gap-2">
+                                            <Info size={14} className="shrink-0 mt-0.5" />
+                                            <span><strong className="font-bold">Lưu ý may đo:</strong> {selected.customerMeasurements[0].note}</span>
                                         </div>
                                     )}
                                 </div>
                             )}
 
-                            {/* Update Status */}
-                            <div className="bg-white p-6 rounded-2xl border border-[#e8e8f0] shadow-sm">
-                                <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#9999b0] mb-4 pb-2 border-b border-[#f4f4f8]">Cập Nhật Tiến Độ</h3>
+                            {/* Fitting Sessions for order */}
+                            <div className="bg-white p-5 rounded-2xl border border-[#e8e8f0] shadow-sm">
+                                <h3 className="text-[10px] font-black uppercase tracking-widest text-[#9999b0] mb-4 pb-2 border-b border-[#f4f4f8] flex items-center justify-between">
+                                    <span>Nhật Ký Thử Váy ({selected.fittingSessions?.length || 0})</span>
+                                    <span className="text-[9px] font-bold text-[#c9a96e] hover:underline cursor-pointer">Lên lịch hẹn mới</span>
+                                </h3>
+                                {(selected.fittingSessions || []).length === 0 ? (
+                                    <div className="flex flex-col items-center justify-center py-6 px-3 bg-[#fafafc] rounded-xl border border-dashed border-[#e8e8f0]">
+                                        <Calendar size={22} className="text-[#c9a96e]/60 mb-2" />
+                                        <span className="text-[12px] text-[#9999b0] font-medium">Cô dâu chưa lên lịch thử váy nào</span>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-3">
+                                        {selected.fittingSessions.map(fs => (
+                                            <div key={fs.id} className="bg-[#fafafc] rounded-xl p-4 border border-[#e8e8f0] text-[12.5px] hover:border-[#c9a96e]/25 transition-colors">
+                                                <div className="flex justify-between items-center mb-2">
+                                                    <span className="font-bold text-[#0d0e17] font-mono">{fs.fittingDate ? new Date(fs.fittingDate).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}</span>
+                                                    <span className={`text-[9.5px] px-2 py-0.5 rounded-full font-bold uppercase border ${
+                                                        fs.status === 'COMPLETED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                                                        fs.status === 'CANCELLED' ? 'bg-red-50 text-red-700 border-red-200' :
+                                                        'bg-blue-50 text-blue-700 border-blue-200'
+                                                    }`}>{fs.status === 'SCHEDULED' ? 'Đã Lên Lịch' : fs.status === 'COMPLETED' ? 'Đã Hoàn Thành' : 'Đã Hủy Lịch'}</span>
+                                                </div>
+                                                <div className="text-[11.5px] font-medium text-[#6b6b80]">Nhân viên phục vụ: <span className="font-bold text-[#0d0e17]">{fs.staffName || '(Chưa gán)'}</span></div>
+                                                {fs.notes && <div className="text-[11.5px] text-[#5e5e70] mt-2 bg-white p-2 rounded-lg border border-[#e8e8f0] leading-relaxed">{fs.notes}</div>}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Internal notes and update controls */}
+                            <div className="bg-white p-5 rounded-2xl border border-[#e8e8f0] shadow-sm space-y-4">
+                                <h3 className="text-[10px] font-black uppercase tracking-widest text-[#9999b0] border-b border-[#f4f4f8] pb-2">Hành Động Nội Bộ</h3>
+                                
+                                {/* Edit Deadline Section */}
+                                <div>
+                                    <span className="text-[#9999b0] block text-[9.5px] font-bold uppercase tracking-wider mb-2">Ngày dự kiến hoàn thành</span>
+                                    {deadlineEdit ? (
+                                        <div className="flex gap-2 animate-in slide-in-from-top-1 duration-150">
+                                            <input type="date" value={deadlineVal} onChange={e => setDeadlineVal(e.target.value)}
+                                                className="flex-1 bg-[#f8f8fc] border border-[#c9a96e] rounded-xl p-2.5 text-[12px] font-mono outline-none" />
+                                            <button onClick={handleSaveDeadline} disabled={savingDeadline}
+                                                className="px-4 py-2 bg-[#0d0e17] text-white rounded-xl text-[12px] font-bold hover:bg-black transition-all disabled:opacity-60 flex items-center justify-center">
+                                                {savingDeadline ? <Loader2 size={13} className="animate-spin text-[#c9a96e]" /> : 'Lưu'}
+                                            </button>
+                                            <button onClick={() => setDeadlineEdit(false)}
+                                                className="px-3 py-2 bg-[#f4f4f8] rounded-xl text-[12px] font-bold hover:bg-[#e8e8f0] transition-colors">Hủy</button>
+                                        </div>
+                                    ) : (
+                                        <div className="flex items-center justify-between bg-[#fafafc] p-3 rounded-xl border border-[#e8e8f0]">
+                                            <span className="text-[13px] font-bold font-mono text-[#0d0e17]">
+                                                {selected.expectedCompletionDate
+                                                    ? new Date(selected.expectedCompletionDate).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
+                                                    : 'Chưa cài đặt ngày hoàn thành'}
+                                            </span>
+                                            <button onClick={() => { setDeadlineEdit(true); setDeadlineVal(selected.expectedCompletionDate?.slice(0,10) || ''); }}
+                                                className="text-[10px] font-black uppercase tracking-wider px-3 py-1.5 bg-white border border-[#e8e8f0] hover:border-[#c9a96e]/30 hover:text-[#c9a96e] rounded-lg shadow-sm transition-all">
+                                                ✏️ Thay đổi ngày
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Text note */}
+                                <div>
+                                    <span className="text-[#9999b0] block text-[9.5px] font-bold uppercase tracking-wider mb-2">Ghi Chú Đọc Quyền Phòng Cắt (Staff Only)</span>
+                                    <textarea rows="3"
+                                        value={noteText}
+                                        onChange={e => setNoteText(e.target.value)}
+                                        placeholder="Nhập ghi chú yêu cầu thợ may, phom dáng hoặc chất liệu may..."
+                                        className="w-full bg-[#fafafc] border border-transparent rounded-xl p-3 text-[12.5px] text-[#0d0e17] outline-none focus:border-[#c9a96e] focus:bg-white transition-all resize-none shadow-inner leading-relaxed mb-3"
+                                    />
+                                    <button onClick={handleSaveNote} disabled={savingNote}
+                                        className="w-full py-2.5 text-[12px] font-black bg-[#0d0e17] text-white rounded-xl hover:bg-black transition-all flex items-center justify-center gap-2 disabled:opacity-60 shadow-md">
+                                        {savingNote && <Loader2 size={13} className="animate-spin text-[#c9a96e]" />}
+                                        Cập Nhật Ghi Chú May Đo
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            {/* Update Status node buttons */}
+                            <div className="bg-white p-5 rounded-2xl border border-[#e8e8f0] shadow-sm">
+                                <h3 className="text-[10px] font-black uppercase tracking-widest text-[#9999b0] mb-4 pb-2 border-b border-[#f4f4f8]">Chuyển Đổi Tiến Trình Váy Cưới</h3>
                                 <div className="grid grid-cols-2 gap-2">
                                     {STATUS_FLOW.map(s => {
                                         const active = selected.status === s;
@@ -526,102 +707,21 @@ const ManageTailoringOrders = () => {
                                         return (
                                             <button key={s} disabled={active || updating === selected.id || (!active && !allowed)}
                                                 onClick={() => handleStatusUpdate(selected.id, s)}
-                                                className={`px-4 py-2.5 rounded-xl text-[12px] font-bold transition-all border ${
-                                                    active ? `${cfg.color} cursor-default` : 
-                                                    allowed ? 'bg-[#f8f8fc] text-[#0d0e17] border-[#e8e8f0] hover:border-[#c9a96e] hover:bg-white' : 
-                                                    'bg-[#f4f4f8] text-[#c0c0d0] border-transparent cursor-not-allowed opacity-50'
+                                                className={`px-4 py-2.5 rounded-xl text-[11px] font-bold transition-all border text-left ${
+                                                    active ? `${cfg.color} cursor-default font-black shadow-sm` : 
+                                                    allowed ? 'bg-[#fafafc] text-[#0d0e17] border-[#e8e8f0] hover:border-[#c9a96e] hover:bg-white hover:shadow-sm' : 
+                                                    'bg-[#fafafc]/50 text-[#c8c8d8] border-transparent cursor-not-allowed opacity-40'
                                                 }`}>
-                                                {active && <span className="mr-1">✓</span>}
-                                                {cfg.label}
+                                                <div className="flex items-center justify-between">
+                                                    <span>{cfg.label.split(' & ')[0]}</span>
+                                                    {active ? <span className="text-[9.5px]">Đang Ở</span> : allowed && <span className="text-[9px] text-[#c9a96e]">Chuyển →</span>}
+                                                </div>
                                             </button>
                                         );
                                     })}
                                 </div>
                             </div>
 
-                            {/* Fitting Sessions */}
-                            <div className="bg-white p-6 rounded-2xl border border-[#e8e8f0] shadow-sm">
-                                <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#9999b0] mb-4 pb-2 border-b border-[#f4f4f8]">
-                                    Lịch Thử Đồ ({selected.fittingSessions?.length || 0})
-                                </h3>
-                                {(selected.fittingSessions || []).length === 0 ? (
-                                    <div className="flex items-center gap-3 py-4 px-3 bg-[#f8f8fc] rounded-xl border border-dashed border-[#d0d0d0]">
-                                        <Calendar size={20} className="text-[#9999b0]" />
-                                        <span className="text-[13px] text-[#9999b0] font-medium">Chưa có lịch thử đồ</span>
-                                    </div>
-                                ) : (
-                                    <div className="space-y-3">
-                                        {selected.fittingSessions.map(fs => (
-                                            <div key={fs.id} className="bg-[#f8f8fc] rounded-xl p-4 border border-[#e8e8f0] text-[13px]">
-                                                <div className="flex justify-between items-center mb-1">
-                                                    <span className="font-bold text-[#0d0e17]">{fs.fittingDate ? new Date(fs.fittingDate).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}</span>
-                                                    <span className={`text-[10px] px-2 py-0.5 rounded-md font-bold uppercase border ${
-                                                        fs.status === 'COMPLETED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-                                                        fs.status === 'CANCELLED' ? 'bg-red-50 text-red-700 border-red-200' :
-                                                        'bg-blue-50 text-blue-700 border-blue-200'
-                                                    }`}>{fs.status === 'SCHEDULED' ? 'Đã Lịch' : fs.status === 'COMPLETED' ? 'Hoàn Thành' : 'Đã Hủy'}</span>
-                                                </div>
-                                                <div className="text-[12px] text-[#9999b0]">NV: {fs.staffName || '(Chưa gán)'}</div>
-                                                {fs.notes && <div className="text-[12px] text-[#6b6b80] mt-1 bg-white px-2 py-1 rounded-lg">{fs.notes}</div>}
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Internal Note */}
-                            <div className="bg-white p-6 rounded-2xl border border-[#e8e8f0] shadow-sm">
-                                <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#9999b0] mb-3 pb-2 border-b border-[#f4f4f8]">
-                                    Ghi chú Nội bộ
-                                </h3>
-                                <textarea rows="3"
-                                    value={noteText}
-                                    onChange={e => setNoteText(e.target.value)}
-                                    placeholder="Ghi chú dành cho nhân viên nội bộ..."
-                                    className="w-full bg-[#f8f8fc] border border-transparent rounded-xl p-3 text-[12px] text-[#0d0e17] outline-none focus:border-[#c9a96e] focus:bg-white transition-all resize-none mb-3"
-                                />
-                                <button onClick={handleSaveNote} disabled={savingNote}
-                                    className="w-full py-2 text-[12px] font-black bg-[#0d0e17] text-white rounded-xl hover:bg-black transition-all flex items-center justify-center gap-2 disabled:opacity-60">
-                                    {savingNote && <Loader2 size={13} className="animate-spin" />}
-                                    Lưu ghi chú
-                                </button>
-                                {selected.notes && (
-                                    <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-xl text-[12px] text-amber-800 font-medium italic">
-                                        Hiện tại: "{selected.notes}"
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Deadline */}
-                            <div className="bg-white p-6 rounded-2xl border border-[#e8e8f0] shadow-sm">
-                                <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#9999b0] mb-3 pb-2 border-b border-[#f4f4f8]">
-                                    Ngày Dự Kiến Hoàn Thành
-                                </h3>
-                                {deadlineEdit ? (
-                                    <div className="flex gap-2">
-                                        <input type="date" value={deadlineVal} onChange={e => setDeadlineVal(e.target.value)}
-                                            className="flex-1 bg-[#f8f8fc] border border-[#c9a96e] rounded-xl p-2.5 text-[12px] outline-none" />
-                                        <button onClick={handleSaveDeadline} disabled={savingDeadline}
-                                            className="px-4 py-2 bg-[#0d0e17] text-white rounded-xl text-[12px] font-bold hover:bg-black transition-all disabled:opacity-60">
-                                            {savingDeadline ? <Loader2 size={13} className="animate-spin" /> : 'Lưu'}
-                                        </button>
-                                        <button onClick={() => setDeadlineEdit(false)}
-                                            className="px-3 py-2 bg-[#f4f4f8] rounded-xl text-[12px] font-bold hover:bg-[#e8e8f0] transition-colors">Hủy</button>
-                                    </div>
-                                ) : (
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-[13px] font-bold text-[#0d0e17]">
-                                            {selected.expectedCompletionDate
-                                                ? new Date(selected.expectedCompletionDate).toLocaleDateString('vi-VN')
-                                                : <span className="text-[#9999b0] font-medium">Chưa đặt ngày</span>}
-                                        </span>
-                                        <button onClick={() => { setDeadlineEdit(true); setDeadlineVal(selected.expectedCompletionDate?.slice(0,10) || ''); }}
-                                            className="text-[11px] font-bold px-3 py-1.5 bg-[#f4f4f8] hover:bg-[#c9a96e]/10 hover:text-[#c9a96e] rounded-lg transition-colors">
-                                            ✏️ Sửa ngày
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
                         </div>
                     </div>
                 </div>,

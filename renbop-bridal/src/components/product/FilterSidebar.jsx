@@ -1,19 +1,19 @@
 import React, { useState } from 'react';
-import { X, Check } from 'lucide-react';
+import { X, Check, SlidersHorizontal } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const FilterSidebar = ({ isOpen, onClose, onApply, currentFilters }) => {
     const [localFilters, setLocalFilters] = useState(currentFilters || {
         categories: [],
         size: [],
-        maxPrice: 30000000 // Luxury default max
+        maxPrice: 30000000
     });
 
     const categories = [
         { id: '2025', label: 'Collection 2025' },
         { id: '2024', label: 'Collection 2024' },
         { id: 'vay-cuoi', label: 'Bridal Gowns' },
-        { id: 'ao-dai', label: 'Ao Dai Couture' },
+        { id: 'ao-dai', label: 'Áo Dài Couture' },
         { id: 'phu-kien', label: 'Accessories' }
     ];
 
@@ -54,6 +54,8 @@ const FilterSidebar = ({ isOpen, onClose, onApply, currentFilters }) => {
         onApply(defaultFilters);
     };
 
+    const formatPrice = (val) => new Intl.NumberFormat('vi-VN').format(val) + ' ₫';
+
     return (
         <AnimatePresence>
             {isOpen && (
@@ -61,10 +63,10 @@ const FilterSidebar = ({ isOpen, onClose, onApply, currentFilters }) => {
                     {/* Backdrop */}
                     <motion.div
                         initial={{ opacity: 0 }}
-                        animate={{ opacity: 0.6 }}
+                        animate={{ opacity: 0.65 }}
                         exit={{ opacity: 0 }}
                         onClick={onClose}
-                        className="fixed inset-0 bg-black z-[60] backdrop-blur-sm"
+                        className="fixed inset-0 bg-[var(--noir)] z-[60] backdrop-blur-sm"
                     />
 
                     {/* Drawer */}
@@ -73,24 +75,33 @@ const FilterSidebar = ({ isOpen, onClose, onApply, currentFilters }) => {
                         animate={{ x: 0 }}
                         exit={{ x: '100%' }}
                         transition={{ type: 'tween', duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                        className="fixed top-0 right-0 bottom-0 w-[400px] max-w-full bg-ivory z-[70] shadow-2xl flex flex-col border-l border-white/50"
+                        className="fixed top-0 right-0 bottom-0 w-[400px] max-w-full z-[70] shadow-[−32px_0_80px_rgba(0,0,0,0.4)] flex flex-col"
+                        style={{ background: 'var(--silk)', borderLeft: '1px solid rgba(191,160,108,0.15)' }}
                     >
                         {/* Header */}
-                        <div className="flex justify-between items-center p-8 border-b border-gray-200">
-                            <span className="font-serif text-2xl text-charcoal italic">Filter Products</span>
+                        <div className="flex justify-between items-center px-8 py-7"
+                            style={{ borderBottom: '1px solid rgba(191,160,108,0.12)' }}>
+                            <div className="flex items-center gap-3">
+                                <SlidersHorizontal size={16} className="text-[var(--gold)]" />
+                                <span className="font-serif text-xl text-[var(--forest)] italic">Bộ Lọc</span>
+                            </div>
                             <button
                                 onClick={onClose}
-                                className="p-2 hover:bg-gray-100 rounded-full transition-colors opacity-60 hover:opacity-100"
+                                className="w-9 h-9 flex items-center justify-center text-[var(--forest)]/40 hover:text-[var(--forest)] hover:bg-[var(--gold)]/8 rounded-sm transition-all duration-200"
                             >
-                                <X size={24} />
+                                <X size={18} />
                             </button>
                         </div>
 
                         {/* Content */}
-                        <div className="flex-grow overflow-y-auto px-8 py-6 space-y-10 custom-scrollbar">
+                        <div className="flex-grow overflow-y-auto px-8 py-8 space-y-10"
+                            style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--gold) transparent' }}>
+
                             {/* Categories */}
                             <div>
-                                <h3 className="font-sans text-xs font-bold uppercase tracking-[0.15em] text-champagne mb-6">Discovery</h3>
+                                <h3 className="font-sans text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--gold)] mb-6">
+                                    Danh Mục
+                                </h3>
                                 <div className="space-y-4">
                                     {categories.map(cat => (
                                         <label key={cat.id} className="flex items-center group cursor-pointer">
@@ -99,11 +110,14 @@ const FilterSidebar = ({ isOpen, onClose, onApply, currentFilters }) => {
                                                     type="checkbox"
                                                     checked={localFilters.categories.includes(cat.id)}
                                                     onChange={() => handleCategoryChange(cat.id)}
-                                                    className="peer appearance-none w-5 h-5 border border-charcoal/30 rounded-sm checked:bg-charcoal transition-colors"
+                                                    className="peer appearance-none w-5 h-5 border border-[var(--forest)]/25 rounded-sm transition-all duration-200"
+                                                    style={{
+                                                        backgroundColor: localFilters.categories.includes(cat.id) ? 'var(--forest)' : 'transparent',
+                                                    }}
                                                 />
-                                                <Check size={12} className="absolute inset-0 m-auto text-white opacity-0 peer-checked:opacity-100 pointer-events-none" />
+                                                <Check size={12} className={`absolute inset-0 m-auto text-[var(--gold)] pointer-events-none transition-opacity ${localFilters.categories.includes(cat.id) ? 'opacity-100' : 'opacity-0'}`} />
                                             </div>
-                                            <span className="ml-4 font-serif text-lg text-charcoal group-hover:text-champagne transition-colors">
+                                            <span className="ml-4 font-serif text-[17px] text-[var(--forest)] group-hover:text-[var(--gold)] transition-colors duration-200 leading-snug">
                                                 {cat.label}
                                             </span>
                                         </label>
@@ -111,10 +125,15 @@ const FilterSidebar = ({ isOpen, onClose, onApply, currentFilters }) => {
                                 </div>
                             </div>
 
+                            {/* Divider */}
+                            <div className="h-px bg-[var(--gold)]/10" />
+
                             {/* Price Slider */}
                             <div>
-                                <h3 className="font-sans text-xs font-bold uppercase tracking-[0.15em] text-champagne mb-6">Price Range</h3>
-                                <div className="px-2">
+                                <h3 className="font-sans text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--gold)] mb-6">
+                                    Khoảng Giá
+                                </h3>
+                                <div>
                                     <input
                                         type="range"
                                         min="0"
@@ -122,48 +141,70 @@ const FilterSidebar = ({ isOpen, onClose, onApply, currentFilters }) => {
                                         step="1000000"
                                         value={localFilters.maxPrice}
                                         onChange={(e) => setLocalFilters({ ...localFilters, maxPrice: parseInt(e.target.value) })}
-                                        className="w-full h-1 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-champagne"
+                                        className="w-full h-[2px] appearance-none cursor-pointer rounded-full"
+                                        style={{
+                                            background: `linear-gradient(to right, var(--gold) 0%, var(--gold) ${(localFilters.maxPrice / 50000000) * 100}%, rgba(191,160,108,0.2) ${(localFilters.maxPrice / 50000000) * 100}%, rgba(191,160,108,0.2) 100%)`,
+                                            accentColor: 'var(--gold)'
+                                        }}
                                     />
-                                    <div className="flex justify-between mt-4 font-sans text-sm text-charcoal">
-                                        <span>0 VND</span>
-                                        <span className="font-medium text-champagne">{localFilters.maxPrice.toLocaleString()} VND</span>
+                                    <div className="flex justify-between mt-5">
+                                        <span className="font-sans text-xs text-[var(--forest)]/40">0 ₫</span>
+                                        <div className="text-right">
+                                            <span className="font-sans text-xs font-bold text-[var(--gold)]">
+                                                {formatPrice(localFilters.maxPrice)}
+                                            </span>
+                                            <p className="font-sans text-[10px] text-[var(--forest)]/30 mt-0.5">tối đa</p>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
 
+                            {/* Divider */}
+                            <div className="h-px bg-[var(--gold)]/10" />
+
                             {/* Sizes */}
                             <div>
-                                <h3 className="font-sans text-xs font-bold uppercase tracking-[0.15em] text-champagne mb-6">Size</h3>
-                                <div className="grid grid-cols-3 gap-3">
-                                    {sizes.map(size => (
-                                        <button
-                                            key={size}
-                                            onClick={() => handleSizeChange(size)}
-                                            className={`py-3 text-sm font-sans transition-all duration-300 ${localFilters.size.includes(size)
-                                                    ? 'bg-charcoal text-white shadow-lg'
-                                                    : 'bg-white border border-gray-200 text-charcoal hover:border-champagne hover:text-champagne'
-                                                }`}
-                                        >
-                                            {size}
-                                        </button>
-                                    ))}
+                                <h3 className="font-sans text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--gold)] mb-6">
+                                    Kích Thước
+                                </h3>
+                                <div className="grid grid-cols-3 gap-2.5">
+                                    {sizes.map(size => {
+                                        const selected = localFilters.size.includes(size);
+                                        return (
+                                            <button
+                                                key={size}
+                                                onClick={() => handleSizeChange(size)}
+                                                className="py-3 text-sm font-sans tracking-wider transition-all duration-300 rounded-sm"
+                                                style={{
+                                                    background: selected ? 'var(--forest)' : 'transparent',
+                                                    color: selected ? 'var(--gold)' : 'var(--forest)',
+                                                    border: `1px solid ${selected ? 'var(--forest)' : 'rgba(191,160,108,0.25)'}`,
+                                                    fontWeight: selected ? 600 : 400,
+                                                }}
+                                            >
+                                                {size}
+                                            </button>
+                                        );
+                                    })}
                                 </div>
                             </div>
                         </div>
 
                         {/* Footer Actions */}
-                        <div className="p-8 border-t border-gray-200 bg-ivory-dark/50 space-y-3">
+                        <div className="px-8 py-6 space-y-3"
+                            style={{ borderTop: '1px solid rgba(191,160,108,0.12)', background: 'var(--linen)' }}>
                             <button
                                 onClick={handleApply}
-                                className="w-full py-4 bg-champagne text-white font-sans text-xs font-bold uppercase tracking-widest hover:bg-champagne-dark hover:shadow-lg transition-all"
+                                className="btn-primary w-full py-4 flex items-center justify-center gap-2 text-center"
                             >
-                                Show Results
+                                <span>Xem Kết Quả</span>
                             </button>
                             <button
                                 onClick={handleClear}
-                                className="w-full py-3 text-charcoal font-sans text-xs hover:text-champagne transition-colors underline underline-offset-4 decoration-gray-300"
+                                className="w-full py-3 font-sans text-xs text-[var(--forest)]/40 hover:text-[var(--gold)] transition-colors underline underline-offset-4"
+                                style={{ textDecorationColor: 'rgba(191,160,108,0.25)' }}
                             >
-                                Clear All Filters
+                                Xóa Tất Cả Bộ Lọc
                             </button>
                         </div>
                     </motion.div>

@@ -9,21 +9,21 @@ const FeaturedGrid = () => {
             id: 1,
             title: 'Wedding Dresses',
             subtitle: 'Timeless Elegance',
-            image: 'https://images.unsplash.com/photo-1594552072238-a2ea1cc37e0?w=800&h=1000&fit=crop',
+            image: '/images/a8.webp',
             link: '/collections/vay-cuoi'
         },
         {
             id: 2,
             title: 'Groom Suits',
             subtitle: 'Refined Sophistication',
-            image: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&h=1000&fit=crop',
+            image: '/images/a9.webp',
             link: '/collections/ao-cuoi'
         },
         {
             id: 3,
             title: 'Áo Dài',
             subtitle: 'Traditional Beauty',
-            image: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?w=800&h=1000&fit=crop',
+            image: '/images/a10.webp',
             link: '/collections/ao-dai'
         }
     ];

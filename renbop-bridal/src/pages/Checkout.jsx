@@ -5,34 +5,36 @@ import { useAuth } from '../context/AuthContext';
 import { apiClient } from '../utils/apiClient';
 import {
     ChevronLeft, Lock, Loader2, CheckCircle2,
-    Smartphone, QrCode, CreditCard, Truck
+    Smartphone, QrCode, CreditCard, Truck, Shield, Award, Sparkles
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-// ── Bước Checkout: 1=Thông tin, 2=Phương thức TT, 3=Xác nhận & Thanh toán ──
-const STEPS = ['Thông tin', 'Thanh toán', 'Hoàn tất'];
+const STEPS = ['Thông Tin', 'Thanh Toán', 'Hoàn Tất'];
 
 const PAYMENT_METHODS = [
     {
         id: 'VNPAY',
         label: 'VNPAY',
-        desc: 'Thanh toán qua cổng VNPAY (Thẻ ATM/Visa)',
+        desc: 'Thẻ ATM, Visa, Mastercard',
         icon: QrCode,
         badge: 'Phổ biến',
+        color: '#005BAA',
     },
     {
         id: 'MOMO',
         label: 'MoMo',
-        desc: 'Thanh toán qua ví điện tử MoMo',
+        desc: 'Ví điện tử MoMo',
         icon: Smartphone,
         badge: null,
+        color: '#AE2070',
     },
     {
         id: 'PAYPAL',
         label: 'PayPal',
-        desc: 'Thanh toán quốc tế qua PayPal',
+        desc: 'Thanh toán quốc tế',
         icon: CreditCard,
         badge: null,
+        color: '#0070BA',
     },
     {
         id: 'COD',
@@ -40,31 +42,32 @@ const PAYMENT_METHODS = [
         desc: 'Thanh toán khi nhận hàng',
         icon: Truck,
         badge: null,
+        color: '#4A5568',
     },
 ];
+
+const inputClass = `w-full px-4 py-3.5 bg-transparent border border-[var(--gold)]/30 focus:border-[var(--gold)] outline-none 
+  transition-all duration-300 text-sm font-sans text-[var(--forest)] placeholder-[var(--forest)]/30 
+  focus:bg-[var(--gold)]/5 rounded-sm`;
 
 const Checkout = () => {
     const { cartItems, subtotal, clearCart } = useCart();
     const { isAuthenticated } = useAuth();
     const navigate = useNavigate();
 
-    const [step, setStep]           = useState(1);
+    const [step, setStep] = useState(1);
     const [submitting, setSubmitting] = useState(false);
-    const [errorMsg, setErrorMsg]   = useState('');
+    const [errorMsg, setErrorMsg] = useState('');
 
-    // Step 1 form data
     const [formData, setFormData] = useState({
         email: '', firstName: '', lastName: '',
         address: '', city: '', phone: '', saveInfo: false
     });
 
-    // Step 2: payment
     const [paymentMethod, setPaymentMethod] = useState('VNPAY');
-
-    // Step 3: kết quả
-    const [createdOrder, setCreatedOrder]   = useState(null);
-    const [payment, setPayment]             = useState(null);
-    const [paymentDone, setPaymentDone]     = useState(false);
+    const [createdOrder, setCreatedOrder] = useState(null);
+    const [payment, setPayment] = useState(null);
+    const [paymentDone, setPaymentDone] = useState(false);
 
     const [searchParams] = useSearchParams();
     const queryOrderId = searchParams.get('orderId');
@@ -91,7 +94,6 @@ const Checkout = () => {
                         setErrorMsg('Không thể tải thông tin đơn hàng.');
                     }
                 } catch (err) {
-                    console.error("Lỗi tải đơn hàng:", err);
                     setErrorMsg(err.message || 'Lỗi khi tải đơn hàng.');
                 } finally {
                     setLoadingOrder(false);
@@ -106,7 +108,6 @@ const Checkout = () => {
         setFormData(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
     };
 
-    // ── STEP 1 → 2: Tạo đơn hàng ──────────────────────────────────────────
     const handleCreateOrder = async (e) => {
         e.preventDefault();
         if (!isAuthenticated) {
@@ -119,7 +120,6 @@ const Checkout = () => {
         setSubmitting(true);
         setErrorMsg('');
         try {
-            // Nhóm sản phẩm theo orderType vì mỗi OrderRequest chỉ nhận 1 orderType
             const ordersByType = cartItems.reduce((acc, item) => {
                 const type = item.orderType || 'PURCHASE';
                 if (!acc[type]) acc[type] = [];
@@ -130,7 +130,6 @@ const Checkout = () => {
             let firstCreatedOrder = null;
 
             for (const [type, items] of Object.entries(ordersByType)) {
-                // Backend không hỗ trợ 'quantity', nên nếu quantity > 1, phải nhân bản phần tử trong mảng items
                 let expandedItems = [];
                 items.forEach(i => {
                     for (let q = 0; q < i.quantity; q++) {
@@ -157,10 +156,9 @@ const Checkout = () => {
                     items: expandedItems
                 };
 
-                console.error("Gửi payload tạo đơn hàng (JSON):", JSON.stringify(payload, null, 2));
                 const res = await apiClient('/orders', { method: 'POST', body: JSON.stringify(payload) });
                 if (res.success && !firstCreatedOrder) {
-                    firstCreatedOrder = res.data; // Dùng Order đầu tiên để thanh toán
+                    firstCreatedOrder = res.data;
                 }
             }
 
@@ -170,10 +168,8 @@ const Checkout = () => {
                 setStep(2);
             }
         } catch (err) {
-            console.error("Lỗi tạo đơn hàng:", err);
-            console.error("Lỗi message:", err.message);
             if (err.data) {
-                console.error("Chi tiết lỗi validation từ API (JSON):", JSON.stringify(err.data, null, 2));
+                console.error('Chi tiết lỗi:', JSON.stringify(err.data, null, 2));
             }
             setErrorMsg(err.message || 'Lỗi khi tạo đơn hàng.');
         } finally {
@@ -181,22 +177,16 @@ const Checkout = () => {
         }
     };
 
-    // ── STEP 2 → 3: Khởi tạo thanh toán ──────────────────────────────────
     const handleInitiatePayment = async () => {
         if (!createdOrder) return;
         setSubmitting(true);
         setErrorMsg('');
         try {
-            const paymentAmount = createdOrder.totalAmount;
+            const amount = createdOrder.totalAmount;
             if (paymentMethod === 'VNPAY') {
-                const res = await apiClient(`/payments/vnpay/create-url?orderId=${createdOrder.id}&amount=${paymentAmount}`, {
-                    method: 'POST'
-                });
-                if (res.success && res.data) {
-                    window.location.href = res.data; // Chuyển sang trang VNPAY
-                }
+                const res = await apiClient(`/payments/vnpay/create-url?orderId=${createdOrder.id}&amount=${amount}`, { method: 'POST' });
+                if (res.success && res.data) window.location.href = res.data;
             } else {
-                // Các phương thức khác (Demo)
                 const res = await apiClient(`/orders/${createdOrder.id}/payments`, {
                     method: 'POST',
                     body: JSON.stringify({ method: paymentMethod, simulateSuccess: true })
@@ -204,7 +194,6 @@ const Checkout = () => {
                 if (res.success) {
                     setPayment(res.data);
                     if (paymentMethod === 'COD') {
-                        // Tự động xác nhận thanh toán cho COD
                         const confirmRes = await apiClient(
                             `/orders/${createdOrder.id}/payments/${res.data.id}/confirm?success=true`,
                             { method: 'POST' }
@@ -219,14 +208,12 @@ const Checkout = () => {
                 }
             }
         } catch (err) {
-            console.error("Lỗi khởi tạo thanh toán:", err);
             setErrorMsg(err.message || 'Lỗi khởi tạo thanh toán.');
         } finally {
             setSubmitting(false);
         }
     };
 
-    // ── STEP 3: Xác nhận thanh toán (giả lập các cổng khác) ────────────────────────────
     const handleConfirmPayment = async (success) => {
         if (!payment) return;
         setSubmitting(true);
@@ -238,31 +225,35 @@ const Checkout = () => {
             );
             if (res.success) {
                 setPaymentDone(true);
-                if (res.data) {
-                    setPayment(res.data);
-                }
-                if (success) {
-                    clearCart();
-                }
+                if (res.data) setPayment(res.data);
+                if (success) clearCart();
             }
         } catch (err) {
-            console.error("Lỗi xác nhận thanh toán:", err);
             setErrorMsg(err.message || 'Lỗi xác nhận thanh toán.');
         } finally {
             setSubmitting(false);
         }
     };
 
-    // ── Order Summary Component ────────────────────────────────────────────
+    /* ── Order Summary ── */
     const OrderSummary = () => {
         const summaryItems = createdOrder?.items || cartItems;
         const summaryTotal = createdOrder ? createdOrder.totalAmount : subtotal;
 
         return (
-            <div className="w-full lg:w-2/5 px-4 lg:px-16 py-12 lg:py-16 bg-[#faf9f7] lg:min-h-screen">
-                <div className="max-w-md mx-auto sticky top-16">
-                    <h3 className="font-serif text-lg text-charcoal mb-6">Đơn hàng của bạn</h3>
-                    <div className="space-y-5 mb-8 max-h-[45vh] overflow-auto pr-2">
+            <div className="w-full lg:w-[42%] bg-[var(--noir)] px-8 lg:px-14 py-12 lg:py-16 flex-shrink-0 relative overflow-hidden border-t lg:border-t-0 lg:border-l border-[var(--gold)]/10">
+                <div className="absolute inset-0 bg-gradient-to-b from-[var(--forest)]/40 to-transparent pointer-events-none" />
+                <div className="max-w-sm mx-auto lg:sticky lg:top-28 relative z-10">
+                    {/* Header */}
+                    <div className="mb-8">
+                        <span className="font-sans text-[10px] font-bold tracking-[0.25em] text-[var(--gold)] uppercase block mb-2">
+                            Tóm Tắt Đơn Hàng
+                        </span>
+                        <div className="w-8 h-px bg-[var(--gold)]/50" />
+                    </div>
+
+                    {/* Items */}
+                    <div className="space-y-5 mb-8 max-h-[40vh] overflow-y-auto pr-1 admin-scroll">
                         {summaryItems.map((item, index) => {
                             const isOrderItem = !!createdOrder;
                             const productName = isOrderItem ? item.productName : item.product?.name;
@@ -270,49 +261,70 @@ const Checkout = () => {
                             const size = isOrderItem ? item.size : item.size;
                             const price = isOrderItem ? item.price : item.price;
                             const quantity = isOrderItem ? item.quantity : item.quantity;
-                            const imageUrl = isOrderItem ? null : (item.product?.imageUrls?.[0]);
+                            const imageUrl = isOrderItem ? null : item.product?.imageUrls?.[0];
 
                             return (
                                 <div key={item.cartItemId || item.id || index} className="flex items-start gap-4">
-                                    <div className="w-16 h-20 bg-gray-100 rounded-sm overflow-hidden border border-black/5 flex-shrink-0 relative">
+                                    <div className="w-14 h-18 overflow-hidden flex-shrink-0 relative border border-[var(--gold)]/20" style={{ height: '72px' }}>
                                         {imageUrl ? (
                                             <img src={imageUrl} alt={productName} className="w-full h-full object-cover" />
                                         ) : (
-                                            <div className="w-full h-full bg-gradient-to-br from-amber-50 to-amber-100 flex items-center justify-center">
-                                                <span className="text-[10px] text-amber-700/60 font-bold uppercase tracking-wider">Renbo</span>
+                                            <div className="w-full h-full bg-[var(--gold)]/10 flex items-center justify-center">
+                                                <span className="font-sans text-[8px] text-[var(--gold)]/40 font-bold uppercase tracking-wider">R</span>
                                             </div>
                                         )}
-                                        <span className="absolute -top-1 -right-1 w-5 h-5 bg-gray-500 text-white rounded-full flex items-center justify-center text-[10px] font-bold z-10">{quantity}</span>
+                                        <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-[var(--gold)] text-[var(--noir)] flex items-center justify-center text-[9px] font-bold rounded-full">
+                                            {quantity}
+                                        </span>
                                     </div>
-                                    <div className="flex-grow min-w-0 pt-1">
-                                        <h4 className="font-serif text-charcoal text-sm truncate">{productName}</h4>
-                                        <div className="text-xs text-gray-500 mt-1 space-y-0.5">
-                                            <p className="font-medium text-amber-700">
-                                                [{orderType === 'RENTAL' ? 'THUÊ' : orderType === 'TAILORING' ? 'MAY ĐO' : 'MUA'}]
-                                            </p>
-                                            <p>Size: {size}</p>
-                                            {orderType === 'RENTAL' && item.rentalStartDate && (
-                                                <p className="text-[10px]">{item.rentalStartDate} đến {item.rentalEndDate}</p>
-                                            )}
-                                            {orderType === 'TAILORING' && item.notes && (
-                                                <p className="text-[10px] truncate max-w-[150px]" title={item.notes}>Ghi chú: {item.notes}</p>
-                                            )}
+                                    <div className="flex-grow min-w-0">
+                                        <h4 className="font-serif text-[var(--silk)]/90 text-sm leading-snug truncate">{productName}</h4>
+                                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                            <span className="inline-block px-2 py-0.5 border border-[var(--gold)]/40 text-[var(--gold-light)] text-[9px] font-bold tracking-wider uppercase bg-[var(--gold)]/5 rounded-sm">
+                                                {orderType === 'RENTAL' ? 'Thuê' : orderType === 'TAILORING' ? 'May Đo' : 'Mua'}
+                                            </span>
+                                            {size && <span className="text-[10px] text-[var(--silk)]/40 self-center">Size {size}</span>}
                                         </div>
+                                        {orderType === 'RENTAL' && item.rentalStartDate && (
+                                            <p className="text-[10px] text-[var(--silk)]/30 mt-1">{item.rentalStartDate} → {item.rentalEndDate}</p>
+                                        )}
                                     </div>
-                                    <div className="text-sm font-medium text-charcoal whitespace-nowrap pt-1">
-                                        {((price || 0) * quantity).toLocaleString()} ₫
+                                    <div className="font-sans text-sm font-semibold text-[var(--silk)]/80 whitespace-nowrap pt-0.5">
+                                        {new Intl.NumberFormat('vi-VN').format((price || 0) * quantity)}₫
                                     </div>
                                 </div>
                             );
                         })}
                     </div>
-                    <div className="border-t border-charcoal/10 pt-6 space-y-2 text-sm">
-                        <div className="flex justify-between text-gray-500"><span>Tạm tính</span><span>{summaryTotal?.toLocaleString()} ₫</span></div>
-                        <div className="flex justify-between text-gray-500"><span>Phí vận chuyển</span><span className="italic text-xs">Miễn phí</span></div>
-                        <div className="flex justify-between font-serif text-lg text-charcoal pt-4 border-t border-charcoal/10">
-                            <span>Tổng cộng</span>
-                            <span>{summaryTotal?.toLocaleString()} ₫</span>
+
+                    {/* Divider */}
+                    <div className="border-t border-[var(--gold)]/20 pt-6 space-y-3 mb-8">
+                        <div className="flex justify-between items-center">
+                            <span className="font-sans text-xs text-[var(--silk)]/40">Tạm tính</span>
+                            <span className="font-sans text-sm text-[var(--silk)]/70">{new Intl.NumberFormat('vi-VN').format(summaryTotal)}₫</span>
                         </div>
+                        <div className="flex justify-between items-center">
+                            <span className="font-sans text-xs text-[var(--silk)]/40">Vận chuyển</span>
+                            <span className="font-sans text-xs text-[var(--gold)] italic font-semibold">Miễn phí</span>
+                        </div>
+                        <div className="flex justify-between items-center pt-4 border-t border-[var(--gold)]/20">
+                            <span className="font-serif text-lg text-[var(--silk)]">Tổng Cộng</span>
+                            <span className="font-sans text-xl font-bold text-gold-shimmer">{new Intl.NumberFormat('vi-VN').format(summaryTotal)}₫</span>
+                        </div>
+                    </div>
+
+                    {/* Trust badges */}
+                    <div className="space-y-3">
+                        {[
+                            { icon: Shield, label: 'Bảo mật SSL 256-bit' },
+                            { icon: Award, label: 'Chất lượng đảm bảo' },
+                            { icon: Sparkles, label: 'Dịch vụ cao cấp' },
+                        ].map(({ icon: Icon, label }) => (
+                            <div key={label} className="flex items-center gap-3">
+                                <Icon size={13} className="text-[var(--gold)]/60 flex-shrink-0" />
+                                <span className="font-sans text-[10px] text-[var(--silk)]/30 tracking-widest uppercase font-semibold">{label}</span>
+                            </div>
+                        ))}
                     </div>
                 </div>
             </div>
@@ -320,219 +332,361 @@ const Checkout = () => {
     };
 
     return (
-        <div className="min-h-screen bg-white flex flex-col lg:flex-row">
-            {/* LEFT: Main content */}
-            <div className="w-full lg:w-3/5 px-4 lg:px-20 py-12 lg:py-16 bg-white border-r border-gray-100">
+        <div className="min-h-screen bg-[var(--mist)] flex flex-col-reverse lg:flex-row pt-20">
+            {/* LEFT: Form */}
+            <div className="flex-1 px-6 lg:px-16 xl:px-24 py-12 lg:py-16">
                 <div className="max-w-xl mx-auto">
                     {/* Brand + Back */}
-                    <div className="flex items-center justify-between mb-10">
-                        <Link to="/" className="font-sans text-xs font-bold tracking-[0.2em] text-amber-700 uppercase">Renbo Bridal</Link>
-                        <Link to="/cart" className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-gray-400 hover:text-charcoal transition-colors">
-                            <ChevronLeft size={14} /> Giỏ hàng
+                    <div className="flex items-center justify-between mb-12">
+                        <Link to="/" className="font-serif text-2xl text-[var(--gold)] tracking-widest hover:opacity-85 transition-opacity">
+                            Renbop
+                        </Link>
+                        <Link to="/cart" className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--forest)]/40 hover:text-[var(--gold)] transition-colors">
+                            <ChevronLeft size={12} strokeWidth={2.5} /> Giỏ hàng
                         </Link>
                     </div>
 
                     {/* Step Indicator */}
-                    <nav className="flex items-center gap-2 text-xs uppercase tracking-widest mb-10">
+                    <nav className="flex items-center mb-14">
                         {STEPS.map((s, i) => (
                             <React.Fragment key={i}>
-                                <span className={`font-bold ${step === i + 1 ? 'text-charcoal' : step > i + 1 ? 'text-emerald-600' : 'text-gray-300'}`}>
-                                    {step > i + 1 ? <CheckCircle2 size={14} className="inline mr-1" /> : null}{s}
-                                </span>
-                                {i < STEPS.length - 1 && <span className="text-gray-200">/</span>}
+                                <div className="flex items-center gap-2.5">
+                                    <motion.div
+                                        className={`w-7 h-7 flex items-center justify-center text-[10px] font-bold transition-all duration-500 rounded-full ${
+                                            step > i + 1
+                                                ? 'bg-[var(--gold)] text-white shadow-[0_0_16px_rgba(191,160,108,0.4)]'
+                                                : step === i + 1
+                                                ? 'bg-[var(--forest)] text-[var(--gold-pale)]'
+                                                : 'bg-[var(--forest)]/5 text-[var(--forest)]/25'
+                                        }`}
+                                        animate={{ scale: step === i + 1 ? 1.15 : 1 }}
+                                        transition={{ duration: 0.3 }}
+                                    >
+                                        {step > i + 1 ? <CheckCircle2 size={13} /> : i + 1}
+                                    </motion.div>
+                                    <span className={`font-sans text-[10px] uppercase tracking-[0.2em] font-bold hidden sm:block ${
+                                        step === i + 1 ? 'text-[var(--forest)]' : step > i + 1 ? 'text-[var(--gold)]' : 'text-[var(--forest)]/20'
+                                    }`}>{s}</span>
+                                </div>
+                                {i < STEPS.length - 1 && (
+                                    <motion.div
+                                        className="flex-1 h-px mx-3 sm:mx-5 animate-pulse"
+                                        style={{
+                                            background: step > i + 1
+                                                ? 'linear-gradient(to right, rgba(191, 160, 108, 0.6), rgba(191, 160, 108, 0.2))'
+                                                : 'rgba(13,31,26,0.08)'
+                                        }}
+                                        animate={{ opacity: 1 }}
+                                    />
+                                )}
                             </React.Fragment>
                         ))}
                     </nav>
 
                     {/* Error */}
-                    {errorMsg && (
-                        <div className="mb-6 p-4 bg-red-50 border border-red-100 text-red-600 text-sm rounded">
-                            {errorMsg}
-                        </div>
-                    )}
+                    <AnimatePresence>
+                        {errorMsg && (
+                            <motion.div
+                                initial={{ opacity: 0, y: -10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -10 }}
+                                className="mb-8 p-4 border-l-2 border-red-500 bg-red-50 text-red-700 text-sm font-sans"
+                            >
+                                {errorMsg}
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
 
-                    {/* ── STEP 1: Thông tin giao hàng ── */}
+                    {/* Loading */}
                     {loadingOrder ? (
-                        <div className="flex flex-col items-center justify-center py-20 text-gray-500 animate-pulse">
-                            <Loader2 className="animate-spin text-amber-700 mb-3" size={28} />
-                            <span className="text-xs uppercase tracking-wider font-bold">Đang tải thông tin đơn hàng...</span>
+                        <div className="flex flex-col items-center justify-center py-24 gap-5">
+                            <div className="w-10 h-10 border-2 border-[var(--gold)] border-t-transparent rounded-full animate-spin" />
+                            <span className="font-sans text-[10px] uppercase tracking-[0.25em] text-[var(--forest)]/30">Đang tải thông tin đơn hàng...</span>
                         </div>
                     ) : (
                         <AnimatePresence mode="wait">
-                            {step === 1 ? (
-                            <motion.form key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
-                                onSubmit={handleCreateOrder} className="space-y-8">
-                                <section>
-                                    <div className="flex justify-between items-center mb-5">
-                                        <h2 className="font-serif text-xl text-charcoal">Liên hệ</h2>
-                                        <span className="text-xs text-gray-400">Đã có tài khoản? <Link to="/login" className="underline hover:text-charcoal">Đăng nhập</Link></span>
-                                    </div>
-                                    <input type="email" name="email" placeholder="Email" value={formData.email} onChange={handleInput} required
-                                        className="w-full p-4 bg-transparent border border-gray-200 focus:border-charcoal outline-none transition-colors rounded-sm text-sm" />
-                                </section>
-
-                                <section>
-                                    <h2 className="font-serif text-xl text-charcoal mb-5">Địa chỉ giao hàng</h2>
-                                    <div className="space-y-3">
-                                        <div className="grid grid-cols-2 gap-3">
-                                            <input type="text" name="firstName" placeholder="Họ" value={formData.firstName} onChange={handleInput} required
-                                                className="p-4 bg-transparent border border-gray-200 focus:border-charcoal outline-none transition-colors rounded-sm text-sm" />
-                                            <input type="text" name="lastName" placeholder="Tên" value={formData.lastName} onChange={handleInput} required
-                                                className="p-4 bg-transparent border border-gray-200 focus:border-charcoal outline-none transition-colors rounded-sm text-sm" />
-                                        </div>
-                                        <input type="text" name="address" placeholder="Địa chỉ" value={formData.address} onChange={handleInput} required
-                                            className="w-full p-4 bg-transparent border border-gray-200 focus:border-charcoal outline-none transition-colors rounded-sm text-sm" />
-                                        <input type="text" name="city" placeholder="Thành phố / Tỉnh" value={formData.city} onChange={handleInput} required
-                                            className="w-full p-4 bg-transparent border border-gray-200 focus:border-charcoal outline-none transition-colors rounded-sm text-sm" />
-                                        <input type="tel" name="phone" placeholder="Số điện thoại" value={formData.phone} onChange={handleInput} required
-                                            className="w-full p-4 bg-transparent border border-gray-200 focus:border-charcoal outline-none transition-colors rounded-sm text-sm" />
-                                    </div>
-                                </section>
-
-                                <div className="flex justify-end pt-4">
-                                    <button type="submit" disabled={submitting || cartItems.length === 0}
-                                        className="flex items-center gap-2 bg-charcoal text-white px-8 py-4 uppercase tracking-[0.2em] text-xs font-bold hover:bg-amber-700 transition-all duration-300 disabled:opacity-60">
-                                        {submitting ? <Loader2 className="animate-spin" size={15} /> : null}
-                                        Tiếp theo → Thanh toán
-                                    </button>
-                                </div>
-                            </motion.form>
-                        ) : step === 2 ? (
-                            <motion.div key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-6">
-                                <div>
-                                    <h2 className="font-serif text-xl text-charcoal mb-1">Phương thức thanh toán</h2>
-                                    <p className="text-xs text-gray-400">Chọn cách bạn muốn thanh toán đơn hàng #{createdOrder?.id}</p>
-                                </div>
-
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    {PAYMENT_METHODS.map(({ id, label, desc, icon: Icon, badge }) => (
-                                        <button key={id} type="button" onClick={() => setPaymentMethod(id)}
-                                            className={`relative text-left p-5 border-2 rounded-xl transition-all duration-200 ${
-                                                paymentMethod === id
-                                                    ? 'border-amber-500 bg-amber-50'
-                                                    : 'border-gray-200 hover:border-gray-300 bg-white'
-                                            }`}>
-                                            {badge && (
-                                                <span className="absolute top-3 right-3 text-[10px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-bold">{badge}</span>
-                                            )}
-                                            <Icon size={22} className={`mb-2 ${paymentMethod === id ? 'text-amber-600' : 'text-gray-400'}`} />
-                                            <div className={`font-bold text-sm ${paymentMethod === id ? 'text-amber-700' : 'text-gray-700'}`}>{label}</div>
-                                            <div className="text-xs text-gray-400 mt-0.5">{desc}</div>
-                                        </button>
-                                    ))}
-                                </div>
-
-                                <div className="flex gap-3 pt-2">
-                                    <button onClick={() => setStep(1)}
-                                        className="flex items-center gap-1.5 px-6 py-3 border border-gray-200 text-xs font-bold uppercase tracking-widest text-gray-600 rounded hover:bg-gray-50 transition-colors">
-                                        <ChevronLeft size={14} /> Quay lại
-                                    </button>
-                                    <button onClick={handleInitiatePayment} disabled={submitting}
-                                        className="flex-1 flex items-center justify-center gap-2 bg-charcoal text-white py-3 uppercase tracking-[0.15em] text-xs font-bold hover:bg-amber-700 transition-all duration-300 rounded disabled:opacity-60">
-                                        {submitting ? <Loader2 className="animate-spin" size={15} /> : null}
-                                        Thanh toán {paymentAmount.toLocaleString()} ₫
-                                    </button>
-                                </div>
-                            </motion.div>
-                        ) : step === 3 ? (
-                            <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-6">
-                                {!paymentDone ? (
-                                    <>
-                                        <div>
-                                            <h2 className="font-serif text-xl text-charcoal mb-1">Xác nhận thanh toán</h2>
-                                            <p className="text-xs text-gray-400">Phương thức: <strong>{paymentMethod}</strong> · Đơn #{createdOrder?.id}</p>
-                                        </div>
-
-                                        {/* Gateway info */}
-                                        {payment?.gatewayInfo && (
-                                            <div className="p-5 bg-amber-50 border border-amber-100 rounded-xl space-y-4">
-                                                {payment.gatewayInfo.qrCodeUrl && (
-                                                    <div className="text-center">
-                                                        <p className="text-xs text-gray-500 mb-3 font-medium uppercase tracking-wider">Quét mã QR để chuyển khoản</p>
-                                                        <img src={payment.gatewayInfo.qrCodeUrl} alt="VietQR Code"
-                                                            className="mx-auto w-52 h-52 object-contain rounded-lg border border-amber-200 bg-white p-2" />
-                                                    </div>
-                                                )}
-                                                {payment.gatewayInfo.deeplink && (
-                                                    <a href={payment.gatewayInfo.deeplink}
-                                                        className="block w-full text-center bg-[#ae2070] text-white py-3 rounded-xl font-bold text-sm">
-                                                        🟣 Mở ứng dụng MoMo
-                                                    </a>
-                                                )}
-                                                {payment.gatewayInfo.approvalUrl && (
-                                                    <a href={payment.gatewayInfo.approvalUrl} target="_blank" rel="noreferrer"
-                                                        className="block w-full text-center bg-[#0070ba] text-white py-3 rounded-xl font-bold text-sm">
-                                                        🔵 Thanh toán qua PayPal
-                                                    </a>
-                                                )}
-                                                <p className="text-sm text-gray-600 text-center">{payment.gatewayInfo.instruction}</p>
+                            {/* ─── STEP 1: Contact & Shipping ─── */}
+                            {step === 1 && (
+                                <motion.form
+                                    key="step1"
+                                    initial={{ opacity: 0, x: 20 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    exit={{ opacity: 0, x: -20 }}
+                                    transition={{ duration: 0.35, ease: 'easeOut' }}
+                                    onSubmit={handleCreateOrder}
+                                    className="space-y-10"
+                                >
+                                    {/* Contact */}
+                                    <section>
+                                        <div className="flex justify-between items-end mb-6">
+                                            <div>
+                                                <span className="font-sans text-[9px] font-bold tracking-[0.25em] text-[var(--gold)] uppercase block mb-1">Bước 01</span>
+                                                <h2 className="font-serif text-2xl text-[var(--forest)]">Thông Tin Liên Hệ</h2>
                                             </div>
-                                        )}
-
-                                        <p className="text-xs text-gray-400 text-center italic">
-                                            Demo: Nhấn "Thanh toán thành công" để giả lập gateway callback
-                                        </p>
-
-                                        <div className="flex gap-3">
-                                            <button onClick={() => handleConfirmPayment(false)} disabled={submitting}
-                                                className="flex-1 py-3 border-2 border-red-200 text-red-500 text-xs font-bold uppercase rounded hover:bg-red-50 transition-colors disabled:opacity-50">
-                                                ✕ Hủy / Thất bại
-                                            </button>
-                                            <button onClick={() => handleConfirmPayment(true)} disabled={submitting}
-                                                className="flex-[2] flex items-center justify-center gap-2 bg-emerald-600 text-white py-3 text-xs font-bold uppercase rounded hover:bg-emerald-700 transition-colors disabled:opacity-50">
-                                                {submitting ? <Loader2 className="animate-spin" size={14} /> : <CheckCircle2 size={14} />}
-                                                Thanh toán thành công
-                                            </button>
+                                            <span className="font-sans text-[11px] text-[var(--forest)]/40">
+                                                Đã có tài khoản?{' '}
+                                                <Link to="/login" className="text-[var(--gold)] hover:underline font-semibold">Đăng nhập</Link>
+                                            </span>
                                         </div>
-                                    </>
-                                ) : (
-                                    /* Kết quả cuối */
-                                    <div className="text-center py-8 space-y-5">
-                                        {payment?.status === 'COMPLETED' || paymentMethod === 'COD' ? (
-                                            <>
-                                                <div className="w-20 h-20 rounded-full bg-emerald-100 flex items-center justify-center mx-auto">
-                                                    <CheckCircle2 className="text-emerald-500" size={44} />
-                                                </div>
-                                                <div>
-                                                    <h2 className="font-serif text-2xl text-charcoal">Đặt hàng thành công!</h2>
-                                                    <p className="text-gray-500 text-sm mt-2">
-                                                        Đơn hàng #{createdOrder?.id} đã được xác nhận.<br />
-                                                        Email xác nhận đã được gửi đến bạn.
-                                                    </p>
-                                                </div>
-                                                <button onClick={() => navigate('/profile')}
-                                                    className="inline-block bg-charcoal text-white px-8 py-3 uppercase tracking-[0.15em] text-xs font-bold hover:bg-amber-700 transition-all rounded">
-                                                    Xem đơn hàng →
-                                                </button>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <div className="w-20 h-20 rounded-full bg-red-100 flex items-center justify-center mx-auto">
-                                                    <span className="text-red-500 text-4xl">✕</span>
-                                                </div>
-                                                <h2 className="font-serif text-2xl text-charcoal">Thanh toán thất bại</h2>
-                                                <p className="text-gray-500 text-sm">Đơn hàng #{createdOrder?.id} vẫn ở trạng thái chờ. Bạn có thể thử lại.</p>
-                                                <button onClick={() => { setStep(2); setPaymentDone(false); }}
-                                                    className="inline-block border border-charcoal text-charcoal px-8 py-3 uppercase tracking-[0.15em] text-xs font-bold hover:bg-charcoal hover:text-white transition-all rounded">
-                                                    Thử lại
-                                                </button>
-                                            </>
+                                        <input
+                                            type="email" name="email"
+                                            placeholder="Địa chỉ email *"
+                                            value={formData.email} onChange={handleInput} required
+                                            className={inputClass}
+                                        />
+                                    </section>
+
+                                    {/* Shipping */}
+                                    <section>
+                                        <div className="mb-6">
+                                            <span className="font-sans text-[9px] font-bold tracking-[0.25em] text-[var(--gold)] uppercase block mb-1">Bước 02</span>
+                                            <h2 className="font-serif text-2xl text-[var(--forest)]">Địa Chỉ Giao Hàng</h2>
+                                        </div>
+                                        <div className="space-y-3">
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <input type="text" name="firstName" placeholder="Họ *" value={formData.firstName} onChange={handleInput} required className={inputClass} />
+                                                <input type="text" name="lastName" placeholder="Tên *" value={formData.lastName} onChange={handleInput} required className={inputClass} />
+                                            </div>
+                                            <input type="text" name="address" placeholder="Địa chỉ *" value={formData.address} onChange={handleInput} required className={inputClass} />
+                                            <input type="text" name="city" placeholder="Thành phố / Tỉnh *" value={formData.city} onChange={handleInput} required className={inputClass} />
+                                            <input type="tel" name="phone" placeholder="Số điện thoại *" value={formData.phone} onChange={handleInput} required className={inputClass} />
+                                        </div>
+                                    </section>
+
+                                    <div className="pt-2">
+                                        <motion.button
+                                            type="submit"
+                                            disabled={submitting || cartItems.length === 0}
+                                            className="w-full btn-primary py-4.5 uppercase tracking-[0.22em] text-[11px] font-bold disabled:opacity-50 transition-all duration-300 shadow-lg flex items-center justify-center gap-3"
+                                            style={{ paddingTop: '1.125rem', paddingBottom: '1.125rem' }}
+                                        >
+                                            {submitting && <Loader2 className="animate-spin" size={14} />}
+                                            Tiếp Theo — Chọn Thanh Toán
+                                        </motion.button>
+                                    </div>
+                                </motion.form>
+                            )}
+
+                            {/* ─── STEP 2: Payment ─── */}
+                            {step === 2 && (
+                                <motion.div
+                                    key="step2"
+                                    initial={{ opacity: 0, x: 20 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    exit={{ opacity: 0, x: -20 }}
+                                    transition={{ duration: 0.35, ease: 'easeOut' }}
+                                    className="space-y-8"
+                                >
+                                    <div>
+                                        <span className="font-sans text-[9px] font-bold tracking-[0.25em] text-[var(--gold)] uppercase block mb-1">Bước 02</span>
+                                        <h2 className="font-serif text-2xl text-[var(--forest)]">Phương Thức Thanh Toán</h2>
+                                        {createdOrder && (
+                                            <p className="font-sans text-xs text-[var(--forest)]/40 mt-1">Mã đơn hàng: #{createdOrder.id}</p>
                                         )}
                                     </div>
-                                )}
-                            </motion.div>
-                        ) : null}
-                    </AnimatePresence>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        {PAYMENT_METHODS.map(({ id, label, desc, icon: Icon, badge, color }) => (
+                                            <motion.button
+                                                key={id}
+                                                type="button"
+                                                onClick={() => setPaymentMethod(id)}
+                                                whileHover={{ scale: 1.01 }}
+                                                whileTap={{ scale: 0.99 }}
+                                                className={`relative text-left p-5 border transition-all duration-300 rounded-sm ${
+                                                    paymentMethod === id
+                                                        ? 'border-[var(--gold)] bg-[var(--gold)]/5 shadow-[0_8px_24px_rgba(191,160,108,0.15)]'
+                                                        : 'border-[var(--gold)]/20 hover:border-[var(--gold)]/40 bg-white'
+                                                }`}
+                                            >
+                                                {badge && (
+                                                    <span className="absolute top-3 right-3 text-[8px] bg-[var(--gold)] text-white px-2 py-0.5 font-bold tracking-wider uppercase rounded-sm">
+                                                        {badge}
+                                                    </span>
+                                                )}
+                                                <div className="flex items-center gap-3 mb-2.5">
+                                                    <div className={`w-8 h-8 flex items-center justify-center rounded-sm ${
+                                                        paymentMethod === id ? 'bg-[var(--gold)]/10' : 'bg-[var(--forest)]/5'
+                                                    }`}>
+                                                        <Icon size={16} className={paymentMethod === id ? 'text-[var(--gold)]' : 'text-[var(--forest)]/30'} />
+                                                    </div>
+                                                    <span className={`font-sans font-bold text-sm ${paymentMethod === id ? 'text-[var(--gold)]' : 'text-[var(--forest)]/60'}`}>
+                                                        {label}
+                                                    </span>
+                                                </div>
+                                                <div className="font-sans text-[11px] text-[var(--forest)]/40 leading-relaxed ml-0.5">{desc}</div>
+                                            </motion.button>
+                                        ))}
+                                    </div>
+
+                                    {/* Security note */}
+                                    <div className="flex items-center gap-2.5 p-4 bg-[var(--gold)]/5 border border-[var(--gold)]/15 rounded-sm">
+                                        <Lock size={13} className="text-[var(--gold)] flex-shrink-0" />
+                                        <span className="font-sans text-[10px] text-[var(--forest)]/50 tracking-wide">
+                                            Giao dịch được mã hóa SSL 256-bit. Thông tin của bạn hoàn toàn an toàn.
+                                        </span>
+                                    </div>
+
+                                    <div className="flex gap-3 pt-1">
+                                        <button
+                                            onClick={() => setStep(1)}
+                                            className="flex items-center gap-1.5 px-6 py-4 border border-[var(--gold)]/30 text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--forest)]/50 hover:border-[var(--gold)] hover:text-[var(--gold)] transition-all duration-200 rounded-sm bg-white"
+                                        >
+                                            <ChevronLeft size={12} /> Quay lại
+                                        </button>
+                                        <motion.button
+                                            onClick={handleInitiatePayment}
+                                            disabled={submitting}
+                                            className="flex-1 btn-primary py-4 uppercase tracking-[0.2em] text-[11px] font-bold disabled:opacity-50 transition-all duration-300 shadow-lg flex items-center justify-center gap-2.5"
+                                        >
+                                            {submitting ? <Loader2 className="animate-spin" size={14} /> : <Lock size={13} />}
+                                            Thanh Toán {new Intl.NumberFormat('vi-VN').format(paymentAmount)}₫
+                                        </motion.button>
+                                    </div>
+                                </motion.div>
+                            )}
+
+                            {/* ─── STEP 3: Confirm / Result ─── */}
+                            {step === 3 && (
+                                <motion.div
+                                    key="step3"
+                                    initial={{ opacity: 0, x: 20 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    exit={{ opacity: 0, x: -20 }}
+                                    transition={{ duration: 0.35, ease: 'easeOut' }}
+                                    className="space-y-8"
+                                >
+                                    {!paymentDone ? (
+                                        <>
+                                            <div>
+                                                <span className="font-sans text-[9px] font-bold tracking-[0.25em] text-[var(--gold)] uppercase block mb-1">Bước 03</span>
+                                                <h2 className="font-serif text-2xl text-[var(--forest)]">Xác Nhận Thanh Toán</h2>
+                                                <p className="font-sans text-xs text-[var(--forest)]/40 mt-1">
+                                                    Phương thức: <strong className="text-[var(--forest)]/60">{paymentMethod}</strong>
+                                                    {createdOrder && <> · Đơn #{createdOrder.id}</>}
+                                                </p>
+                                            </div>
+
+                                            {payment?.gatewayInfo && (
+                                                <div className="p-6 bg-[var(--silk)] border border-[var(--gold)]/25 space-y-5 rounded-sm shadow-sm">
+                                                    {payment.gatewayInfo.qrCodeUrl && (
+                                                        <div className="text-center">
+                                                            <p className="font-sans text-[10px] text-[var(--forest)]/40 mb-3 uppercase tracking-wider">Quét mã QR để thanh toán</p>
+                                                            <img src={payment.gatewayInfo.qrCodeUrl} alt="QR Code"
+                                                                className="mx-auto w-48 h-48 object-contain border border-[var(--gold)]/20 bg-white p-2 rounded-sm" />
+                                                        </div>
+                                                    )}
+                                                    {payment.gatewayInfo.deeplink && (
+                                                        <a href={payment.gatewayInfo.deeplink}
+                                                            className="block w-full text-center bg-[#AE2070] text-white py-3.5 font-bold text-sm tracking-wide hover:opacity-90 transition-opacity rounded-sm">
+                                                            Mở ứng dụng MoMo →
+                                                        </a>
+                                                    )}
+                                                    {payment.gatewayInfo.approvalUrl && (
+                                                        <a href={payment.gatewayInfo.approvalUrl} target="_blank" rel="noreferrer"
+                                                            className="block w-full text-center bg-[#0070BA] text-white py-3.5 font-bold text-sm tracking-wide hover:opacity-90 transition-opacity rounded-sm">
+                                                            Thanh Toán Qua PayPal →
+                                                        </a>
+                                                    )}
+                                                    {payment.gatewayInfo.instruction && (
+                                                        <p className="font-sans text-sm text-[var(--forest)]/50 text-center">{payment.gatewayInfo.instruction}</p>
+                                                    )}
+                                                </div>
+                                            )}
+
+                                            <p className="font-sans text-[11px] text-[var(--forest)]/40 text-center italic">
+                                                Demo: Nhấn nút bên dưới để giả lập kết quả thanh toán từ cổng
+                                            </p>
+
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <button
+                                                    onClick={() => handleConfirmPayment(false)}
+                                                    disabled={submitting}
+                                                    className="py-4 border border-red-200 text-red-500 text-[10px] font-bold uppercase tracking-widest hover:bg-red-50 transition-colors disabled:opacity-50 rounded-sm bg-white"
+                                                >
+                                                    ✕ Hủy / Thất Bại
+                                                </button>
+                                                <motion.button
+                                                    onClick={() => handleConfirmPayment(true)}
+                                                    disabled={submitting}
+                                                    whileHover={{ scale: 1.01 }}
+                                                    className="flex items-center justify-center gap-2 bg-emerald-700 text-white py-4 text-[10px] font-bold uppercase tracking-widest hover:bg-emerald-800 transition-colors disabled:opacity-50 rounded-sm shadow-md"
+                                                >
+                                                    {submitting ? <Loader2 className="animate-spin" size={13} /> : <CheckCircle2 size={13} />}
+                                                    Thành Công
+                                                </motion.button>
+                                            </div>
+                                        </>
+                                    ) : (
+                                        /* Final Result */
+                                        <motion.div
+                                            initial={{ opacity: 0, scale: 0.96 }}
+                                            animate={{ opacity: 1, scale: 1 }}
+                                            className="text-center py-12 space-y-7"
+                                        >
+                                            {payment?.status === 'COMPLETED' || paymentMethod === 'COD' ? (
+                                                <>
+                                                    <motion.div
+                                                        initial={{ scale: 0 }}
+                                                        animate={{ scale: 1 }}
+                                                        transition={{ type: 'spring', bounce: 0.4, delay: 0.1 }}
+                                                        className="w-24 h-24 bg-[var(--gold)]/10 flex items-center justify-center mx-auto border border-[var(--gold)]/25 rounded-full"
+                                                    >
+                                                        <CheckCircle2 className="text-[var(--gold)]" size={44} />
+                                                    </motion.div>
+                                                    <div>
+                                                        <span className="font-sans text-[10px] font-bold tracking-[0.25em] text-[var(--gold)] uppercase block mb-3">Đặt Hàng Thành Công</span>
+                                                        <h2 className="font-serif text-4xl text-[var(--forest)] mb-4">Cảm ơn quý khách!</h2>
+                                                        <p className="font-sans text-sm text-[var(--forest)]/50 leading-relaxed max-w-xs mx-auto">
+                                                            Đơn hàng <strong className="text-[var(--forest)]/70">#{createdOrder?.id}</strong> đã được xác nhận thành công.
+                                                            Email xác nhận đã được gửi đến bạn.
+                                                        </p>
+                                                    </div>
+                                                    <motion.button
+                                                        onClick={() => navigate('/profile')}
+                                                        className="btn-primary inline-flex items-center gap-3 px-12 py-4"
+                                                    >
+                                                        <span>Xem Đơn Hàng →</span>
+                                                    </motion.button>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <div className="w-24 h-24 bg-red-50 flex items-center justify-center mx-auto border border-red-200 rounded-full">
+                                                        <span className="text-red-500 text-4xl font-thin">✕</span>
+                                                    </div>
+                                                    <div>
+                                                        <span className="font-sans text-[10px] font-bold tracking-[0.25em] text-red-500 uppercase block mb-3">Thanh Toán Thất Bại</span>
+                                                        <h2 className="font-serif text-3xl text-[var(--forest)] mb-4">Giao Dịch Không Thành Công</h2>
+                                                        <p className="font-sans text-sm text-[var(--forest)]/55 leading-relaxed">
+                                                            Đơn hàng #{createdOrder?.id} vẫn đang chờ. Bạn có thể thử lại bất kỳ lúc nào.
+                                                        </p>
+                                                    </div>
+                                                    <button
+                                                        onClick={() => { setStep(2); setPaymentDone(false); }}
+                                                        className="inline-block border border-[var(--forest)]/20 text-[var(--forest)] px-10 py-4 uppercase tracking-[0.18em] text-[11px] font-bold hover:border-[var(--gold)] hover:text-[var(--gold)] transition-all duration-300 rounded-sm bg-white"
+                                                    >
+                                                        Thử Lại
+                                                    </button>
+                                                </>
+                                            )}
+                                        </motion.div>
+                                    )}
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
                     )}
 
-                    <div className="mt-12 pt-6 border-t border-gray-100 flex items-center gap-2 text-gray-300 justify-center">
-                        <Lock size={12} />
-                        <span className="text-[10px] uppercase tracking-widest font-bold">Thanh toán bảo mật</span>
-                    </div>
+                    {/* Bottom security note */}
+                    {!paymentDone && (
+                        <div className="mt-16 pt-6 border-t border-[var(--gold)]/10 flex items-center gap-2 text-[var(--forest)]/30 justify-center">
+                            <Lock size={11} className="text-[var(--gold)]" />
+                            <span className="font-sans text-[10px] uppercase tracking-[0.22em] font-bold">Thanh Toán Bảo Mật SSL 256-bit</span>
+                        </div>
+                    )}
                 </div>
             </div>
 
-            {/* RIGHT: Order Summary */}
+            {/* RIGHT: Order Summary (dark panel) */}
             <OrderSummary />
         </div>
     );

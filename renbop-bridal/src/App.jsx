@@ -1,8 +1,6 @@
 import React, { useEffect } from 'react';
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { CartProvider } from './context/CartContext';
-import { AuthProvider } from './context/AuthContext';
-import { ToastProvider } from './context/ToastContext';
 import Layout from './components/layout/Layout';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import AdminRoute from './components/common/AdminRoute';
@@ -49,11 +47,9 @@ const ScrollToTop = () => {
 
 const App = () => {
   return (
-    <AuthProvider>
-      <ToastProvider>
-        <CartProvider>
-          <OfflineBanner />
-          <ScrollToTop />
+    <CartProvider>
+      <OfflineBanner />
+      <ScrollToTop />
           <Routes>
             {/* Standalone routes (No Header/Footer) */}
             <Route path="/checkout" element={<Checkout />} />
@@ -137,10 +133,8 @@ const App = () => {
                 </Routes>
               </Layout>
             } />
-          </Routes>
-        </CartProvider>
-      </ToastProvider>
-    </AuthProvider>
+      </Routes>
+    </CartProvider>
   );
 };
 

@@ -16,12 +16,12 @@ export function useApiCache(endpoint) {
     useEffect(() => {
         let isMounted = true;
 
+        // Immediately update state with cached data if available, or reset to null
+        const cachedVal = cache.get(endpoint);
+        setData(cachedVal || null);
+        setLoading(!cachedVal);
+
         const fetchData = async () => {
-            // If we don't have cached data, we show loading
-            if (!cache.has(endpoint)) {
-                setLoading(true);
-            }
-            
             try {
                 const result = await apiClient(endpoint);
                 if (isMounted) {
@@ -34,7 +34,6 @@ export function useApiCache(endpoint) {
                 if (isMounted) {
                     console.error('API Cache fetch error:', err);
                     setError(err.message || 'Lỗi tải dữ liệu');
-                    // If we have stale cache, keep it, otherwise clear it
                 }
             } finally {
                 if (isMounted) setLoading(false);

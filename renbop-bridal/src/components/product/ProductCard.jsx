@@ -1,86 +1,147 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, Maximize2 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Heart, Eye, Sparkles } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 const ProductCard = ({ product }) => {
     const [isHovered, setIsHovered] = useState(false);
+    const [isWishlisted, setIsWishlisted] = useState(false);
 
-    // Fallback if no images are provided
-    const mainImage = product.imageUrls && product.imageUrls.length > 0 ? product.imageUrls[0] : 'https://images.unsplash.com/photo-1594552072238-b8a337eda7b9?w=800';
-    const secondaryImage = product.imageUrls && product.imageUrls.length > 1 ? product.imageUrls[1] : mainImage;
+    const mainImage = product.imageUrls?.length > 0
+        ? product.imageUrls[0]
+        : '/images/a1.webp';
+    const hoverImage = product.imageUrls?.length > 1 ? product.imageUrls[1] : mainImage;
+
+    const displayPrice = product.salePrice || product.price || product.basePrice || 0;
+    const originalPrice = product.salePrice ? (product.price || product.basePrice) : null;
+    const formatVND = (val) => new Intl.NumberFormat('vi-VN').format(val) + ' ₫';
 
     return (
-        <div
-            className="group relative"
+        <motion.article
+            className="group relative flex flex-col"
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-40px' }}
+            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
         >
-            <Link to={`/products/${product.id}`} className="block relative aspect-[3/4] overflow-hidden bg-gray-100 mb-4">
-                {/* Main Image */}
-                <img
-                    src={mainImage}
-                    alt={product.name}
-                    className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-out ${isHovered ? 'opacity-0' : 'opacity-100'}`}
-                />
+            {/* ── Image Container ── */}
+            <div className="relative block aspect-[2/3] overflow-hidden bg-[var(--linen)] mb-4 flex-shrink-0 rounded-sm">
+                {/* Main image link wrapper */}
+                <Link
+                    to={`/products/${product.id}`}
+                    className="absolute inset-0 w-full h-full z-0 block"
+                    aria-label={`Xem chi tiết ${product.name}`}
+                >
+                    {/* Main image */}
+                    <img
+                        src={mainImage}
+                        alt={product.name}
+                        className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out ${
+                            isHovered ? 'opacity-0 scale-[1.04]' : 'opacity-100 scale-100'
+                        }`}
+                        loading="lazy"
+                    />
 
-                {/* Secondary Image (Swap) */}
-                <img
-                    src={secondaryImage}
-                    alt={`${product.name} - Back View`}
-                    className={`absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out ${isHovered ? 'opacity-100 scale-105' : 'opacity-0 scale-100'}`}
-                />
+                    {/* Hover image */}
+                    <img
+                        src={hoverImage}
+                        alt={`${product.name} — góc nhìn khác`}
+                        className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out ${
+                            isHovered ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.04]'
+                        }`}
+                        loading="lazy"
+                    />
+                </Link>
+
+                {/* Elegant gradient overlay */}
+                <div className={`absolute inset-0 bg-gradient-to-t from-[var(--noir)]/50 via-transparent to-transparent pointer-events-none transition-opacity duration-500 z-10 ${isHovered ? 'opacity-100' : 'opacity-0'}`} />
+
+                {/* Gold border flash on hover */}
+                <div className={`absolute inset-0 border border-[var(--gold)]/40 pointer-events-none z-20 transition-opacity duration-500 rounded-sm ${isHovered ? 'opacity-100' : 'opacity-0'}`} />
 
                 {/* Badges */}
-                {product.isNew && (
-                    <span className="absolute top-3 left-3 bg-white/90 text-[10px] font-bold tracking-widest uppercase px-3 py-1 text-charcoal backdrop-blur-sm">
-                        New In
-                    </span>
-                )}
-
-                {/* Quick Action Buttons */}
-                <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 transform translate-x-4 group-hover:translate-x-0">
-                    <button className="p-2 bg-white/90 backdrop-blur-md rounded-full text-charcoal hover:bg-champagne hover:text-white transition-colors" title="Add to Wishlist">
-                        <Heart size={18} />
-                    </button>
-                    <button className="p-2 bg-white/90 backdrop-blur-md rounded-full text-charcoal hover:bg-champagne hover:text-white transition-colors" title="Quick View">
-                        <Maximize2 size={18} />
-                    </button>
-                </div>
-
-                {/* Quick Add Button */}
-                <div className="absolute bottom-0 left-0 right-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-500 ease-out">
-                    <button className="w-full py-3 bg-white/95 backdrop-blur-md text-charcoal text-xs font-bold uppercase tracking-widest hover:bg-champagne hover:text-white transition-colors shadow-lg">
-                        Quick Add
-                    </button>
-                </div>
-            </Link>
-
-            {/* Product Info */}
-            <div className="text-center">
-                <Link to={`/products/${product.id}`}>
-                    <h3 className="font-serif text-lg text-charcoal group-hover:text-champagne transition-colors duration-300 cursor-pointer">
-                        {product.name}
-                    </h3>
-                </Link>
-                <div className="mt-1 flex items-center justify-center gap-2">
-                    <span className="font-sans text-sm text-champagne font-medium tracking-wide">
-                        {(product.salePrice || product.price || product.basePrice || 0).toLocaleString()} VND
-                    </span>
+                <div className="absolute top-3 left-3 flex flex-col gap-1.5 z-20">
+                    {product.isNew && (
+                        <span className="bg-[var(--silk)]/95 text-[var(--forest)] text-[9px] font-bold tracking-[0.18em] uppercase px-3 py-1.5 shadow-sm backdrop-blur-sm rounded-sm">
+                            Mới
+                        </span>
+                    )}
                     {product.salePrice && (
-                        <span className="font-sans text-xs text-gray-400 line-through">
-                            {(product.price || product.basePrice || 0).toLocaleString()} VND
+                        <span className="bg-[var(--gold)] text-[var(--noir)] text-[9px] font-bold tracking-[0.15em] uppercase px-3 py-1.5 shadow-sm rounded-sm">
+                            Sale
                         </span>
                     )}
                 </div>
 
-                {/* Available colors (Optional) */}
-                <div className="mt-2 flex justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <div className="w-3 h-3 rounded-full bg-ivory border border-gray-300" title="Ivory"></div>
-                    <div className="w-3 h-3 rounded-full bg-white border border-gray-300" title="White"></div>
+                {/* Action icons top-right */}
+                <div className={`absolute top-3 right-3 flex flex-col gap-2 z-20 transition-all duration-300 ${isHovered ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-3'}`}>
+                    <button
+                        id={`wishlist-${product.id}`}
+                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsWishlisted(v => !v); }}
+                        className={`w-9 h-9 flex items-center justify-center bg-[var(--silk)]/90 backdrop-blur-sm shadow-md transition-all duration-200 rounded-sm ${isWishlisted ? 'text-rose-500 bg-rose-50' : 'text-[var(--forest)]/60 hover:text-[var(--gold)]'}`}
+                        title="Yêu thích"
+                        aria-label="Thêm vào yêu thích"
+                    >
+                        <Heart size={14} fill={isWishlisted ? 'currentColor' : 'none'} />
+                    </button>
+                    <Link
+                        to={`/products/${product.id}`}
+                        className="w-9 h-9 flex items-center justify-center bg-[var(--silk)]/90 backdrop-blur-sm shadow-md text-[var(--forest)]/60 hover:text-[var(--gold)] transition-colors duration-200 rounded-sm"
+                        title="Xem nhanh"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <Eye size={14} />
+                    </Link>
+                </div>
+
+                {/* Slide-up CTA */}
+                <div className={`absolute bottom-0 left-0 right-0 z-20 transition-transform duration-500 ease-out ${isHovered ? 'translate-y-0' : 'translate-y-full'}`}>
+                    <Link
+                        to={`/products/${product.id}`}
+                        className="block w-full py-3.5 bg-[var(--silk)]/96 backdrop-blur-md text-[var(--forest)] text-[10px] font-bold uppercase tracking-[0.22em] text-center hover:bg-[var(--gold)] hover:text-[var(--noir)] transition-all duration-300 shadow-[0_-4px_20px_rgba(0,0,0,0.12)] rounded-b-sm"
+                    >
+                        Khám Phá Thiết Kế
+                    </Link>
                 </div>
             </div>
-        </div>
+
+            {/* ── Product Info ── */}
+            <div className="text-center px-1">
+                <Link to={`/products/${product.id}`}>
+                    <h3 className="font-serif text-[15px] text-[var(--forest)] leading-snug group-hover:text-[var(--gold)] transition-colors duration-300 line-clamp-2">
+                        {product.name}
+                    </h3>
+                </Link>
+
+                {product.category?.name && (
+                    <p className="font-sans text-[10px] text-[var(--forest)]/35 tracking-[0.18em] uppercase mt-1.5">
+                        {product.category.name}
+                    </p>
+                )}
+
+                <div className="mt-2.5 flex items-center justify-center gap-2.5">
+                    <span className="font-sans text-sm text-[var(--gold)] font-semibold tracking-wide">
+                        {formatVND(displayPrice)}
+                    </span>
+                    {originalPrice && (
+                        <span className="font-sans text-xs text-[var(--forest)]/30 line-through">
+                            {formatVND(originalPrice)}
+                        </span>
+                    )}
+                </div>
+
+                {/* Service badges */}
+                <div className={`mt-3 flex justify-center gap-1.5 transition-all duration-300 ${isHovered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'}`}>
+                    {['Thuê', 'Mua', 'May Đo'].map(s => (
+                        <span key={s} className="text-[9px] font-sans font-semibold tracking-wider text-[var(--gold)]/70 border border-[var(--gold)]/25 px-2 py-0.5 rounded-sm">
+                            {s}
+                        </span>
+                    ))}
+                </div>
+            </div>
+        </motion.article>
     );
 };
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Mail, Lock, User, AlertCircle, Loader2, CheckCircle2 } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, User, AlertCircle, Loader2, CheckCircle2, ArrowLeft } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { getPasswordStrength, validatePassword } from '../utils/authUtils';
@@ -27,7 +27,7 @@ const Register = () => {
         if (isAuthenticated) navigate('/', { replace: true });
     }, [isAuthenticated, navigate]);
 
-    // Cập nhật strength khi password thay đổi
+    // Update password strength
     useEffect(() => {
         setPwStrength(getPasswordStrength(form.password));
         setPwErrors(form.password ? validatePassword(form.password) : []);
@@ -71,132 +71,184 @@ const Register = () => {
     ];
 
     return (
-        <div className="min-h-screen bg-ivory flex items-center justify-center p-4 py-12">
-            {/* Background */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute -top-40 -right-40 w-96 h-96 rounded-full bg-champagne/10 blur-3xl" />
-                <div className="absolute -bottom-40 -left-40 w-96 h-96 rounded-full bg-champagne/10 blur-3xl" />
+        <div className="min-h-screen bg-[var(--mist)] grid grid-cols-1 lg:grid-cols-12 overflow-hidden pt-20 lg:pt-0">
+            
+            {/* LEFT SIDE: Luxury Lookbook Banner with Ken Burns Effect */}
+            <div className="hidden lg:block lg:col-span-7 relative bg-[var(--noir)] overflow-hidden">
+                <img
+                    src="/images/a2.webp"
+                    alt="Renbop Bridal Atelier Couture"
+                    className="w-full h-full object-cover opacity-60 grayscale hover:grayscale-0 transition-all duration-[4s] ease-out scale-105 hover:scale-100"
+                    style={{ animation: 'kenBurns 30s infinite alternate' }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[var(--noir)] via-[var(--noir)]/40 to-transparent" />
+                
+                {/* Brand Philosophy Overlay */}
+                <div className="absolute bottom-20 left-16 right-16 text-white space-y-6">
+                    <span className="font-sans text-[10px] tracking-[0.3em] uppercase text-[var(--gold)] block font-bold">
+                        Renbop Bridal — Atelier of Dreams
+                    </span>
+                    <blockquote className="font-serif text-3xl italic leading-relaxed text-[var(--silk)]/90 max-w-lg">
+                        "Nơi giấc mơ kiều diễm của mỗi nàng dâu được dệt thành hiện thực bởi bàn tay tài hoa của những nghệ nhân chế tác thủ công."
+                    </blockquote>
+                    <div className="w-16 h-px bg-[var(--gold)]/30" />
+                    <p className="font-sans text-xs tracking-wider text-[var(--silk)]/40">Est. 2010 — Hà Nội, Việt Nam</p>
+                </div>
             </div>
 
-            <motion.div
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                className="relative w-full max-w-md"
-            >
-                <div className="glass rounded-2xl shadow-2xl p-8 md:p-10">
-                    {/* Logo */}
-                    <div className="text-center mb-8">
-                        <Link to="/" className="inline-block">
-                            <h1 className="font-serif text-3xl text-charcoal hover:text-champagne transition-colors">
-                                RENBOP BRIDAL
-                            </h1>
-                        </Link>
-                        <p className="mt-2 text-sm text-charcoal-light font-sans">Tạo tài khoản mới</p>
+            {/* RIGHT SIDE: Elegant Registration Form */}
+            <div className="col-span-1 lg:col-span-5 flex flex-col justify-between p-8 md:p-12 relative overflow-y-auto bg-[var(--mist)]">
+                {/* Background glow blobs */}
+                <div className="absolute -top-20 -right-20 w-80 h-80 rounded-full bg-[var(--gold)]/5 blur-3xl pointer-events-none" />
+                <div className="absolute -bottom-20 -left-20 w-80 h-80 rounded-full bg-[var(--gold)]/5 blur-3xl pointer-events-none" />
+
+                {/* Back to Home Link */}
+                <div className="self-start relative z-10">
+                    <Link to="/" className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-[var(--forest)]/50 hover:text-[var(--gold)] transition-colors">
+                        <ArrowLeft size={12} /> Trang chủ
+                    </Link>
+                </div>
+
+                {/* Registration Container */}
+                <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+                    className="my-auto max-w-sm w-full mx-auto space-y-8 relative z-10"
+                >
+                    {/* Header */}
+                    <div>
+                        <span className="font-sans text-[9px] font-bold tracking-[0.25em] text-[var(--gold)] uppercase block mb-3">
+                            Tham Gia Cùng Chúng Tôi
+                        </span>
+                        <h2 className="font-serif text-3xl text-[var(--forest)] leading-tight italic">
+                            Tạo Tài Khoản
+                        </h2>
+                        <div className="w-10 h-px bg-[var(--gold)]/30 mt-3" />
+                        <p className="text-xs text-[var(--forest)]/50 font-sans mt-3">
+                            Khởi đầu hành trình tìm kiếm chiếc váy cưới trong mơ của riêng bạn
+                        </p>
                     </div>
 
-                    {/* Server error */}
+                    {/* Server Error Message */}
                     {serverError && (
                         <motion.div
-                            initial={{ opacity: 0, x: -10 }}
+                            initial={{ opacity: 0, x: -5 }}
                             animate={{ opacity: 1, x: 0 }}
-                            className="mb-5 p-3 rounded-lg bg-red-50 border border-red-200 flex items-center gap-2"
+                            className="p-3.5 rounded-sm bg-red-50 border-l-2 border-red-500 flex items-center gap-2.5"
                         >
-                            <AlertCircle size={16} className="text-red-500 flex-shrink-0" />
-                            <p className="text-sm text-red-600">{serverError}</p>
+                            <AlertCircle size={15} className="text-red-500 flex-shrink-0" />
+                            <p className="text-xs text-red-600 font-medium">{serverError}</p>
                         </motion.div>
                     )}
 
                     <form onSubmit={handleSubmit} noValidate className="space-y-5">
-                        {/* Full name */}
-                        <div>
-                            <label className="block text-xs font-sans font-semibold tracking-widest uppercase text-charcoal mb-2">
-                                Họ và tên
+                        
+                        {/* Name Input */}
+                        <div className="space-y-1.5">
+                            <label className="block text-[9px] font-sans font-bold tracking-widest uppercase text-[var(--forest)]/60">
+                                Họ và Tên
                             </label>
-                            <div className="relative">
-                                <User size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-charcoal-light" />
+                            <div className="relative border-b border-[var(--gold)]/30 focus-within:border-[var(--gold)] transition-colors py-1.5 flex items-center">
+                                <User size={13} className="text-[var(--forest)]/30 mr-3" />
                                 <input
                                     type="text"
                                     id="register-name"
                                     autoComplete="name"
                                     value={form.name}
-                                    onChange={(e) => { setForm({ ...form, name: e.target.value }); setErrors({ ...errors, name: '' }); }}
+                                    onChange={(e) => {
+                                        setForm({ ...form, name: e.target.value });
+                                        setErrors({ ...errors, name: '' });
+                                    }}
                                     placeholder="Nguyễn Thị Lan"
-                                    className={`w-full pl-11 pr-4 py-3 bg-white/60 border rounded-xl text-sm font-sans text-charcoal placeholder-charcoal-light/50 outline-none transition-all focus:ring-2 focus:ring-champagne/40 focus:border-champagne ${errors.name ? 'border-red-400' : 'border-gray-200'}`}
+                                    className="w-full bg-transparent text-sm font-sans text-[var(--forest)] outline-none placeholder-[var(--forest)]/20"
                                 />
                             </div>
-                            {errors.name && <p className="mt-1.5 text-xs text-red-500">{errors.name}</p>}
+                            {errors.name && <p className="text-[10px] text-red-500 font-medium">{errors.name}</p>}
                         </div>
 
-                        {/* Email */}
-                        <div>
-                            <label className="block text-xs font-sans font-semibold tracking-widest uppercase text-charcoal mb-2">
-                                Email
+                        {/* Email Input */}
+                        <div className="space-y-1.5">
+                            <label className="block text-[9px] font-sans font-bold tracking-widest uppercase text-[var(--forest)]/60">
+                                Địa chỉ Email
                             </label>
-                            <div className="relative">
-                                <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-charcoal-light" />
+                            <div className="relative border-b border-[var(--gold)]/30 focus-within:border-[var(--gold)] transition-colors py-1.5 flex items-center">
+                                <Mail size={13} className="text-[var(--forest)]/30 mr-3" />
                                 <input
                                     type="email"
                                     id="register-email"
                                     autoComplete="email"
                                     value={form.email}
-                                    onChange={(e) => { setForm({ ...form, email: e.target.value }); setErrors({ ...errors, email: '' }); setServerError(''); }}
+                                    onChange={(e) => {
+                                        setForm({ ...form, email: e.target.value });
+                                        setErrors({ ...errors, email: '' });
+                                        setServerError('');
+                                    }}
                                     placeholder="your@email.com"
-                                    className={`w-full pl-11 pr-4 py-3 bg-white/60 border rounded-xl text-sm font-sans text-charcoal placeholder-charcoal-light/50 outline-none transition-all focus:ring-2 focus:ring-champagne/40 focus:border-champagne ${errors.email ? 'border-red-400' : 'border-gray-200'}`}
+                                    className="w-full bg-transparent text-sm font-sans text-[var(--forest)] outline-none placeholder-[var(--forest)]/20"
                                 />
                             </div>
-                            {errors.email && <p className="mt-1.5 text-xs text-red-500">{errors.email}</p>}
+                            {errors.email && <p className="text-[10px] text-red-500 font-medium">{errors.email}</p>}
                         </div>
 
-                        {/* Password */}
-                        <div>
-                            <label className="block text-xs font-sans font-semibold tracking-widest uppercase text-charcoal mb-2">
-                                Mật khẩu
+                        {/* Password Input */}
+                        <div className="space-y-1.5">
+                            <label className="block text-[9px] font-sans font-bold tracking-widest uppercase text-[var(--forest)]/60">
+                                Mật Khẩu
                             </label>
-                            <div className="relative">
-                                <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-charcoal-light" />
+                            <div className="relative border-b border-[var(--gold)]/30 focus-within:border-[var(--gold)] transition-colors py-1.5 flex items-center">
+                                <Lock size={13} className="text-[var(--forest)]/30 mr-3" />
                                 <input
                                     type={showPassword ? 'text' : 'password'}
                                     id="register-password"
                                     autoComplete="new-password"
                                     value={form.password}
-                                    onChange={(e) => { setForm({ ...form, password: e.target.value }); setErrors({ ...errors, password: '' }); }}
+                                    onChange={(e) => {
+                                        setForm({ ...form, password: e.target.value });
+                                        setErrors({ ...errors, password: '' });
+                                    }}
                                     placeholder="••••••••"
-                                    className={`w-full pl-11 pr-12 py-3 bg-white/60 border rounded-xl text-sm font-sans text-charcoal placeholder-charcoal-light/50 outline-none transition-all focus:ring-2 focus:ring-champagne/40 focus:border-champagne ${errors.password ? 'border-red-400' : 'border-gray-200'}`}
+                                    className="w-full bg-transparent text-sm font-sans text-[var(--forest)] outline-none placeholder-[var(--forest)]/20"
                                 />
-                                <button type="button" tabIndex={-1} onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-charcoal-light hover:text-champagne transition-colors">
-                                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                <button 
+                                    type="button" 
+                                    tabIndex={-1} 
+                                    onClick={() => setShowPassword(!showPassword)} 
+                                    className="text-[var(--forest)]/30 hover:text-[var(--gold)] transition-colors ml-2"
+                                >
+                                    {showPassword ? <EyeOff size={13} /> : <Eye size={13} />}
                                 </button>
                             </div>
 
-                            {/* Password strength bar */}
+                            {/* Password strength indicator */}
                             {form.password && (
-                                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-3">
-                                    <div className="flex items-center gap-1.5 mb-2">
+                                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-2 space-y-2">
+                                    <div className="flex items-center gap-1">
                                         {Array.from({ length: strengthSegments }).map((_, i) => (
                                             <div
                                                 key={i}
-                                                className="flex-1 h-1.5 rounded-full transition-all duration-300"
+                                                className="flex-1 h-1 transition-all duration-300 rounded-full"
                                                 style={{
-                                                    backgroundColor: i < filledSegments ? pwStrength.color : '#e5e7eb',
+                                                    backgroundColor: i < filledSegments ? pwStrength.color : 'rgba(13,31,26,0.06)',
                                                 }}
                                             />
                                         ))}
                                         {pwStrength.label && (
-                                            <span className="text-xs font-medium ml-1" style={{ color: pwStrength.color }}>
+                                            <span className="text-[9px] font-bold ml-1 uppercase" style={{ color: pwStrength.color }}>
                                                 {pwStrength.label}
                                             </span>
                                         )}
                                     </div>
-                                    {/* Requirements */}
-                                    <div className="grid grid-cols-2 gap-1">
+                                    
+                                    {/* Security requirements checklist */}
+                                    <div className="grid grid-cols-2 gap-1 bg-[var(--gold)]/5 p-2 border border-[var(--gold)]/15 rounded-sm">
                                         {requirements.map((req) => (
-                                            <div key={req.label} className="flex items-center gap-1.5">
+                                            <div key={req.label} className="flex items-center gap-1">
                                                 <CheckCircle2
-                                                    size={12}
-                                                    className={req.met ? 'text-green-500' : 'text-gray-300'}
+                                                    size={10}
+                                                    className={req.met ? 'text-emerald-600 animate-bounce' : 'text-[var(--forest)]/20'}
                                                 />
-                                                <span className={`text-xs ${req.met ? 'text-green-600' : 'text-charcoal-light'}`}>
+                                                <span className={`text-[9px] ${req.met ? 'text-emerald-800 font-semibold' : 'text-[var(--forest)]/40'}`}>
                                                     {req.label}
                                                 </span>
                                             </div>
@@ -204,78 +256,79 @@ const Register = () => {
                                     </div>
                                 </motion.div>
                             )}
-                            {errors.password && <p className="mt-1.5 text-xs text-red-500">{errors.password}</p>}
+                            {errors.password && <p className="text-[10px] text-red-500 font-medium">{errors.password}</p>}
                         </div>
 
-                        {/* Confirm password */}
-                        <div>
-                            <label className="block text-xs font-sans font-semibold tracking-widest uppercase text-charcoal mb-2">
-                                Xác nhận mật khẩu
+                        {/* Confirm Password Input */}
+                        <div className="space-y-1.5">
+                            <label className="block text-[9px] font-sans font-bold tracking-widest uppercase text-[var(--forest)]/60">
+                                Xác Nhận Mật Khẩu
                             </label>
-                            <div className="relative">
-                                <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-charcoal-light" />
+                            <div className="relative border-b border-[var(--gold)]/30 focus-within:border-[var(--gold)] transition-colors py-1.5 flex items-center">
+                                <Lock size={13} className="text-[var(--forest)]/30 mr-3" />
                                 <input
                                     type={showConfirm ? 'text' : 'password'}
                                     id="register-confirm-password"
                                     autoComplete="new-password"
                                     value={form.confirmPassword}
-                                    onChange={(e) => { setForm({ ...form, confirmPassword: e.target.value }); setErrors({ ...errors, confirmPassword: '' }); }}
+                                    onChange={(e) => {
+                                        setForm({ ...form, confirmPassword: e.target.value });
+                                        setErrors({ ...errors, confirmPassword: '' });
+                                    }}
                                     placeholder="••••••••"
-                                    className={`w-full pl-11 pr-12 py-3 bg-white/60 border rounded-xl text-sm font-sans text-charcoal placeholder-charcoal-light/50 outline-none transition-all focus:ring-2 focus:ring-champagne/40 focus:border-champagne ${errors.confirmPassword ? 'border-red-400' : form.confirmPassword && form.password === form.confirmPassword ? 'border-green-400' : 'border-gray-200'}`}
+                                    className="w-full bg-transparent text-sm font-sans text-[var(--forest)] outline-none placeholder-[var(--forest)]/20"
                                 />
-                                <button type="button" tabIndex={-1} onClick={() => setShowConfirm(!showConfirm)} className="absolute right-4 top-1/2 -translate-y-1/2 text-charcoal-light hover:text-champagne transition-colors">
-                                    {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+                                <button 
+                                    type="button" 
+                                    tabIndex={-1} 
+                                    onClick={() => setShowConfirm(!showConfirm)} 
+                                    className="text-[var(--forest)]/30 hover:text-[var(--gold)] transition-colors ml-2"
+                                >
+                                    {showConfirm ? <EyeOff size={13} /> : <Eye size={13} />}
                                 </button>
                             </div>
-                            {errors.confirmPassword && <p className="mt-1.5 text-xs text-red-500">{errors.confirmPassword}</p>}
+                            {errors.confirmPassword && <p className="text-[10px] text-red-500 font-medium">{errors.confirmPassword}</p>}
                             {form.confirmPassword && form.password === form.confirmPassword && !errors.confirmPassword && (
-                                <p className="mt-1.5 text-xs text-green-500 flex items-center gap-1">
-                                    <CheckCircle2 size={12} /> Mật khẩu khớp
+                                <p className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1 mt-1 animate-pulse">
+                                    <CheckCircle2 size={10} /> Khớp với mật khẩu trên
                                 </p>
                             )}
                         </div>
 
-                        {/* Submit */}
+                        {/* Submit Button */}
                         <button
                             type="submit"
                             id="register-submit"
                             disabled={isLoading}
-                            className="w-full py-3.5 bg-charcoal text-ivory font-sans text-sm font-medium tracking-widest uppercase rounded-xl hover:bg-champagne transition-colors duration-300 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2"
+                            className="w-full btn-primary py-4 uppercase tracking-[0.25em] text-[11px] font-bold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-3"
                         >
                             {isLoading ? (
-                                <>
-                                    <Loader2 size={16} className="animate-spin" />
-                                    Đang tạo tài khoản...
-                                </>
+                                <><Loader2 size={12} className="animate-spin" />ĐANG ĐĂNG KÝ...</>
                             ) : (
-                                'Đăng ký'
+                                'ĐĂNG KÝ TÀI KHOẢN'
                             )}
                         </button>
                     </form>
 
-                    {/* Divider */}
-                    <div className="my-6 flex items-center gap-4">
-                        <div className="flex-1 h-px bg-gray-200" />
-                        <span className="text-xs text-charcoal-light font-sans">đã có tài khoản?</span>
-                        <div className="flex-1 h-px bg-gray-200" />
+                    {/* Redirection / Login CTA */}
+                    <div className="space-y-4 pt-4 border-t border-[var(--gold)]/15">
+                        <p className="text-center text-xs font-sans text-[var(--forest)]/50">
+                            Bạn đã có tài khoản?{' '}
+                            <Link 
+                                to="/login" 
+                                className="text-[var(--gold)] font-bold hover:underline underline-offset-2 ml-1"
+                            >
+                                Đăng nhập
+                            </Link>
+                        </p>
                     </div>
+                </motion.div>
 
-                    <p className="text-center text-sm font-sans text-charcoal-light">
-                        <Link
-                            to="/login"
-                            className="text-champagne font-semibold hover:underline underline-offset-2"
-                        >
-                            ← Đăng nhập
-                        </Link>
-                    </p>
-                </div>
-
-                <p className="text-center mt-6 text-xs text-charcoal-light font-sans">
-                    <Link to="/" className="hover:text-champagne transition-colors">
-                        ← Quay về trang chủ
-                    </Link>
+                {/* Footer brand stamp */}
+                <p className="text-center text-[10px] text-[var(--forest)]/30 font-sans tracking-wide pt-4 relative z-10">
+                    &copy; 2026 Renbop Bridal. All rights reserved.
                 </p>
-            </motion.div>
+            </div>
         </div>
     );
 };

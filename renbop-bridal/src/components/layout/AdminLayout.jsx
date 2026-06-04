@@ -77,27 +77,27 @@ export default function AdminLayout({ children }) {
     const isActive = (path) => location.pathname.startsWith(path);
 
     const SidebarNav = ({ onClose }) => (
-        <div className="flex flex-col h-full admin-scroll overflow-y-auto" style={{ background: 'var(--admin-sidebar-bg)' }}>
+        <div className="flex flex-col h-full admin-scroll overflow-y-auto" style={{ background: '#0a0b12' }}>
             {/* ── Brand ── */}
-            <div className="flex items-center gap-3 px-5 py-5" style={{ borderBottom: '1px solid var(--admin-sidebar-border)' }}>
-                <div className="relative w-8 h-8 flex-shrink-0">
-                    <div className="w-8 h-8 rounded-xl flex items-center justify-center"
+            <div className="flex items-center gap-3.5 px-6 py-6" style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.04)' }}>
+                <div className="relative w-8.5 h-8.5 flex-shrink-0">
+                    <div className="w-8.5 h-8.5 rounded-xl flex items-center justify-center shadow-lg"
                         style={{ background: 'linear-gradient(135deg, #c9a96e 0%, #e2c08a 50%, #c9a96e 100%)' }}>
-                        <Store size={15} className="text-white" />
+                        <Store size={15} className="text-[#0d0e1a]" strokeWidth={2} />
                     </div>
                     <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2"
-                        style={{ borderColor: 'var(--admin-sidebar-bg)' }} />
+                        style={{ borderColor: '#0a0b12' }} />
                 </div>
-                <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold tracking-[0.15em] admin-gold-shimmer leading-none select-none">
-                        RENBO BRIDAL
+                <div className="flex-1 min-w-0 text-left">
+                    <p className="text-[12px] font-bold tracking-[0.25em] admin-gold-shimmer leading-none select-none cinzel">
+                        RENBOP
                     </p>
-                    <p className="text-[9px] mt-0.5 leading-none" style={{ color: 'rgba(255,255,255,0.28)' }}>
-                        Admin Console
+                    <p className="text-[9px] mt-1.5 leading-none font-semibold uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.3)' }}>
+                        Luxury Bridal
                     </p>
                 </div>
                 {onClose && (
-                    <button onClick={onClose} className="p-1 rounded-lg transition hover:bg-white/8"
+                    <button onClick={onClose} className="p-1 rounded-lg transition hover:bg-white/5"
                         style={{ color: 'rgba(255,255,255,0.35)' }}>
                         <X size={16} />
                     </button>
@@ -105,12 +105,12 @@ export default function AdminLayout({ children }) {
             </div>
 
             {/* ── Navigation ── */}
-            <nav className="flex-1 py-3 px-2.5 space-y-0.5">
+            <nav className="flex-1 py-5 px-3 space-y-1">
                 {NAV_GROUPS.map((group, gi) => (
-                    <div key={gi} className={gi > 0 ? 'mt-4' : ''}>
+                    <div key={gi} className={gi > 0 ? 'mt-6' : ''}>
                         {group.label && (
-                            <p className="px-3 py-1.5 text-[9px] font-bold tracking-[0.22em] uppercase select-none"
-                                style={{ color: 'rgba(255,255,255,0.2)' }}>
+                            <p className="px-3.5 py-2 text-[9px] font-bold tracking-[0.25em] uppercase select-none text-left"
+                                style={{ color: 'rgba(255,255,255,0.22)' }}>
                                 {group.label}
                             </p>
                         )}
@@ -118,31 +118,32 @@ export default function AdminLayout({ children }) {
                             const active = isActive(path);
                             return (
                                 <Link key={path} to={path} onClick={onClose}
-                                    className="group relative flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition-all duration-200 mb-0.5"
+                                    className="group relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[12.5px] transition-all duration-300 mb-0.5"
                                     style={{
-                                        background: active ? 'rgba(201, 169, 110, 0.12)' : 'transparent',
-                                        color: active ? '#e2c08a' : 'rgba(255,255,255,0.45)',
+                                        background: active ? 'linear-gradient(90deg, rgba(201, 169, 110, 0.12) 0%, rgba(201, 169, 110, 0.02) 100%)' : 'transparent',
+                                        color: active ? '#e2c08a' : 'rgba(255,255,255,0.5)',
                                         fontWeight: active ? '600' : '400',
+                                        border: active ? '1px solid rgba(201, 169, 110, 0.08)' : '1px solid transparent'
                                     }}
                                     onMouseEnter={e => {
                                         if (!active) {
-                                            e.currentTarget.style.background = 'rgba(255,255,255,0.06)';
-                                            e.currentTarget.style.color = 'rgba(255,255,255,0.85)';
+                                            e.currentTarget.style.background = 'rgba(255,255,255,0.03)';
+                                            e.currentTarget.style.color = 'rgba(255,255,255,0.9)';
                                         }
                                     }}
                                     onMouseLeave={e => {
                                         if (!active) {
                                             e.currentTarget.style.background = 'transparent';
-                                            e.currentTarget.style.color = 'rgba(255,255,255,0.45)';
+                                            e.currentTarget.style.color = 'rgba(255,255,255,0.5)';
                                         }
                                     }}
                                 >
-                                    {/* Active indicator */}
+                                    {/* Active indicator bar */}
                                     {active && (
-                                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 rounded-full"
+                                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-4.5 rounded-full"
                                             style={{ background: 'linear-gradient(180deg, #e2c08a, #c9a96e)' }} />
                                     )}
-                                    <Icon size={15} style={{ color: active ? '#c9a96e' : 'inherit', flexShrink: 0 }} />
+                                    <Icon size={14.5} style={{ color: active ? '#c9a96e' : 'inherit', flexShrink: 0 }} />
                                     <span className="truncate">{label}</span>
                                     {active && (
                                         <span className="ml-auto w-1.5 h-1.5 rounded-full"
@@ -156,32 +157,31 @@ export default function AdminLayout({ children }) {
             </nav>
 
             {/* ── Footer ── */}
-            <div className="flex-shrink-0 p-3" style={{ borderTop: '1px solid var(--admin-sidebar-border)' }}>
+            <div className="flex-shrink-0 p-4" style={{ borderTop: '1px solid rgba(255, 255, 255, 0.04)' }}>
                 <GamificationWidget />
                 
                 <Link to="/"
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs transition-all mb-1"
-                    style={{ color: 'rgba(255,255,255,0.28)' }}
-                    onMouseEnter={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.7)'; e.currentTarget.style.background = 'rgba(255,255,255,0.06)'; }}
-                    onMouseLeave={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.28)'; e.currentTarget.style.background = 'transparent'; }}>
-                    <ArrowLeft size={13} /> Về trang chủ
+                    className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-[11px] font-semibold transition-all mb-2"
+                    style={{ color: 'rgba(255,255,255,0.35)' }}
+                    onMouseEnter={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.75)'; e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; }}
+                    onMouseLeave={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.35)'; e.currentTarget.style.background = 'transparent'; }}>
+                    <ArrowLeft size={12} /> Về trang bán hàng
                 </Link>
 
-                {/* User row */}
-                <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl mt-1"
-                    style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                    <div className="relative w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white uppercase flex-shrink-0"
+                {/* User profile section */}
+                <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl mt-1"
+                    style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)' }}>
+                    <div className="relative w-8.5 h-8.5 rounded-full flex items-center justify-center text-xs font-bold text-[#0d0e1a] uppercase flex-shrink-0"
                         style={{
                             background: 'linear-gradient(135deg, #c9a96e, #e2c08a)',
-                            boxShadow: '0 0 0 2px rgba(201,169,110,0.3)',
                         }}>
                         {user?.name?.[0] || 'A'}
                     </div>
-                    <div className="flex-1 min-w-0">
-                        <p className="text-[12px] font-semibold truncate" style={{ color: 'rgba(255,255,255,0.85)' }}>
+                    <div className="flex-1 min-w-0 text-left">
+                        <p className="text-[11.5px] font-bold truncate leading-tight" style={{ color: 'rgba(255,255,255,0.85)' }}>
                             {user?.name || 'Admin'}
                         </p>
-                        <p className="text-[10px] truncate" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                        <p className="text-[9.5px] truncate mt-0.5 leading-none" style={{ color: 'rgba(255,255,255,0.3)' }}>
                             {user?.email}
                         </p>
                     </div>
@@ -198,12 +198,12 @@ export default function AdminLayout({ children }) {
     );
 
     return (
-        <div className="flex h-screen overflow-hidden" style={{ fontFamily: "'Inter', sans-serif", background: 'var(--admin-content-bg)' }}>
+        <div className="flex h-screen overflow-hidden" style={{ fontFamily: "'DM Sans', sans-serif", background: 'var(--admin-content-bg)' }}>
             {/* ── Desktop Sidebar ── */}
-            <aside className="w-[220px] flex-shrink-0 hidden md:flex flex-col overflow-hidden shadow-2xl"
+            <aside className="w-[230px] flex-shrink-0 hidden md:flex flex-col overflow-hidden"
                 style={{
-                    background: 'var(--admin-sidebar-bg)',
-                    boxShadow: '4px 0 24px rgba(0,0,0,0.4)',
+                    background: '#0a0b12',
+                    borderRight: '1px solid rgba(255, 255, 255, 0.04)',
                 }}>
                 <SidebarNav />
             </aside>
@@ -211,8 +211,8 @@ export default function AdminLayout({ children }) {
             {/* ── Mobile Overlay ── */}
             {mobileOpen && (
                 <div className="fixed inset-0 z-50 md:hidden flex">
-                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
-                    <div className="relative w-[220px] h-full flex-shrink-0 admin-fade-in shadow-2xl">
+                    <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
+                    <div className="relative w-[230px] h-full flex-shrink-0 admin-fade-in shadow-2xl">
                         <SidebarNav onClose={() => setMobileOpen(false)} />
                     </div>
                 </div>
@@ -220,11 +220,10 @@ export default function AdminLayout({ children }) {
 
             {/* ── Main Area ── */}
             <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-                {/* ── Topbar ── */}
-                <header className="flex-shrink-0 h-14 flex items-center px-6 gap-4 z-10 bg-white"
+                {/* ── Topbar (Height 16, glassmorphism) ── */}
+                <header className="flex-shrink-0 h-16 flex items-center px-8 gap-4 z-10 bg-white/70 backdrop-blur-md"
                     style={{
-                        borderBottom: '1px solid #e8e8f0',
-                        boxShadow: '0 1px 2px rgba(0,0,0,0.02)',
+                        borderBottom: '1px solid var(--admin-card-border)',
                     }}>
                     {/* Mobile hamburger */}
                     <button className="md:hidden p-1.5 rounded-lg hover:bg-black/5 transition text-[#6b6b80]"
@@ -233,9 +232,9 @@ export default function AdminLayout({ children }) {
                     </button>
 
                     {/* Breadcrumbs */}
-                    <div className="hidden md:flex items-center gap-2 text-[13px] font-medium">
-                        <span className="text-[#9999b0]">Trang chủ</span>
-                        <ChevronRight size={14} className="text-[#d1d1e0]" />
+                    <div className="hidden md:flex items-center gap-2 text-[12px] font-semibold tracking-wide">
+                        <span className="text-[#9999b0] uppercase text-[10px] tracking-wider">Hệ thống</span>
+                        <ChevronRight size={12} className="text-[#d1d1e0]" />
                         <span className="text-[#0d0e17] font-bold">
                             {NAV_GROUPS.flatMap(g => g.items).find(i => isActive(i.path))?.label || 'Tổng quan'}
                         </span>
@@ -244,26 +243,26 @@ export default function AdminLayout({ children }) {
                     {/* Global Search */}
                     <div className="flex-1 max-w-[400px] mx-auto hidden md:block ml-8">
                         <div className="relative group cursor-text" onClick={() => setPaletteOpen(true)}>
-                            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9999b0]" />
-                            <div className="w-full bg-[#f8f8fc] border border-transparent hover:border-[#e8e8f0] rounded-xl pl-9 pr-4 py-2 flex items-center justify-between transition-all">
-                                <span className="text-[13px] font-medium text-[#9999b0]">Tìm kiếm hoặc điều hướng...</span>
-                                <kbd className="px-1.5 py-0.5 text-[10px] font-bold font-mono text-[#9999b0] bg-white rounded border border-[#e8e8f0]">⌘K</kbd>
+                            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9999b0]" />
+                            <div className="w-full bg-[#f8f8fc] border border-transparent hover:border-charcoal/5 rounded-xl pl-10 pr-4 py-2.5 flex items-center justify-between transition-all">
+                                <span className="text-[12px] font-medium text-[#9999b0]">Tìm kiếm nhanh (May đo, Lịch thử)...</span>
+                                <kbd className="px-1.5 py-0.5 text-[9px] font-bold font-mono text-[#9999b0] bg-white rounded border border-[#e8e8f0]">⌘K</kbd>
                             </div>
                         </div>
                     </div>
 
-                    <div className="ml-auto flex items-center gap-3">
+                    <div className="ml-auto flex items-center gap-4">
                         {/* Offline Indicator */}
                         {isOffline && (
-                            <div className="hidden sm:flex items-center gap-1.5 bg-amber-50 border border-amber-200 text-amber-700 px-3 py-1.5 rounded-lg text-[12px] font-bold shadow-sm">
+                            <div className="hidden sm:flex items-center gap-1.5 bg-amber-50 border border-amber-200 text-amber-700 px-3 py-1.5 rounded-xl text-[11px] font-bold shadow-sm">
                                 <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                                <span>Offline (Chế độ ngoại tuyến)</span>
+                                <span>Ngoại tuyến</span>
                             </div>
                         )}
 
                         {/* Quick Create Button */}
-                        <button className="hidden sm:flex items-center gap-1.5 bg-[#0d0e17] hover:bg-black text-white px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all shadow-sm">
-                            <Sparkles size={14} className="text-[#c9a96e]" />
+                        <button className="hidden sm:flex items-center gap-1.5 bg-[#0d0e17] hover:bg-black text-white px-3.5 py-2 rounded-xl text-[11.5px] font-bold transition-all shadow-sm">
+                            <Sparkles size={13} className="text-[#c9a96e]" />
                             <span>Tạo mới</span>
                         </button>
 
@@ -274,15 +273,15 @@ export default function AdminLayout({ children }) {
 
                         {/* User Profile */}
                         <div className="flex items-center gap-2.5 pl-2 cursor-pointer group">
-                            <div className="w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-bold text-white uppercase shadow-sm"
+                            <div className="w-8.5 h-8.5 rounded-full flex items-center justify-center text-[12px] font-bold text-white uppercase shadow-sm"
                                 style={{ background: 'linear-gradient(135deg, #c9a96e, #e2c08a)' }}>
                                 {user?.name?.[0] || 'A'}
                             </div>
                             <div className="hidden sm:block text-left">
-                                <div className="text-[13px] font-bold text-[#0d0e17] leading-none mb-1 group-hover:text-[#c9a96e] transition-colors">{user?.name || 'Admin'}</div>
-                                <div className="text-[11px] font-medium text-[#9999b0] leading-none">Quản trị viên</div>
+                                <div className="text-[12.5px] font-bold text-[#0d0e17] leading-none mb-1 group-hover:text-[#c9a96e] transition-colors">{user?.name || 'Admin'}</div>
+                                <div className="text-[10.5px] font-medium text-[#9999b0] leading-none">Quản trị viên</div>
                             </div>
-                            <ChevronDown size={14} className="text-[#9999b0] hidden sm:block" />
+                            <ChevronDown size={13} className="text-[#9999b0] hidden sm:block" />
                         </div>
                     </div>
                 </header>

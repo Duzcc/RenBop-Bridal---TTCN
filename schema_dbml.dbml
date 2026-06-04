@@ -1,0 +1,380 @@
+// ============================================================
+// Renbop Bridal - ERD Schema (DBML format for dbdiagram.io)
+// Copy toàn bộ nội dung này vào khung soạn thảo dbdiagram.io
+// ============================================================
+
+// ─── ENUMS ───────────────────────────────────────────────────
+
+Enum user_role {
+  ADMIN
+  STAFF
+  CUSTOMER
+}
+
+Enum order_type {
+  RENTAL    [note: 'Thuê đồ']
+  TAILORING [note: 'May đo theo yêu cầu']
+  PURCHASE  [note: 'Mua đứt']
+}
+
+Enum order_status {
+  PENDING     [note: 'Chờ xử lý']
+  IN_PROGRESS [note: 'Đang thực hiện']
+  COMPLETED   [note: 'Hoàn thành']
+  CANCELLED   [note: 'Đã hủy']
+}
+
+Enum tailoring_status {
+  MEASURED [note: 'Đã đo']
+  CUTTING  [note: 'Đang cắt vải']
+  SEWING   [note: 'Đang may']
+  FITTING  [note: 'Đang thử dáng']
+  DONE     [note: 'Đã may xong']
+}
+
+Enum fitting_status {
+  SCHEDULED [note: 'Đã đặt lịch']
+  COMPLETED [note: 'Đã thử xong']
+  CANCELLED [note: 'Đã hủy']
+}
+
+Enum payment_method {
+  CASH          [note: 'Tiền mặt']
+  BANK_TRANSFER [note: 'Chuyển khoản']
+  MOMO          [note: 'Ví MoMo']
+  CREDIT_CARD   [note: 'Thẻ tín dụng']
+}
+
+Enum payment_status {
+  PENDING   [note: 'Chờ thanh toán']
+  COMPLETED [note: 'Đã thanh toán']
+  FAILED    [note: 'Thất bại']
+  REFUNDED  [note: 'Đã hoàn tiền']
+}
+
+Enum product_item_status {
+  AVAILABLE   [note: 'Có sẵn trong kho']
+  RENTED      [note: 'Đang cho thuê']
+  MAINTENANCE [note: 'Đang bảo trì']
+  DAMAGED     [note: 'Hỏng hóc']
+  SOLD        [note: 'Đã bán']
+}
+
+Enum return_status {
+  ON_TIME [note: 'Trả đúng hạn']
+  LATE    [note: 'Trả trễ hạn']
+}
+
+Enum damage_severity {
+  MINOR    [note: 'Hư hại nhẹ']
+  MODERATE [note: 'Hư hại vừa']
+  SEVERE   [note: 'Hư hại nặng']
+  LOST     [note: 'Mất mát']
+}
+
+Enum gender {
+  MALE
+  FEMALE
+}
+
+Enum staff_level {
+  BRONZE
+  SILVER
+  GOLD
+  PLATINUM
+}
+
+// ─── TABLES ──────────────────────────────────────────────────
+
+Table users [note: 'Bảng người dùng hợp nhất: Khách hàng, Nhân viên và Quản trị viên'] {
+  id               bigint      [pk, increment, note: 'ID tự tăng']
+  email            varchar(255) [not null, unique, note: 'Email dùng để đăng nhập']
+  password         varchar(255) [not null, note: 'Mật khẩu đã mã hóa BCrypt']
+  full_name        varchar(255) [not null, note: 'Họ và tên đầy đủ']
+  phone            varchar(20)  [null, note: 'Số điện thoại liên hệ']
+  role             user_role    [not null, default: 'CUSTOMER', note: 'Phân quyền: ADMIN / STAFF / CUSTOMER']
+  is_2fa_enabled   boolean      [not null, default: false, note: 'Bật/tắt xác thực 2 lớp']
+  two_factor_code  varchar(6)   [null, note: 'Mã OTP 6 chữ số']
+  two_factor_expiry timestamp   [null, note: 'Thời hạn hết hạn của mã OTP']
+  created_at       timestamp    [default: `CURRENT_TIMESTAMP`]
+  updated_at       timestamp    [default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    email [unique, name: 'uq_users_email']
+    role  [name: 'idx_users_role']
+  }
+}
+
+Table password_reset_tokens [note: 'Token UUID khôi phục mật khẩu, hết hạn sau 15 phút'] {
+  id          bigint      [pk, increment]
+  user_id     bigint      [not null, ref: > users.id, note: 'FK -> users (CASCADE DELETE)']
+  token       varchar(255) [not null, unique, note: 'UUID token ngẫu nhiên']
+  expiry_date timestamp   [not null, note: 'Hạn sử dụng (mặc định +15 phút)']
+  created_at  timestamp   [default: `CURRENT_TIMESTAMP`]
+  updated_at  timestamp   [default: `CURRENT_TIMESTAMP`]
+}
+
+Table customer_measurements [note: 'Số đo cơ thể của khách hàng — có thể lưu nhiều phiên đo'] {
+  id         bigint        [pk, increment]
+  user_id    bigint        [not null, ref: > users.id, note: 'FK -> users (CASCADE DELETE)']
+  label      varchar(255)  [null, note: 'Nhãn phiên đo: VD "Váy cưới chính", "Lần đo 1"']
+  gender     gender        [not null, default: 'FEMALE']
+  bust       numeric(5,2)  [null, note: 'Vòng ngực (cm)']
+  waist      numeric(5,2)  [null, note: 'Vòng eo (cm)']
+  hip        numeric(5,2)  [null, note: 'Vòng mông (cm)']
+  shoulder   numeric(5,2)  [null, note: 'Rộng vai (cm)']
+  arm_length numeric(5,2)  [null, note: 'Chiều dài cánh tay (cm)']
+  note       text          [null, note: 'Ghi chú bổ sung từ nhân viên đo']
+  created_at timestamp     [default: `CURRENT_TIMESTAMP`]
+  updated_at timestamp     [default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    user_id [name: 'idx_measurements_user_id']
+  }
+}
+
+Table categories [note: 'Danh mục sản phẩm cưới'] {
+  id          bigint       [pk, increment]
+  name        varchar(255) [not null, note: 'Tên danh mục']
+  slug        varchar(255) [not null, unique, note: 'Đường dẫn thân thiện (URL slug)']
+  description text         [null]
+  created_at  timestamp    [default: `CURRENT_TIMESTAMP`]
+  updated_at  timestamp    [default: `CURRENT_TIMESTAMP`]
+}
+
+Table products [note: 'Sản phẩm mẫu — mô tả thiết kế, chưa phải sản phẩm vật lý trong kho'] {
+  id          bigint        [pk, increment]
+  category_id bigint        [null, ref: > categories.id, note: 'FK -> categories (SET NULL khi xóa danh mục)']
+  name        varchar(255)  [not null]
+  slug        varchar(255)  [not null, unique]
+  description text          [null, note: 'Mô tả chi tiết sản phẩm mẫu']
+  base_price  numeric(12,2) [not null, note: 'Giá gốc tham khảo']
+  sale_price  numeric(12,2) [null, note: 'Giá khuyến mãi (tuỳ chọn)']
+  image_urls  text          [null, note: 'JSON array URL ảnh: ["https://...","https://..."]']
+  created_at  timestamp     [default: `CURRENT_TIMESTAMP`]
+  updated_at  timestamp     [default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    category_id [name: 'idx_products_category']
+    slug        [unique, name: 'uq_products_slug']
+  }
+}
+
+Table product_items [note: 'Sản phẩm vật lý cụ thể trong kho — mỗi item có SKU riêng biệt'] {
+  id         bigint              [pk, increment]
+  product_id bigint              [not null, ref: > products.id, note: 'FK -> products (CASCADE DELETE)']
+  sku        varchar(100)        [not null, unique, note: 'Mã vạch / Mã định danh kho duy nhất']
+  size       varchar(20)         [null, note: 'Kích cỡ: S, M, L, XL, v.v.']
+  color      varchar(50)         [null, note: 'Màu sắc sản phẩm']
+  status     product_item_status [not null, default: 'AVAILABLE', note: 'Trạng thái trong kho']
+  created_at timestamp           [default: `CURRENT_TIMESTAMP`]
+  updated_at timestamp           [default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    status     [name: 'idx_productitem_status']
+    product_id [name: 'idx_productitem_product']
+  }
+}
+
+Table orders [note: 'Đơn hàng tổng — một đơn có thể chứa nhiều sản phẩm'] {
+  id           bigint        [pk, increment]
+  customer_id  bigint        [not null, ref: > users.id, note: 'FK -> users (khách hàng đặt đơn)']
+  staff_id     bigint        [null, ref: > users.id, note: 'FK -> users (nhân viên phụ trách, tuỳ chọn)']
+  order_type   order_type    [not null, note: 'Loại đơn: RENTAL / TAILORING / PURCHASE']
+  status       order_status  [not null, default: 'PENDING', note: 'Trạng thái xử lý đơn hàng']
+  total_amount numeric(12,2) [not null, default: 0, note: 'Tổng trị giá đơn hàng']
+  note         text          [null, note: 'Ghi chú từ khách hoặc nhân viên']
+  created_at   timestamp     [default: `CURRENT_TIMESTAMP`]
+  updated_at   timestamp     [default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    customer_id [name: 'idx_orders_customer']
+    staff_id    [name: 'idx_orders_staff']
+    status      [name: 'idx_orders_status']
+    order_type  [name: 'idx_orders_type']
+  }
+}
+
+Table order_items [note: 'Chi tiết từng dòng sản phẩm trong đơn hàng'] {
+  id                bigint        [pk, increment]
+  order_id          bigint        [not null, ref: > orders.id, note: 'FK -> orders (CASCADE DELETE)']
+  product_item_id   bigint        [null, ref: > product_items.id, note: 'FK -> product_items (SET NULL — null khi đặt may mới chưa có hàng kho)']
+  price             numeric(12,2) [not null, note: 'Đơn giá tại thời điểm mua/thuê']
+  quantity          integer       [not null, default: 1, note: 'Số lượng sản phẩm']
+  rental_start_date date          [null, note: 'Ngày bắt đầu thuê (chỉ dùng cho RENTAL)']
+  rental_end_date   date          [null, note: 'Ngày kết thúc / trả đồ (chỉ dùng cho RENTAL)']
+  notes             text          [null, note: 'Yêu cầu riêng: chỉnh sửa, màu sắc khác,...']
+  created_at        timestamp     [default: `CURRENT_TIMESTAMP`]
+  updated_at        timestamp     [default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    order_id        [name: 'idx_orderitems_order']
+    product_item_id [name: 'idx_orderitems_productitem']
+  }
+}
+
+Table tailoring_orders [note: 'Chi tiết quy trình may đo cho từng sản phẩm — quan hệ 1-1 với order_items'] {
+  id                       bigint          [pk, increment]
+  order_item_id            bigint          [not null, unique, ref: - order_items.id, note: 'FK 1-1 -> order_items (CASCADE DELETE)']
+  measurement_id           bigint          [null, ref: > customer_measurements.id, note: 'FK -> customer_measurements (số đo áp dụng)']
+  status                   tailoring_status [not null, default: 'MEASURED', note: 'Tiến độ quy trình may đo']
+  notes                    text            [null, note: 'Yêu cầu kỹ thuật may: vải, kiểu dáng,...']
+  expected_completion_date date            [null, note: 'Ngày hoàn thành dự kiến']
+  created_at               timestamp       [default: `CURRENT_TIMESTAMP`]
+  updated_at               timestamp       [default: `CURRENT_TIMESTAMP`]
+}
+
+Table fitting_sessions [note: 'Lịch hẹn thử đồ cho từng đơn may đo'] {
+  id                 bigint         [pk, increment]
+  tailoring_order_id bigint         [not null, ref: > tailoring_orders.id, note: 'FK -> tailoring_orders (CASCADE DELETE)']
+  staff_id           bigint         [null, ref: > users.id, note: 'FK -> users (nhân viên hướng dẫn thử, tuỳ chọn)']
+  fitting_date       timestamp      [not null, note: 'Thời gian hẹn thử đồ']
+  status             fitting_status [not null, default: 'SCHEDULED']
+  notes              text           [null, note: 'Kết quả buổi thử: cần sửa gì, nới/bóp,...']
+  created_at         timestamp      [default: `CURRENT_TIMESTAMP`]
+  updated_at         timestamp      [default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    tailoring_order_id [name: 'idx_fitting_tailoring']
+    fitting_date       [name: 'idx_fitting_date']
+  }
+}
+
+Table payments [note: 'Lịch sử thanh toán — một đơn hàng có thể có nhiều lần thanh toán (trả góp, đặt cọc)'] {
+  id             bigint         [pk, increment]
+  order_id       bigint         [not null, ref: > orders.id, note: 'FK -> orders (CASCADE DELETE)']
+  payment_method payment_method [not null, note: 'Hình thức thanh toán']
+  status         payment_status [not null, default: 'PENDING']
+  amount         numeric(12,2)  [not null, note: 'Số tiền giao dịch']
+  transaction_id varchar(255)   [null, note: 'Mã tham chiếu từ cổng thanh toán (VNPay, MoMo)']
+  created_at     timestamp      [default: `CURRENT_TIMESTAMP`]
+  updated_at     timestamp      [default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    order_id [name: 'idx_payments_order']
+    status   [name: 'idx_payments_status']
+  }
+}
+
+Table returns [note: 'Phiếu ghi nhận khi khách trả lại đồ thuê'] {
+  id                bigint        [pk, increment]
+  order_id          bigint        [not null, ref: > orders.id, note: 'FK -> orders (CASCADE DELETE)']
+  receiver_staff_id bigint        [null, ref: > users.id, note: 'FK -> users (nhân viên tiếp nhận kiểm tra)']
+  return_date       timestamp     [not null, note: 'Ngày/giờ khách thực tế trả đồ']
+  status            return_status [not null, default: 'ON_TIME']
+  late_fee          numeric(12,2) [default: 0, note: 'Tiền phạt trả muộn (tính tự động)']
+  created_at        timestamp     [default: `CURRENT_TIMESTAMP`]
+  updated_at        timestamp     [default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    order_id [name: 'idx_returns_order']
+  }
+}
+
+Table damages [note: 'Chi tiết hư hỏng / mất mát phát hiện khi nhận lại đồ thuê'] {
+  id                  bigint          [pk, increment]
+  return_id           bigint          [not null, ref: > returns.id, note: 'FK -> returns (CASCADE DELETE)']
+  product_item_id     bigint          [not null, ref: > product_items.id, note: 'FK -> product_items (sản phẩm vật lý bị hỏng)']
+  description         text            [not null, note: 'Mô tả chi tiết vị trí và tình trạng hư hại']
+  repair_cost         numeric(12,2)   [not null, default: 0, note: 'Chi phí sửa chữa hoặc bồi thường']
+  charged_to_customer boolean         [default: true, note: 'Có thu phí phạt từ khách hàng không']
+  severity            damage_severity [not null, default: 'MINOR', note: 'Mức độ nghiêm trọng của hư hại']
+  created_at          timestamp       [default: `CURRENT_TIMESTAMP`]
+  updated_at          timestamp       [default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    return_id       [name: 'idx_damages_return']
+    product_item_id [name: 'idx_damages_product']
+  }
+}
+
+Table staff_points [note: 'Điểm thi đua và xếp hạng của nhân viên — mỗi nhân viên có 1 bản ghi duy nhất'] {
+  id             bigint      [pk, increment]
+  user_id        bigint      [not null, unique, ref: > users.id, note: 'FK -> users (1-1 với nhân viên)']
+  total_points   integer     [not null, default: 0, note: 'Tổng điểm tích lũy từ trước đến nay']
+  weekly_points  integer     [not null, default: 0, note: 'Điểm trong tuần hiện tại (reset mỗi tuần)']
+  monthly_points integer     [not null, default: 0, note: 'Điểm trong tháng hiện tại (reset mỗi tháng)']
+  level          staff_level [not null, default: 'BRONZE', note: 'Cấp bậc thi đua']
+  week_start     date        [null, note: 'Ngày bắt đầu tuần tính điểm hiện tại']
+  month_start    date        [null, note: 'Ngày bắt đầu tháng tính điểm hiện tại']
+  updated_at     timestamp   [default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    weekly_points  [name: 'idx_staff_points_weekly']
+    total_points   [name: 'idx_staff_points_total']
+  }
+}
+
+Table point_transactions [note: 'Lịch sử từng biến động điểm thi đua của nhân viên'] {
+  id          bigint       [pk, increment]
+  user_id     bigint       [not null, ref: > users.id, note: 'FK -> users (nhân viên nhận điểm)']
+  action      varchar(100) [not null, note: 'Hành động: COMPLETED_ORDER, RECEIVED_FEEDBACK,...']
+  points      integer      [not null, note: 'Số điểm cộng (+) hoặc trừ (-)']
+  description varchar(500) [null, note: 'Mô tả chi tiết sự kiện tạo điểm']
+  created_at  timestamp    [default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    user_id    [name: 'idx_point_tx_user']
+    created_at [name: 'idx_point_tx_created']
+  }
+}
+
+Table audit_logs [note: 'Nhật ký kiểm toán hệ thống — lưu vết mọi hành động dữ liệu quan trọng'] {
+  id             bigint       [pk, increment]
+  user_id        bigint       [null, ref: > users.id, note: 'FK -> users (SET NULL khi user bị xóa)']
+  user_email     varchar(255) [null, note: 'Email lưu riêng để đối chiếu nhanh khi user bị xóa']
+  action         varchar(255) [not null, note: 'Loại hành động: UPDATE_USER_ROLE, DELETE_ORDER,...']
+  entity_name    varchar(255) [null, note: 'Tên thực thể bị tác động: User, Order,...']
+  entity_id      varchar(255) [null, note: 'ID của thực thể bị tác động']
+  details        text         [null, note: 'Ghi chú mô tả hành động']
+  previous_value text         [null, note: 'Bản chụp JSON giá trị CŨ trước khi thay đổi (hỗ trợ Undo)']
+  new_value      text         [null, note: 'Bản chụp JSON giá trị MỚI sau khi thay đổi']
+  ip_address     varchar(45)  [null, note: 'Địa chỉ IP của người thực hiện']
+  is_reverted    boolean      [default: false, note: 'Đã hoàn tác (Undo) hành động này chưa']
+  reverted_by    bigint       [null, note: 'ID người thực hiện hoàn tác']
+  reverted_at    timestamp    [null, note: 'Thời điểm hoàn tác']
+  created_at     timestamp    [default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    user_id               [name: 'idx_audit_user']
+    action                [name: 'idx_audit_action']
+    (entity_name, entity_id) [name: 'idx_audit_entity']
+    created_at            [name: 'idx_audit_created']
+  }
+}
+
+// ─── TABLE GROUPS (Phân nhóm bảng trên giao diện) ────────────
+
+TableGroup auth_and_user [color: #3b82f6] {
+  users
+  password_reset_tokens
+  customer_measurements
+}
+
+TableGroup product_catalog [color: #10b981] {
+  categories
+  products
+  product_items
+}
+
+TableGroup order_management [color: #f59e0b] {
+  orders
+  order_items
+  payments
+}
+
+TableGroup tailoring_workflow [color: #8b5cf6] {
+  tailoring_orders
+  fitting_sessions
+}
+
+TableGroup return_and_damage [color: #ef4444] {
+  returns
+  damages
+}
+
+TableGroup gamification_and_audit [color: #64748b] {
+  staff_points
+  point_transactions
+  audit_logs
+}
