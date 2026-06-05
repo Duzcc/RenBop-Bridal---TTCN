@@ -231,7 +231,7 @@ const Cart = () => {
 
                     {/* ── Order Summary Column ── */}
                     <div className="w-full lg:col-span-4">
-                        <div className="card-dark p-8 lg:p-10 sticky top-36 shadow-[0_24px_60px_rgba(10,22,18,0.25)] rounded-sm text-[var(--silk)]">
+                        <div className="card-dark p-8 lg:p-10 sticky top-36 shadow-[0_24px_60px_rgba(10,22,18,0.25)] rounded-sm text-white">
                             <h2 className="font-serif text-2xl text-[var(--gold)] italic mb-8 pb-6 border-b border-[var(--gold)]/20">
                                 Đơn Hàng Của Bạn
                             </h2>
@@ -242,12 +242,12 @@ const Cart = () => {
                                     <div key={item.cartItemId} className="flex items-center justify-between gap-4 text-xs">
                                         <div className="flex items-center gap-3 min-w-0">
                                             <span className="w-1.5 h-1.5 rounded-full bg-[var(--gold)] shrink-0 animate-pulse" />
-                                            <span className="font-sans text-[var(--silk)]/70 truncate">
+                                            <span className="font-sans text-white/70 truncate">
                                                 {item.product?.name || item.name}
                                                 {item.quantity > 1 && <span className="ml-1.5 text-[var(--gold)] font-bold">×{item.quantity}</span>}
                                             </span>
                                         </div>
-                                        <span className="font-sans text-[var(--silk)]/80 shrink-0 font-medium">
+                                        <span className="font-sans text-white/80 shrink-0 font-medium">
                                             {formatPrice(item.price * item.quantity)}
                                         </span>
                                     </div>
@@ -259,11 +259,11 @@ const Cart = () => {
 
                             {/* Subtotal */}
                             <div className="flex justify-between items-center mb-3">
-                                <span className="font-sans text-sm text-[var(--silk)]/50">Tạm tính</span>
-                                <span className="font-sans text-sm text-[var(--silk)] font-semibold">{formatPrice(subtotal)}</span>
+                                <span className="font-sans text-sm text-white/50">Tạm tính</span>
+                                <span className="font-sans text-sm text-white font-semibold">{formatPrice(subtotal)}</span>
                             </div>
                             <div className="flex justify-between items-center mb-6">
-                                <span className="font-sans text-sm text-[var(--silk)]/50">Giao hàng & bảo hiểm</span>
+                                <span className="font-sans text-sm text-white/50">Giao hàng & bảo hiểm</span>
                                 <span className="font-sans text-xs text-[var(--gold)] italic font-semibold">Tính khi thanh toán</span>
                             </div>
 
@@ -273,7 +273,7 @@ const Cart = () => {
                                     <Sparkles size={13} className="text-[var(--gold)]" />
                                     <p className="font-serif text-xs text-[var(--gold-light)] italic font-bold">Dịch Vụ Cao Cấp Đi Kèm:</p>
                                 </div>
-                                <ul className="text-[10px] font-sans text-[var(--silk)]/60 space-y-1.5 list-disc pl-4 leading-relaxed">
+                                <ul className="text-[10px] font-sans text-white/60 space-y-1.5 list-disc pl-4 leading-relaxed">
                                     <li>Ủi hấp hơi nước chuyên dụng trước khi bàn giao.</li>
                                     <li>Tặng kèm túi bọc bảo quản váy cưới chống bụi ẩm.</li>
                                     <li>Hỗ trợ chỉnh sửa số đo miễn phí 1 lần tại Showroom.</li>
@@ -282,7 +282,7 @@ const Cart = () => {
 
                             {/* Total */}
                             <div className="border-t border-[var(--gold)]/20 pt-6 mb-8 flex justify-between items-center">
-                                <span className="font-serif text-xl text-[var(--silk)] italic">Tổng tiền</span>
+                                <span className="font-serif text-xl text-white italic">Tổng tiền</span>
                                 <span className="font-sans text-2xl font-bold text-gold-shimmer">
                                     {formatPrice(subtotal)}
                                 </span>
@@ -299,11 +299,11 @@ const Cart = () => {
 
                             {/* Trust badges */}
                             <div className="mt-8 pt-6 border-t border-[var(--gold)]/10 space-y-4">
-                                <div className="flex items-center gap-3 text-[var(--silk)]/40">
+                                <div className="flex items-center gap-3 text-white/40">
                                     <Lock size={12} className="text-[var(--gold)]" />
                                     <span className="font-sans text-[9px] tracking-widest uppercase font-semibold">Bảo mật SSL 256-Bit</span>
                                 </div>
-                                <div className="flex items-center gap-3 text-[var(--silk)]/40">
+                                <div className="flex items-center gap-3 text-white/40">
                                     <ShieldCheck size={12} className="text-[var(--gold)]" />
                                     <span className="font-sans text-[9px] tracking-widest uppercase font-semibold">100% Chính hãng Renbop Couture</span>
                                 </div>

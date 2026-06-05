@@ -55,10 +55,11 @@ public class AuthService {
                 .email(request.getEmail().toLowerCase())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .role(User.Role.CUSTOMER)
+                .isVerified(false)
                 .build();
 
         user = userRepository.save(user);
-        return buildAuthResponse(user);
+        return generateAndSendVerificationCode(user);
     }
 
     @Transactional
@@ -82,7 +83,13 @@ public class AuthService {
 
         loginAttemptService.loginSucceeded(emailKey);
 
-        if (user.is2FaEnabled()) {
+        // Nếu tài khoản chưa được xác thực email đăng ký, bắt buộc xác thực
+        if (!user.isVerified()) {
+            return generateAndSendVerificationCode(user);
+        }
+
+        // Admin luôn bắt buộc 2FA, hoặc User tự bật 2FA
+        if (user.getRole() == User.Role.ADMIN || user.is2FaEnabled()) {
             return generateAndSend2FaCode(user);
         }
 
@@ -97,7 +104,7 @@ public class AuthService {
 
         log.info("[2FA OTP] Mã xác nhận 2FA của user {} là: {}", user.getEmail(), otp);
 
-        String targetEmail = user.getRole() == User.Role.ADMIN ? adminFallbackEmail : user.getEmail();
+        String targetEmail = user.getEmail();
 
         // Send OTP via email
         emailService.sendCustomEmail(
@@ -105,6 +112,34 @@ public class AuthService {
             "Mã xác nhận 2FA",
             "Mã xác nhận 2FA - Renbo Bridal", 
             "<p style='font-size:16px;'>Mã OTP của bạn là: <strong style='font-size:24px;color:#c8a96e;letter-spacing:2px;'>" + otp + "</strong></p><p>Mã này sẽ hết hạn sau 5 phút.</p>"
+        );
+
+        String tempToken = jwtUtil.generateTempToken(user.getId(), user.getEmail(), user.getRole().name());
+
+        return AuthResponse.builder()
+                .requires2Fa(true)
+                .tempToken(tempToken)
+                .build();
+    }
+
+    private AuthResponse generateAndSendVerificationCode(User user) {
+        String otp = String.format("%06d", new Random().nextInt(999999));
+        user.setTwoFactorCode(otp);
+        user.setTwoFactorExpiry(Instant.now().plus(5, ChronoUnit.MINUTES));
+        userRepository.save(user);
+
+        log.info("[Registration OTP] Mã xác nhận đăng ký của user {} là: {}", user.getEmail(), otp);
+
+        String targetEmail = user.getEmail();
+
+        // Send OTP via email
+        emailService.sendCustomEmail(
+            targetEmail, 
+            "Xác thực tài khoản mới",
+            "Xác thực tài khoản mới - Renbo Bridal", 
+            "<p style='font-size:16px;'>Cảm ơn bạn đã đăng ký tài khoản tại Renbo Bridal.</p>" +
+            "<p style='font-size:16px;'>Mã OTP xác thực tài khoản của bạn là: <strong style='font-size:24px;color:#c8a96e;letter-spacing:2px;'>" + otp + "</strong></p>" +
+            "<p>Mã này sẽ hết hạn sau 5 phút.</p>"
         );
 
         String tempToken = jwtUtil.generateTempToken(user.getId(), user.getEmail(), user.getRole().name());
@@ -136,6 +171,7 @@ public class AuthService {
         // OTP valid, clear it and return full token
         user.setTwoFactorCode(null);
         user.setTwoFactorExpiry(null);
+        user.setVerified(true);
         userRepository.save(user);
 
         return buildAuthResponse(user);
@@ -223,7 +259,7 @@ public class AuthService {
         passwordResetTokenRepository.save(resetToken);
 
         // Gửi email
-        String targetEmail = user.getRole() == User.Role.ADMIN ? adminFallbackEmail : user.getEmail();
+        String targetEmail = user.getEmail();
         emailService.sendPasswordResetEmail(targetEmail, resetToken.getToken());
     }
 
@@ -263,6 +299,7 @@ public class AuthService {
                 .email(user.getEmail())
                 .role(user.getRole().name())
                 .is2FaEnabled(user.is2FaEnabled())
+                .isVerified(user.isVerified())
                 .build();
     }
 }

@@ -1,9 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
+import { useAuth } from '../../context/AuthContext';
+import { apiClient } from '../../utils/apiClient';
 import { Calendar, Clock, MapPin, Sparkles, CheckCircle2, ChevronDown } from 'lucide-react';
 
 const HomeAppointmentBooking = () => {
+    const { user, isAuthenticated } = useAuth();
+    const navigate = useNavigate();
     const [ref, isVisible] = useScrollReveal(0.15);
     const [bookingSuccess, setBookingSuccess] = useState(false);
     const [form, setForm] = useState({
@@ -18,20 +23,63 @@ const HomeAppointmentBooking = () => {
         notes: ''
     });
 
-    const handleSubmit = (e) => {
+    useEffect(() => {
+        if (user) {
+            setForm(prev => ({
+                ...prev,
+                fullName: user.fullName || '',
+                phone: user.phoneNumber || ''
+            }));
+        }
+    }, [user]);
+
+    const handleSubmit = async (e) => {
         e.preventDefault();
+        if (!isAuthenticated) {
+            alert('Vui lòng đăng nhập trước khi đặt lịch hẹn thử váy.');
+            navigate('/login', { state: { from: '/' } });
+            return;
+        }
         if (!form.fullName || !form.phone || !form.date || !form.time) {
             alert('Vui lòng nhập đầy đủ các trường thông tin bắt buộc.');
             return;
         }
-        // Mock successful registration
-        setBookingSuccess(true);
+        try {
+            const localDateTimeStr = `${form.date}T${form.time}:00`;
+            const fittingDate = new Date(localDateTimeStr).toISOString();
+
+            // Construct notes to contain other form fields
+            const serviceInfo = `Dịch vụ quan tâm: ${form.service} | Ngân sách: ${form.budget} | Dáng váy: ${form.silhouette}`;
+            const combinedNotes = form.notes ? `${serviceInfo} | Ghi chú thêm: ${form.notes}` : serviceInfo;
+
+            const payload = {
+                customerName: form.fullName,
+                customerPhone: form.phone,
+                showroom: form.showroom,
+                fittingDate,
+                notes: combinedNotes
+            };
+
+            const res = await apiClient('/fitting-sessions', {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+
+            if (res.success) {
+                setBookingSuccess(true);
+            } else {
+                alert(res.message || 'Đặt lịch thất bại. Vui lòng thử lại.');
+            }
+        } catch (err) {
+            console.error('Lỗi khi đặt lịch hẹn:', err);
+            alert(err.message || 'Có lỗi xảy ra khi kết nối hệ thống. Vui lòng thử lại.');
+        }
     };
 
     const handleReset = () => {
         setForm({
-            fullName: '',
-            phone: '',
+            fullName: user?.fullName || '',
+            phone: user?.phoneNumber || '',
             date: '',
             time: '',
             showroom: 'Hanoi Flagship',
@@ -83,14 +131,7 @@ const HomeAppointmentBooking = () => {
                                 <MapPin size={16} className="text-[#e2c08a] shrink-0" />
                                 <div>
                                     <p className="font-bold text-white leading-none mb-1">Showroom Hà Nội</p>
-                                    <p className="text-white/60 leading-none">99 Trần Hòa, Định Công, Hoàng Mai</p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-3 text-xs">
-                                <MapPin size={16} className="text-[#e2c08a] shrink-0" />
-                                <div>
-                                    <p className="font-bold text-white leading-none mb-1">Boutique Nam Định</p>
-                                    <p className="text-white/60 leading-none">Giao Thủy, Nam Định</p>
+                                    <p className="text-white/60 leading-none">99 Trần Hòa, Hoàng Mai, Hà Nội</p>
                                 </div>
                             </div>
                         </div>
@@ -148,8 +189,7 @@ const HomeAppointmentBooking = () => {
                                                         onChange={(e) => setForm({ ...form, showroom: e.target.value })}
                                                         className="w-full p-3 border border-gray-200 text-sm focus:border-champagne focus:outline-none bg-white font-sans text-charcoal appearance-none rounded-lg cursor-pointer"
                                                     >
-                                                        <option value="Hanoi Flagship">Hà Nội (99 Trần Hòa)</option>
-                                                        <option value="Nam Dinh Boutique">Nam Định (Giao Thủy)</option>
+                                                        <option value="Hanoi Flagship">Hà Nội — 99 Trần Hòa, Hoàng Mai</option>
                                                     </select>
                                                     <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                                                 </div>
@@ -280,7 +320,7 @@ const HomeAppointmentBooking = () => {
 
                                     <div className="bg-[#c9a96e]/5 border border-[#c9a96e]/15 p-6 rounded-2xl max-w-md mx-auto text-left space-y-3 font-sans text-sm text-charcoal-light">
                                         <p><strong>Khách hàng:</strong> {form.fullName}</p>
-                                        <p><strong>Showroom hẹn:</strong> {form.showroom === 'Hanoi Flagship' ? 'Hà Nội (99 Trần Hòa)' : 'Nam Định (Giao Thủy)'}</p>
+                                        <p><strong>Showroom hẹn:</strong> Hà Nội — 99 Trần Hòa, Hoàng Mai</p>
                                         <p><strong>Lịch hẹn:</strong> {form.date} lúc {form.time}</p>
                                         <p><strong>Dịch vụ quan tâm:</strong> {form.service} ({form.silhouette} - Ngân sách: {form.budget})</p>
                                     </div>

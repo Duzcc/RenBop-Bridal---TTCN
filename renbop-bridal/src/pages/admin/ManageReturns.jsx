@@ -2,11 +2,12 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { apiClient } from '../../utils/apiClient';
 import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../context/AuthContext';
 import {
     Loader2, RefreshCw, RotateCcw, Search, X, 
     ChevronRight, Calendar, User, Package,
     ShieldAlert, CreditCard, ChevronDown, CheckCircle2,
-    Clock, Ban, Filter, AlertTriangle
+    Clock, Ban, Filter, AlertTriangle, Trash2
 } from 'lucide-react';
 import Pagination from '../../components/admin/Pagination';
 import DateFilter from '../../components/admin/DateFilter';
@@ -18,7 +19,17 @@ const STATUS_CONFIG = {
     DAMAGED: { label: 'Hư hỏng',  color: 'bg-red-50     text-red-700     border-red-200',      dot: '#ef4444' },
 };
 
+const SEVERITY_CONFIG = {
+    MINOR: { label: 'Nhẹ', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+    MODERATE: { label: 'Trung bình', color: 'bg-amber-50 text-amber-700 border-amber-200' },
+    SEVERE: { label: 'Nặng', color: 'bg-orange-50 text-orange-700 border-orange-200' },
+    LOST: { label: 'Mất/Hỏng', color: 'bg-red-50 text-red-700 border-red-200' }
+};
+
 const ManageReturns = () => {
+    const { user } = useAuth();
+    const isAdmin = user?.role === 'ADMIN' || user?.role === 'ROLE_ADMIN';
+
     const [returns, setReturns] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch]   = useState('');
@@ -34,6 +45,57 @@ const ManageReturns = () => {
     const [showDamageForm, setShowDamageForm] = useState(false);
     const [damageForm, setDamageForm] = useState({ productItemId: '', description: '', repairCost: '', severity: 'MINOR', chargedToCustomer: true });
     const [submittingDamage, setSubmittingDamage] = useState(false);
+
+    const getEstimatedRepairCost = (itemId, severity) => {
+        if (!itemId || !selected?.rentedItems) return 0;
+        const item = selected.rentedItems.find(i => i.productItemId.toString() === itemId.toString());
+        if (!item) return 0;
+        
+        const price = item.unitPrice || 0;
+        switch (severity) {
+            case 'MINOR': return Math.round(price * 0.05);
+            case 'MODERATE': return Math.round(price * 0.20);
+            case 'SEVERE': return Math.round(price * 0.50);
+            case 'LOST': return price;
+            default: return 0;
+        }
+    };
+
+    const handleDamageFormChange = (field, value) => {
+        setDamageForm(prev => {
+            const next = { ...prev, [field]: value };
+            
+            // If they changed productItemId or severity, auto-calc the repairCost
+            if (field === 'productItemId' || field === 'severity') {
+                const est = getEstimatedRepairCost(
+                    field === 'productItemId' ? value : prev.productItemId,
+                    field === 'severity' ? value : prev.severity
+                );
+                next.repairCost = est > 0 ? est.toString() : '';
+            }
+            return next;
+        });
+    };
+
+    const handleDeleteDamage = async (damageId) => {
+        if (!window.confirm('Bạn có chắc chắn muốn xóa báo cáo hư hỏng này không?')) return;
+        try {
+            const res = await apiClient(`/damages/${damageId}`, {
+                method: 'DELETE'
+            });
+            if (res.success) {
+                showToast('✅ Đã xóa báo cáo hư hỏng');
+                fetchReturns();
+                // Update selected details
+                setSelected(prev => ({
+                    ...prev,
+                    damages: prev.damages.filter(d => d.id !== damageId)
+                }));
+            }
+        } catch (err) {
+            showToast(err.message || '❌ Lỗi khi xóa báo cáo hư hại');
+        }
+    };
 
     useEffect(() => { fetchReturns(); }, []);
 
@@ -112,6 +174,11 @@ const ManageReturns = () => {
         if (!dateStr) return '—';
         const d = new Date(dateStr);
         return isNaN(d.getTime()) ? dateStr : d.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    };
+    const formatDateOnly = (dateStr) => {
+        if (!dateStr) return '—';
+        const d = new Date(dateStr);
+        return isNaN(d.getTime()) ? dateStr : d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
     };
 
     return (
@@ -262,6 +329,68 @@ const ManageReturns = () => {
                                 </div>
                             </div>
 
+                            {/* Rented Items List */}
+                            <div className="bg-white rounded-3xl border border-[#e8dfd0] p-6 shadow-sm space-y-4">
+                                <div className="text-[11px] font-black uppercase tracking-widest text-[#9E9288]">
+                                    Danh sách sản phẩm thuê ({selected.rentedItems?.length || 0})
+                                </div>
+                                <div className="space-y-3">
+                                    {selected.rentedItems?.map((item) => {
+                                        // Calculate late days
+                                        const returnDate = selected.returnDate ? new Date(selected.returnDate) : null;
+                                        const endDate = item.rentalEndDate ? new Date(item.rentalEndDate) : null;
+                                        let daysLate = 0;
+                                        if (returnDate && endDate) {
+                                            const d1 = new Date(returnDate.getFullYear(), returnDate.getMonth(), returnDate.getDate());
+                                            const d2 = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+                                            const diff = d1 - d2;
+                                            daysLate = Math.ceil(diff / (1000 * 60 * 60 * 24));
+                                            if (daysLate < 0) daysLate = 0;
+                                        }
+
+                                        return (
+                                            <div key={item.productItemId} className="p-4 bg-[#faf6f0] rounded-2xl border border-[#e8dfd0] flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                                <div className="flex items-start gap-3">
+                                                    <div className="p-2.5 bg-white rounded-xl border border-[#e8dfd0] text-[#BFA06C] shrink-0">
+                                                        <Package size={20} />
+                                                    </div>
+                                                    <div>
+                                                        <div className="font-bold text-[#0D1F1A] text-[14px]">{item.productName}</div>
+                                                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-[11px] text-[#6B6055] font-medium">
+                                                            <span className="font-mono text-[#BFA06C] font-bold">SKU: {item.productSku}</span>
+                                                            <span>•</span>
+                                                            <span>Giá thuê: <span className="text-[#0D1F1A] font-bold">{formatCurrency(item.unitPrice)}</span></span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Timeline / Dates */}
+                                                <div className="flex flex-col items-end gap-1.5 min-w-[200px]">
+                                                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#6B6055]">
+                                                        <Calendar size={12} className="text-[#9E9288]" />
+                                                        <span>{formatDateOnly(item.rentalStartDate)}</span>
+                                                        <ChevronRight size={12} className="text-[#9E9288]" />
+                                                        <span>{formatDateOnly(item.rentalEndDate)}</span>
+                                                    </div>
+                                                    
+                                                    {daysLate > 0 ? (
+                                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold">
+                                                            <Clock size={12} />
+                                                            Trễ {daysLate} ngày
+                                                        </span>
+                                                    ) : (
+                                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
+                                                            <CheckCircle2 size={12} />
+                                                            Trả đúng hạn
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
                             {/* Damage & Fees */}
                             <div className="bg-white rounded-3xl border border-[#e8dfd0] p-6 shadow-sm space-y-4">
                                 <div className="flex justify-between items-center">
@@ -276,7 +405,7 @@ const ManageReturns = () => {
                                     <form onSubmit={handleReportDamage} className="p-5 bg-[#faf6f0] rounded-2xl border border-[#e8dfd0] space-y-4 admin-fade-in">
                                         <div>
                                             <label className="block text-[11px] font-black uppercase tracking-wider text-[#9E9288] mb-1.5">Sản phẩm lỗi</label>
-                                            <select required value={damageForm.productItemId} onChange={e => setDamageForm({...damageForm, productItemId: e.target.value})}
+                                            <select required value={damageForm.productItemId} onChange={e => handleDamageFormChange('productItemId', e.target.value)}
                                                 className="w-full px-3 py-2.5 bg-white border border-[#e8dfd0] rounded-xl text-[13px] font-medium outline-none focus:border-[#BFA06C]">
                                                 <option value="">-- Chọn sản phẩm khách đã thuê --</option>
                                                 {selected.rentedItems?.map(item => (
@@ -288,29 +417,32 @@ const ManageReturns = () => {
                                         </div>
                                         <div>
                                             <label className="block text-[11px] font-black uppercase tracking-wider text-[#9E9288] mb-1.5">Mô tả tình trạng</label>
-                                            <textarea required value={damageForm.description} onChange={e => setDamageForm({...damageForm, description: e.target.value})}
+                                            <textarea required value={damageForm.description} onChange={e => handleDamageFormChange('description', e.target.value)}
                                                 placeholder="VD: Rách gấu váy 5cm, dính rượu vang..." rows={2}
                                                 className="w-full px-3 py-2.5 bg-white border border-[#e8dfd0] rounded-xl text-[13px] font-medium outline-none focus:border-[#BFA06C]" />
                                         </div>
                                         <div>
                                             <label className="block text-[11px] font-black uppercase tracking-wider text-[#9E9288] mb-1.5">Mức độ hư hại</label>
-                                            <select required value={damageForm.severity} onChange={e => setDamageForm({...damageForm, severity: e.target.value})}
+                                            <select required value={damageForm.severity} onChange={e => handleDamageFormChange('severity', e.target.value)}
                                                 className="w-full px-3 py-2.5 bg-white border border-[#e8dfd0] rounded-xl text-[13px] font-medium outline-none focus:border-[#BFA06C]">
-                                                <option value="MINOR">Nhẹ (5% giá trị váy)</option>
-                                                <option value="MODERATE">Trung bình (20% giá trị váy)</option>
-                                                <option value="SEVERE">Nặng (50% giá trị váy)</option>
-                                                <option value="LOST">Mất / Hỏng hoàn toàn (100% giá trị váy)</option>
+                                                <option value="MINOR">Nhẹ (5% giá trị thuê)</option>
+                                                <option value="MODERATE">Trung bình (20% giá trị thuê)</option>
+                                                <option value="SEVERE">Nặng (50% giá trị thuê)</option>
+                                                <option value="LOST">Mất / Hỏng hoàn toàn (100% giá trị thuê)</option>
                                             </select>
+                                            <div className="text-[11px] text-[#9E9288] mt-1 font-medium">
+                                                * Hướng dẫn mức độ: <span className="font-bold">Nhẹ</span> (vết bẩn nhỏ - 5%), <span className="font-bold">Trung bình</span> (vết rách chỉ - 20%), <span className="font-bold">Nặng</span> (rách vải lớn - 50%), <span className="font-bold">Mất/Hỏng</span> (100%).
+                                            </div>
                                         </div>
                                         <div className="flex gap-4">
                                             <div className="flex-1">
                                                 <label className="block text-[11px] font-black uppercase tracking-wider text-[#9E9288] mb-1.5">Phí phạt (Tùy chỉnh - Bỏ trống để tự động tính)</label>
-                                                <input type="number" min="0" value={damageForm.repairCost} onChange={e => setDamageForm({...damageForm, repairCost: e.target.value})}
+                                                <input type="number" min="0" value={damageForm.repairCost} onChange={e => handleDamageFormChange('repairCost', e.target.value)}
                                                     placeholder="Tự động tính dựa theo mức độ" className="w-full px-3 py-2.5 bg-white border border-[#e8dfd0] rounded-xl text-[13px] font-medium outline-none focus:border-[#BFA06C]" />
                                             </div>
                                         </div>
                                         <label className="flex items-center gap-2 cursor-pointer mt-2">
-                                            <input type="checkbox" checked={damageForm.chargedToCustomer} onChange={e => setDamageForm({...damageForm, chargedToCustomer: e.target.checked})} 
+                                            <input type="checkbox" checked={damageForm.chargedToCustomer} onChange={e => handleDamageFormChange('chargedToCustomer', e.target.checked)} 
                                                 className="accent-[#BFA06C] w-4 h-4 rounded" />
                                             <span className="text-[12px] font-bold text-[#0D1F1A]">Thu tiền khách hàng</span>
                                         </label>
@@ -325,9 +457,27 @@ const ManageReturns = () => {
                                     <div className="space-y-3">
                                         {selected.damages.map((d, idx) => (
                                             <div key={idx} className="p-4 bg-red-50 rounded-2xl border border-red-100 flex flex-col gap-2">
-                                                <div className="flex justify-between items-center">
-                                                    <span className="text-[11px] font-black text-red-700 uppercase tracking-tight">SKU: {d.productSku} - {d.severity === 'MINOR' ? 'Nhẹ' : d.severity === 'MODERATE' ? 'Trung bình' : d.severity === 'SEVERE' ? 'Nặng' : d.severity === 'LOST' ? 'Mất/Hỏng' : ''}</span>
-                                                    <span className="text-[13px] font-black text-red-700">{formatCurrency(d.repairCost)}</span>
+                                                <div className="flex justify-between items-start">
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <span className="text-[11px] font-mono font-bold text-red-700 uppercase tracking-tight">
+                                                            SKU: {d.productSku}
+                                                        </span>
+                                                        <span className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[9px] font-black uppercase tracking-wider ${SEVERITY_CONFIG[d.severity]?.color || 'bg-gray-50 text-gray-700 border-gray-200'}`}>
+                                                            {SEVERITY_CONFIG[d.severity]?.label || d.severity}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-[13px] font-black text-red-700">{formatCurrency(d.repairCost)}</span>
+                                                        {isAdmin && (
+                                                            <button 
+                                                                onClick={() => handleDeleteDamage(d.id)}
+                                                                className="p-1 text-red-400 hover:text-red-700 hover:bg-red-100 rounded transition-colors"
+                                                                title="Xóa báo cáo"
+                                                            >
+                                                                <Trash2 size={14} />
+                                                            </button>
+                                                        )}
+                                                    </div>
                                                 </div>
                                                 <p className="text-[12px] text-red-600 font-medium italic">"{d.description}"</p>
                                                 {d.chargedToCustomer && (

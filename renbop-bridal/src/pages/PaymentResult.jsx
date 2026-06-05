@@ -88,7 +88,7 @@ const PaymentResult = () => {
     return (
         <div className="min-h-screen bg-[var(--mist)] flex flex-col lg:flex-row pt-20">
             {/* ── LEFT: Visual Panel ── */}
-            <div className={`w-full lg:w-1/2 relative flex items-center justify-center min-h-[45vh] lg:min-h-screen overflow-hidden border-b lg:border-b-0 lg:border-r border-[var(--gold)]/10 ${
+            <div className={`w-full lg:w-1/2 relative flex items-center justify-center min-h-[45vh] lg:min-h-screen overflow-hidden border-b lg:border-b-0 lg:border-r border-[var(--gold)]/10 text-white ${
                 isSuccess ? 'bg-[var(--noir)]' : 'bg-[#1e0f0f]'
             }`}>
                 {/* Background texture */}
@@ -146,7 +146,7 @@ const PaymentResult = () => {
                             {isSuccess ? 'Giao Dịch Thành Công' : 'Giao Dịch Thất Bại'}
                         </span>
                         <div className="w-8 h-px bg-[var(--gold)]/30 mx-auto my-3" />
-                        <p className="font-sans text-xs text-[var(--silk)]/30 tracking-widest uppercase">
+                        <p className="font-sans text-xs text-white/30 tracking-widest uppercase">
                             {isSuccess ? 'Renbop Bridal — Atelier' : 'Vui lòng thử lại'}
                         </p>
                     </motion.div>

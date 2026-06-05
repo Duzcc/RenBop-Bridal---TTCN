@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { validateEmail, validatePassword, STORAGE_KEYS } from '../utils/authUtils';
-import { apiClient } from '../utils/apiClient';
+import { apiClient, setClientAccessToken, registerAuthCallbacks } from '../utils/apiClient';
 
 // ─── Context ──────────────────────────────────────────────────────────────────
 
@@ -18,29 +18,24 @@ export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [accessToken, setAccessToken] = useState(null);
     const [loading, setLoading] = useState(true);
+
     const _clearSession = () => {
-        localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
-        localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
         localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
         setUser(null);
         setAccessToken(null);
+        setClientAccessToken(null);
     };
 
     // ── Restore session on mount ──
     const fetchCurrentUser = async () => {
         try {
-            const token = localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
-            if (!token) {
-                setLoading(false);
-                return;
-            }
-            
-            // Gọi Backend để xác thực token và lấy thông tin user
-            const response = await apiClient('/auth/me');
+            // Tải lại trang (F5): gọi thẳng /auth/refresh để lấy access token mới bằng Cookie
+            const response = await apiClient('/auth/refresh', { method: 'POST' });
             
             if (response.success && response.data) {
-                setUser(response.data);
-                setAccessToken(token);
+                setUser(response.data.user);
+                setAccessToken(response.data.accessToken);
+                setClientAccessToken(response.data.accessToken);
             } else {
                 _clearSession();
             }
@@ -53,6 +48,18 @@ export const AuthProvider = ({ children }) => {
     };
 
     useEffect(() => {
+        registerAuthCallbacks(
+            (newToken, newUser) => {
+                setAccessToken(newToken);
+                setClientAccessToken(newToken);
+                if (newUser) {
+                    setUser(newUser);
+                }
+            },
+            () => {
+                _clearSession();
+            }
+        );
         fetchCurrentUser();
     }, []);
 
@@ -85,15 +92,17 @@ export const AuthProvider = ({ children }) => {
                 body: JSON.stringify(requestData)
             });
             
-            // Backend trả về AuthResponse { accessToken, refreshToken, user }
             const authData = response.data;
             
-            localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, authData.accessToken);
-            localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, authData.refreshToken);
+            if (authData.requires2Fa && authData.tempToken) {
+                return { success: true, requires2Fa: true, tempToken: authData.tempToken };
+            }
+
             localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(authData.user));
 
             setUser(authData.user);
             setAccessToken(authData.accessToken);
+            setClientAccessToken(authData.accessToken);
 
             return { success: true };
         } catch (error) {
@@ -123,12 +132,11 @@ export const AuthProvider = ({ children }) => {
                 return { success: true, requires2Fa: true, tempToken: authData.tempToken };
             }
 
-            localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, authData.accessToken);
-            localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, authData.refreshToken);
             localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(authData.user));
 
             setUser(authData.user);
             setAccessToken(authData.accessToken);
+            setClientAccessToken(authData.accessToken);
 
             return { success: true, role: authData.user.role };
         } catch (error) {
@@ -154,12 +162,11 @@ export const AuthProvider = ({ children }) => {
 
             const authData = response.data;
 
-            localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, authData.accessToken);
-            localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, authData.refreshToken);
             localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(authData.user));
 
             setUser(authData.user);
             setAccessToken(authData.accessToken);
+            setClientAccessToken(authData.accessToken);
 
             return { success: true, role: authData.user.role };
         } catch (error) {
@@ -168,8 +175,14 @@ export const AuthProvider = ({ children }) => {
     };
 
     // ── Logout ──
-    const logout = () => {
-        _clearSession();
+    const logout = async () => {
+        try {
+            await apiClient('/auth/logout', { method: 'POST' });
+        } catch (error) {
+            console.error('Logout error on backend:', error);
+        } finally {
+            _clearSession();
+        }
     };
 
     const isAuthenticated = !!user && !!accessToken;

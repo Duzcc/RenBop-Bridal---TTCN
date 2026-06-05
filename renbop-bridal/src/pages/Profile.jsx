@@ -26,7 +26,7 @@ const formatDate = (iso) => {
 };
 
 // Single measurement card styled like a Haute Couture blueprint
-const MeasurementCard = ({ data }) => {
+const MeasurementCard = ({ data, onEdit, onDelete }) => {
     const isMale = data.gender === 'MALE';
     const fields = isMale ? MALE_FIELDS : FEMALE_FIELDS;
 
@@ -48,9 +48,17 @@ const MeasurementCard = ({ data }) => {
                         )}
                     </div>
                 </div>
-                {data.createdAt && (
-                    <span className="text-[10px] text-[var(--forest)]/40 font-sans tracking-widest uppercase font-semibold">{formatDate(data.createdAt)}</span>
-                )}
+                <div className="flex items-center gap-4">
+                    {data.createdAt && (
+                        <span className="text-[10px] text-[var(--forest)]/40 font-sans tracking-widest uppercase font-semibold">{formatDate(data.createdAt)}</span>
+                    )}
+                    <button onClick={() => onEdit(data)} className="text-[10px] font-sans font-bold uppercase tracking-wider text-[var(--gold)] hover:underline">
+                        Sửa
+                    </button>
+                    <button onClick={() => onDelete(data.id)} className="text-[10px] font-sans font-bold uppercase tracking-wider text-red-500 hover:underline">
+                        Xóa
+                    </button>
+                </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
@@ -80,6 +88,19 @@ const MeasurementCard = ({ data }) => {
     );
 };
 
+const parseNotes = (rawNotes) => {
+    if (!rawNotes) return { isVirtual: false, meetingLink: '', notes: '' };
+    const match = rawNotes.match(/^\[VIRTUAL\] Link: (.*?) \| ([\s\S]*)$/);
+    if (match) {
+        return { isVirtual: true, meetingLink: match[1].trim(), notes: match[2] };
+    }
+    const matchNoNote = rawNotes.match(/^\[VIRTUAL\] Link: (.*?)$/);
+    if (matchNoNote) {
+        return { isVirtual: true, meetingLink: matchNoNote[1].trim(), notes: '' };
+    }
+    return { isVirtual: false, meetingLink: '', notes: rawNotes };
+};
+
 const FITTING_STATUS_MAP = {
     SCHEDULED: { label: 'Đã lên lịch', color: 'bg-amber-50 text-amber-800 border-amber-200' },
     COMPLETED: { label: 'Đã hoàn thành', color: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
@@ -101,6 +122,103 @@ const Profile = () => {
     const [pwForm, setPwForm] = useState({ oldPassword: '', newPassword: '', confirm: '' });
     const [pwStatus, setPwStatus] = useState({ loading: false, msg: '', type: '' });
     const [twoFaLoading, setTwoFaLoading] = useState(false);
+
+    // Measurement Edit/Create States
+    const [isEditing, setIsEditing] = useState(false);
+    const [editForm, setEditForm] = useState({
+        id: null,
+        label: '',
+        gender: 'FEMALE',
+        bust: '',
+        waist: '',
+        hip: '',
+        shoulder: '',
+        armLength: '',
+        note: ''
+    });
+
+    const handleNewMeasurement = () => {
+        setEditForm({
+            id: null,
+            label: 'Số đo của tôi',
+            gender: 'FEMALE',
+            bust: '',
+            waist: '',
+            hip: '',
+            shoulder: '',
+            armLength: '',
+            note: ''
+        });
+        setIsEditing(true);
+    };
+
+    const handleEditMeasurement = (m) => {
+        setEditForm({
+            id: m.id,
+            label: m.label || 'Số đo của tôi',
+            gender: m.gender || 'FEMALE',
+            bust: m.bust || '',
+            waist: m.waist || '',
+            hip: m.hip || '',
+            shoulder: m.shoulder || '',
+            armLength: m.armLength || '',
+            note: m.note || ''
+        });
+        setIsEditing(true);
+    };
+
+    const handleSaveMeasurement = async (e) => {
+        e.preventDefault();
+        try {
+            const body = {
+                label: editForm.label,
+                gender: editForm.gender,
+                bust: editForm.bust !== '' ? parseFloat(editForm.bust) : null,
+                waist: editForm.waist !== '' ? parseFloat(editForm.waist) : null,
+                hip: editForm.hip !== '' ? parseFloat(editForm.hip) : null,
+                shoulder: editForm.shoulder !== '' ? parseFloat(editForm.shoulder) : null,
+                armLength: editForm.armLength !== '' ? parseFloat(editForm.armLength) : null,
+                note: editForm.note || null
+            };
+
+            let res;
+            if (editForm.id) {
+                res = await apiClient(`/measurements/${editForm.id}`, {
+                    method: 'PUT',
+                    body: JSON.stringify(body)
+                });
+            } else {
+                res = await apiClient(`/measurements/user/${user.id}`, {
+                    method: 'POST',
+                    body: JSON.stringify(body)
+                });
+            }
+
+            if (res.success || res.data) {
+                const measureRes = await apiClient(`/measurements/user/${user.id}`);
+                if (measureRes?.data) setMeasurements(measureRes.data);
+                setIsEditing(false);
+            } else {
+                alert(res.message || 'Lỗi khi lưu số đo');
+            }
+        } catch (error) {
+            alert(error.message || 'Lỗi khi lưu số đo');
+        }
+    };
+
+    const handleDeleteMeasurement = async (id) => {
+        if (!window.confirm('Bạn có chắc chắn muốn xóa bản ghi số đo này?')) return;
+        try {
+            const res = await apiClient(`/measurements/${id}`, { method: 'DELETE' });
+            if (res.success) {
+                const measureRes = await apiClient(`/measurements/user/${user.id}`);
+                if (measureRes?.data) setMeasurements(measureRes.data);
+                else setMeasurements([]);
+            }
+        } catch (error) {
+            alert(error.message || 'Lỗi khi xóa số đo');
+        }
+    };
 
     const initials = user?.name
         ? user.name.split(' ').map((n) => n[0]).slice(-2).join('').toUpperCase()
@@ -337,28 +455,47 @@ const Profile = () => {
                                     <div className="space-y-4">
                                         {fittings.map((fit) => {
                                             const statusCfg = FITTING_STATUS_MAP[fit.status] || { label: fit.status, color: 'bg-gray-100 text-gray-800' };
+                                            const parsed = parseNotes(fit.notes);
                                             return (
                                                 <div key={fit.id} className="bg-[var(--mist)] border border-[var(--gold)]/10 rounded-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6 hover:shadow-sm hover:border-[var(--gold)]/30 transition-all duration-300">
-                                                    <div className="space-y-2">
+                                                    <div className="space-y-2 flex-1">
                                                         <div className="flex items-center gap-2 flex-wrap">
-                                                            <span className="font-serif text-lg text-[var(--forest)] italic">{fit.productName || 'Váy cưới Couture'}</span>
+                                                            <span className="font-serif text-lg text-[var(--forest)] italic">{fit.productName || 'Tư vấn thiết kế váy cưới'}</span>
                                                             <span className={`text-[9px] font-sans font-bold px-2 py-0.5 rounded-full border uppercase tracking-wider ${statusCfg.color}`}>
                                                                 {statusCfg.label}
                                                             </span>
                                                         </div>
                                                         
-                                                        <div className="space-y-1 font-sans text-xs text-[var(--forest)]/60">
+                                                        <div className="space-y-1.5 font-sans text-xs text-[var(--forest)]/60">
                                                             <p>
                                                                 Thời gian: <span className="font-semibold text-[var(--forest)]">{new Date(fit.fittingDate).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
                                                             </p>
+                                                            {parsed.isVirtual ? (
+                                                                <div className="space-y-2">
+                                                                    <p>
+                                                                        Hình thức: <span className="font-semibold text-blue-700 bg-blue-50/50 px-2 py-0.5 rounded border border-blue-200">Tư vấn trực tuyến (Online)</span>
+                                                                    </p>
+                                                                    {parsed.meetingLink && (
+                                                                        <a href={parsed.meetingLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[var(--gold)]/30 hover:border-[var(--gold)] rounded-sm text-blue-600 font-bold transition-all text-[11px] mt-1 shadow-xs hover:-translate-y-0.5">
+                                                                            Vào phòng họp trực tuyến (Google Meet/Zoom)
+                                                                        </a>
+                                                                    )}
+                                                                </div>
+                                                            ) : (
+                                                                fit.showroom && (
+                                                                    <p>
+                                                                        Địa điểm: <span className="font-semibold text-[var(--forest)]">{fit.showroom}</span>
+                                                                    </p>
+                                                                )
+                                                            )}
                                                             {fit.staffName && (
                                                                 <p>
                                                                     Chuyên viên tư vấn: <span className="font-semibold text-[var(--forest)]">{fit.staffName}</span>
                                                                 </p>
                                                             )}
-                                                            {fit.notes && (
+                                                            {parsed.notes && (
                                                                 <p className="italic text-[var(--forest)]/40 mt-1">
-                                                                    Ghi chú cô dâu: "{fit.notes}"
+                                                                    Ghi chú cô dâu: "{parsed.notes}"
                                                                 </p>
                                                             )}
                                                         </div>
@@ -373,7 +510,6 @@ const Profile = () => {
                                 )}
                             </motion.div>
                         )}
-
                         {/* Tab 3: Measurements */}
                         {activeTab === 'measurements' && (
                             <motion.div
@@ -386,7 +522,7 @@ const Profile = () => {
                             >
                                 <div className="border-b border-[var(--gold)]/10 pb-4">
                                     <h3 className="font-serif text-xl italic text-[var(--forest)]">Số đo hình thể lưu trữ</h3>
-                                    <p className="text-xs text-[var(--forest)]/40 font-sans mt-1">Dữ liệu số đo may đo được đồng bộ trực tiếp tại xưởng may</p>
+                                    <p className="text-xs text-[var(--forest)]/40 font-sans mt-1">Quản lý và cập nhật số đo hình thể cá nhân cho việc may đo</p>
                                 </div>
 
                                 {measureLoading ? (
@@ -394,6 +530,82 @@ const Profile = () => {
                                         <Loader2 className="animate-spin text-[var(--gold)]" size={24} />
                                         <span className="text-xs font-sans">Đang tải dữ liệu số đo...</span>
                                     </div>
+                                ) : isEditing ? (
+                                    <form onSubmit={handleSaveMeasurement} className="space-y-6">
+                                        <div className="flex justify-between items-center pb-2 border-b border-[var(--gold)]/10">
+                                            <h4 className="font-serif text-lg text-[var(--forest)] italic">
+                                                {editForm.id ? 'Cập nhật số đo' : 'Thêm số đo mới'}
+                                            </h4>
+                                            <button 
+                                                type="button" 
+                                                onClick={() => setIsEditing(false)} 
+                                                className="text-[10px] font-sans font-bold uppercase tracking-wider text-[var(--forest)]/50 hover:text-[var(--gold)]"
+                                            >
+                                                Hủy
+                                            </button>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                            <div className="space-y-1.5">
+                                                <label className="text-[10px] text-[var(--forest)]/60 font-sans font-bold uppercase tracking-widest">Tên nhãn số đo</label>
+                                                <input 
+                                                    type="text" 
+                                                    required 
+                                                    value={editForm.label} 
+                                                    onChange={e => setEditForm({...editForm, label: e.target.value})}
+                                                    className="w-full p-2.5 text-sm bg-transparent border-b border-[var(--gold)]/20 focus:border-[var(--gold)] outline-none transition-colors" 
+                                                    placeholder="Ví dụ: Số đo của tôi, Số đo hè 2026"
+                                                />
+                                            </div>
+
+                                            <div className="space-y-1.5">
+                                                <label className="text-[10px] text-[var(--forest)]/60 font-sans font-bold uppercase tracking-widest">Phân loại số đo</label>
+                                                <select 
+                                                    value={editForm.gender} 
+                                                    onChange={e => setEditForm({...editForm, gender: e.target.value})}
+                                                    className="w-full p-2.5 text-sm bg-transparent border-b border-[var(--gold)]/20 focus:border-[var(--gold)] outline-none transition-colors text-[var(--forest)]"
+                                                >
+                                                    <option value="FEMALE">Số đo Nữ giới (Váy cưới)</option>
+                                                    <option value="MALE">Số đo Nam giới (Vest/Suit)</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+                                            {(editForm.gender === 'MALE' ? MALE_FIELDS : FEMALE_FIELDS).map(({ key, label, unit }) => (
+                                                <div key={key} className="space-y-1.5">
+                                                    <label className="text-[9px] text-[var(--forest)]/60 font-sans font-bold uppercase tracking-widest leading-none block">{label} ({unit})</label>
+                                                    <input 
+                                                        type="number" 
+                                                        step="0.1" 
+                                                        min="0"
+                                                        value={editForm[key]} 
+                                                        onChange={e => setEditForm({...editForm, [key]: e.target.value})}
+                                                        className="w-full p-2.5 text-center text-sm bg-transparent border-b border-[var(--gold)]/20 focus:border-[var(--gold)] outline-none transition-colors font-mono" 
+                                                        placeholder="--"
+                                                    />
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <label className="text-[10px] text-[var(--forest)]/60 font-sans font-bold uppercase tracking-widest">Ghi chú thêm cho chuyên viên</label>
+                                            <textarea 
+                                                rows="3"
+                                                value={editForm.note} 
+                                                onChange={e => setEditForm({...editForm, note: e.target.value})}
+                                                className="w-full p-2.5 text-sm bg-transparent border border-[var(--gold)]/20 focus:border-[var(--gold)] outline-none transition-colors rounded-sm" 
+                                                placeholder="Lưu ý về dáng người, mong muốn ôm sát hay mặc thoải mái..."
+                                            />
+                                        </div>
+
+                                        <button 
+                                            type="submit" 
+                                            className="btn-primary py-3.5 px-8 text-xs flex items-center justify-center gap-2 mt-2 rounded-sm"
+                                        >
+                                            <span>Lưu thông tin số đo</span>
+                                        </button>
+                                    </form>
                                 ) : measurements.length === 0 ? (
                                     <div className="text-center py-16 space-y-4">
                                         <div className="w-16 h-16 bg-[var(--gold)]/5 border border-[var(--gold)]/15 rounded-full flex items-center justify-center mx-auto">
@@ -402,24 +614,54 @@ const Profile = () => {
                                         <div>
                                             <p className="text-sm text-[var(--forest)]/60 font-sans font-semibold">Chưa có số đo lưu trữ</p>
                                             <p className="text-xs text-[var(--forest)]/40 font-sans max-w-sm mx-auto mt-1 leading-relaxed">
-                                                Khi bạn đến các showroom thử đồ, nghệ nhân dựng mẫu của chúng tôi sẽ lấy số đo trực tiếp và ghi lại tại đây.
+                                                Bạn có thể tự nhập số đo hình thể của mình ở đây để phục vụ cho các dịch vụ may đo váy cưới.
                                             </p>
                                         </div>
+                                        <button 
+                                            type="button" 
+                                            onClick={handleNewMeasurement}
+                                            className="inline-block btn-primary py-3.5 px-8 mt-2"
+                                        >
+                                            Tự nhập số đo hình thể
+                                        </button>
                                     </div>
                                 ) : (
                                     <div className="space-y-6">
+                                        <div className="flex justify-end">
+                                            <button 
+                                                type="button" 
+                                                onClick={handleNewMeasurement}
+                                                className="btn-secondary py-2 px-6 text-xs uppercase tracking-wider font-bold"
+                                            >
+                                                Thêm số đo mới
+                                            </button>
+                                        </div>
                                         {femaleMeasurements.length > 0 && (
                                             <div className="space-y-4">
-                                                {femaleMeasurements.map(m => <MeasurementCard key={m.id} data={m} />)}
+                                                {femaleMeasurements.map(m => (
+                                                    <MeasurementCard 
+                                                        key={m.id} 
+                                                        data={m} 
+                                                        onEdit={handleEditMeasurement} 
+                                                        onDelete={handleDeleteMeasurement} 
+                                                    />
+                                                ))}
                                             </div>
                                         )}
                                         {maleMeasurements.length > 0 && (
                                             <div className="space-y-4">
-                                                {maleMeasurements.map(m => <MeasurementCard key={m.id} data={m} />)}
+                                                {maleMeasurements.map(m => (
+                                                    <MeasurementCard 
+                                                        key={m.id} 
+                                                        data={m} 
+                                                        onEdit={handleEditMeasurement} 
+                                                        onDelete={handleDeleteMeasurement} 
+                                                    />
+                                                ))}
                                             </div>
                                         )}
                                         <p className="text-[10px] text-[var(--forest)]/40 font-sans text-center pt-2 italic">
-                                            * Để cập nhật hoặc chỉnh sửa số đo mới nhất, vui lòng liên hệ nghệ nhân phụ trách tại showroom.
+                                            * Bạn có thể tự chỉnh sửa hoặc liên hệ với nghệ nhân tại showroom để đo và đồng bộ lại.
                                         </p>
                                     </div>
                                 )}

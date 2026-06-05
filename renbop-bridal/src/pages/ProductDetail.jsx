@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 import { apiClient } from '../utils/apiClient';
 import { Minus, Plus, ChevronDown, ChevronUp, Calendar, ArrowLeft, Heart, Share2, Check, Star, Ruler, Info, X, Maximize2, Sparkles, MessageSquare } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -70,6 +71,8 @@ const SAMPLE_REVIEWS = [
 /* ── Main Component ──────────────────────────────────────────────── */
 const ProductDetail = () => {
     const { id } = useParams();
+    const navigate = useNavigate();
+    const { user, isAuthenticated } = useAuth();
     const [product, setProduct] = useState(null);
     const [loading, setLoading] = useState(true);
     const [relatedProducts, setRelatedProducts] = useState([]);
@@ -101,11 +104,13 @@ const ProductDetail = () => {
         if (product) {
             setBookingForm(prev => ({
                 ...prev,
+                fullName: user?.fullName || prev.fullName || '',
+                phone: user?.phoneNumber || prev.phone || '',
                 notes: `Tư vấn mẫu váy: ${product.name}`,
-                showroom: 'Showroom Quận 1, TP. HCM'
+                showroom: 'Hà Nội — 99 Trần Hòa, Hoàng Mai'
             }));
         }
-    }, [product]);
+    }, [product, user]);
 
     useEffect(() => {
         const fetchProductData = async () => {
@@ -170,13 +175,44 @@ const ProductDetail = () => {
         setTimeout(() => setCartSuccess(false), 2500);
     };
 
-    const handleBookAppointment = (e) => {
+    const handleBookAppointment = async (e) => {
         e.preventDefault();
+        if (!isAuthenticated) {
+            alert('Vui lòng đăng nhập trước khi đặt lịch hẹn thử váy.');
+            navigate('/login', { state: { from: `/product/${id}` } });
+            return;
+        }
         if (!bookingForm.fullName || !bookingForm.phone || !bookingForm.date || !bookingForm.time || !bookingForm.showroom) {
             alert('Vui lòng điền đầy đủ thông tin bắt buộc.');
             return;
         }
-        setBookingSuccess(true);
+        try {
+            const localDateTimeStr = `${bookingForm.date}T${bookingForm.time}:00`;
+            const fittingDate = new Date(localDateTimeStr).toISOString();
+
+            const payload = {
+                customerName: bookingForm.fullName,
+                customerPhone: bookingForm.phone,
+                showroom: bookingForm.showroom,
+                fittingDate,
+                notes: bookingForm.notes,
+                productId: product.id
+            };
+
+            const res = await apiClient('/fitting-sessions', {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+
+            if (res.success) {
+                setBookingSuccess(true);
+            } else {
+                alert(res.message || 'Đặt lịch thất bại. Vui lòng thử lại.');
+            }
+        } catch (err) {
+            console.error('Lỗi khi đặt lịch hẹn:', err);
+            alert(err.message || 'Có lỗi xảy ra khi kết nối hệ thống. Vui lòng thử lại.');
+        }
     };
 
     /* ── Loading & error states ── */
@@ -942,9 +978,7 @@ const ProductDetail = () => {
                                                 onChange={e => setBookingForm(p => ({ ...p, showroom: e.target.value }))}
                                                 className="w-full p-2.5 border border-charcoal/10 text-xs text-charcoal focus:border-champagne outline-none bg-white transition-colors"
                                             >
-                                                <option value="Showroom Quận 1, TP. HCM">Showroom Quận 1, TP. HCM (Đại lộ Lê Lợi)</option>
-                                                <option value="Showroom Hoàn Kiếm, Hà Nội">Showroom Hoàn Kiếm, Hà Nội (Phố Ngô Quyền)</option>
-                                                <option value="Showroom Hải Châu, Đà Nẵng">Showroom Hải Châu, Đà Nẵng (Đường Bạch Đằng)</option>
+                                                <option value="Hà Nội — 99 Trần Hòa, Hoàng Mai">Hà Nội — 99 Trần Hòa, Hoàng Mai</option>
                                             </select>
                                         </div>
 

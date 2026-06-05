@@ -11,6 +11,7 @@ import com.renbobridal.module.order.repository.TailoringOrderRepository;
 import com.renbobridal.module.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,16 +39,24 @@ public class DashboardService {
     private final TailoringOrderRepository tailoringOrderRepository;
 
     @Transactional(readOnly = true)
-    @Cacheable(value = "dashboardStats", key = "(#from != null ? #from.toString() : 'null') + '-' + (#to != null ? #to.toString() : 'null')")
     public DashboardDto getDashboardStats(Instant from, Instant to) {
-        log.info("Calculating dashboard stats from DB (from={}, to={})...", from, to);
-        long totalUsers    = userRepository.countUsers(from, to);
-        long totalProducts = productRepository.countProducts(from, to);
+        boolean isFiltered = (from != null && to != null);
+        log.info("Calculating dashboard stats (isFiltered={}, from={}, to={})...", isFiltered, from, to);
+
+        // ── Tổng số đơn hàng trong kỳ (hoặc tất cả) ──────────────────────────
         long totalOrders   = orderRepository.countTotalOrders(from, to);
+
+        // ── Tổng doanh thu trong kỳ (hoặc tất cả) ─────────────────────────────
         BigDecimal totalRevenue = Optional.ofNullable(orderRepository.calculateTotalRevenue(from, to))
                 .orElse(BigDecimal.ZERO);
 
-        // Status counts
+        // ── Số khách hàng mới trong kỳ (chỉ role CUSTOMER) ───────────────────
+        long totalUsers = userRepository.countCustomers(from, to);
+
+        // ── Tổng số sản phẩm (luôn luôn là tổng, không lọc theo ngày) ─────────
+        long totalProducts = productRepository.count();
+
+        // ── Trạng thái đơn hàng trong kỳ ─────────────────────────────────────
         List<Object[]> counts = orderRepository.countOrdersByStatus(from, to);
         Map<String, Long> statusCounts = new HashMap<>();
         for (Object[] row : counts) {
@@ -59,8 +68,14 @@ public class DashboardService {
             statusCounts.putIfAbsent(status.name(), 0L);
         }
 
-        // Recent orders (top 7, not cancelled)
-        List<Order> recentOrdersList = orderRepository.findTop7ByStatusNotOrderByCreatedAtDesc(Order.Status.CANCELLED);
+        // ── Đơn hàng gần đây trong kỳ ────────────────────────────────────────
+        List<Order> recentOrdersList;
+        if (isFiltered) {
+            recentOrdersList = orderRepository.findRecentOrdersInPeriod(from, to,
+                    org.springframework.data.domain.PageRequest.of(0, 7));
+        } else {
+            recentOrdersList = orderRepository.findTop7ByStatusNotOrderByCreatedAtDesc(Order.Status.CANCELLED);
+        }
         List<DashboardDto.RecentOrderDto> recentOrders = recentOrdersList.stream()
                 .map(o -> DashboardDto.RecentOrderDto.builder()
                         .id(o.getId())
@@ -72,23 +87,31 @@ public class DashboardService {
                         .build())
                 .collect(Collectors.toList());
 
-        // Today stats (Vietnam timezone)
+        // ── Thống kê hôm nay (luôn luôn là hôm nay, không phụ thuộc filter) ──
         ZonedDateTime todayStart = LocalDate.now(VN_ZONE).atStartOfDay(VN_ZONE);
         ZonedDateTime todayEnd   = todayStart.plusDays(1);
         Instant todayStartInst   = todayStart.toInstant();
         Instant todayEndInst     = todayEnd.toInstant();
 
-        long todayOrders      = orderRepository.countByCreatedAtBetween(todayStartInst, todayEndInst);
-        BigDecimal todayRev   = Optional.ofNullable(orderRepository.calculateRevenueBetween(todayStartInst, todayEndInst))
+        long todayOrders   = orderRepository.countByCreatedAtBetween(todayStartInst, todayEndInst);
+        BigDecimal todayRev = Optional.ofNullable(
+                orderRepository.calculateRevenueBetween(todayStartInst, todayEndInst))
                 .orElse(BigDecimal.ZERO);
-        long pendingOrders    = orderRepository.countByStatus(Order.Status.PENDING);
+        long pendingOrders = orderRepository.countByStatus(Order.Status.PENDING);
 
-        // Upcoming fittings (next 7 days)
-        Instant now       = Instant.now();
-        Instant sevenDays = now.plus(7, java.time.temporal.ChronoUnit.DAYS);
-        long upcomingFit  = fittingSessionRepository.countUpcomingFittings(now, sevenDays);
-        List<FittingSession> upcomingFitList = fittingSessionRepository.findUpcomingFittings(now, sevenDays);
-        List<DashboardDto.FittingDto> fitDtos = upcomingFitList.stream().map(f -> 
+        // ── Lịch hẹn thử váy trong kỳ hoặc 7 ngày tới ───────────────────────
+        long upcomingFit;
+        List<FittingSession> upcomingFitList;
+        if (isFiltered) {
+            upcomingFit    = fittingSessionRepository.countFittingsInPeriod(from, to);
+            upcomingFitList = fittingSessionRepository.findFittingsInPeriod(from, to);
+        } else {
+            Instant now       = Instant.now();
+            Instant sevenDays = now.plus(7, java.time.temporal.ChronoUnit.DAYS);
+            upcomingFit     = fittingSessionRepository.countUpcomingFittings(now, sevenDays);
+            upcomingFitList = fittingSessionRepository.findUpcomingFittings(now, sevenDays);
+        }
+        List<DashboardDto.FittingDto> fitDtos = upcomingFitList.stream().map(f ->
             DashboardDto.FittingDto.builder()
                 .id(f.getId())
                 .fittingDate(f.getFittingDate() != null ? f.getFittingDate().toString() : null)
@@ -98,11 +121,16 @@ public class DashboardService {
                 .build()
         ).collect(Collectors.toList());
 
-        // Active tailoring orders (not DONE)
+        // ── Phiếu may đo đang thực hiện (luôn luôn tính tất cả) ─────────────
         long activeTailoring = tailoringOrderRepository.countByStatusNot(TailoringOrder.Status.DONE);
 
-        // Revenue chart — last 7 days by default
-        List<DashboardDto.DailyRevenueDto> chart = buildRevenueChart(7);
+        // ── Biểu đồ doanh thu: dùng kỳ lọc nếu có, ngược lại 7 ngày gần nhất ─
+        List<DashboardDto.DailyRevenueDto> chart;
+        if (isFiltered) {
+            chart = getCustomRevenueChart(from, to);
+        } else {
+            chart = buildRevenueChart(7);
+        }
 
         return DashboardDto.builder()
                 .totalUsers(totalUsers)
@@ -138,8 +166,9 @@ public class DashboardService {
     }
 
     public List<DashboardDto.DailyRevenueDto> getCustomRevenueChart(Instant from, Instant to) {
-        // Calculate days between from and to for filling missing days
-        long daysBetween = java.time.Duration.between(from, to).toDays();
+        LocalDate startDate = from.atZone(VN_ZONE).toLocalDate();
+        LocalDate endDate   = to.atZone(VN_ZONE).toLocalDate();
+        long daysBetween    = java.time.temporal.ChronoUnit.DAYS.between(startDate, endDate) + 1;
         if (daysBetween <= 0) daysBetween = 1;
         return generateRevenueChart(from, to, (int) daysBetween);
     }

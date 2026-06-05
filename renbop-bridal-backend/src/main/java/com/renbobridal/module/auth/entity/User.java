@@ -49,6 +49,10 @@ public class User {
     @Builder.Default
     private boolean is2FaEnabled = false;
 
+    @Column(name = "is_verified", nullable = false)
+    @Builder.Default
+    private boolean isVerified = false;
+
     @Column(name = "two_factor_code", length = 6)
     private String twoFactorCode;
 

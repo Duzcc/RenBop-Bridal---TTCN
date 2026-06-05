@@ -27,6 +27,9 @@ public class ReturnDto {
         private Long productItemId;
         private String productSku;
         private String productName;
+        private java.math.BigDecimal unitPrice;
+        private String rentalStartDate;
+        private String rentalEndDate;
     }
 
     @Data

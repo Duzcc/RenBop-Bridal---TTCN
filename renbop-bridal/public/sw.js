@@ -68,11 +68,12 @@ self.addEventListener('fetch', (event) => {
                     });
                 }
                 return networkResponse;
-            }).catch(() => {
+            }).catch((err) => {
                 // Return offline page if navigation fails
                 if (event.request.mode === 'navigate') {
                     return caches.match(OFFLINE_URL);
                 }
+                throw err;
             });
             return cachedResponse || fetchPromise;
         })

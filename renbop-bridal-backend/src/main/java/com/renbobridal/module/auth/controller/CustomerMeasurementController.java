@@ -38,8 +38,8 @@ public class CustomerMeasurementController {
     }
 
     @PostMapping("/user/{userId}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
-    @Operation(summary = "[Admin/Staff] Add new measurements for a user")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF') or @securityService.isCurrentUser(#userId)")
+    @Operation(summary = "Add new measurements for a user")
     public ResponseEntity<ApiResponse<CustomerMeasurementDto>> addMeasurement(
             @PathVariable Long userId,
             @Valid @RequestBody CustomerMeasurementRequest request) {
@@ -49,8 +49,8 @@ public class CustomerMeasurementController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
-    @Operation(summary = "[Admin/Staff] Update measurements")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF') or @securityService.isMeasurementOwner(#id)")
+    @Operation(summary = "Update measurements")
     public ResponseEntity<ApiResponse<CustomerMeasurementDto>> updateMeasurement(
             @PathVariable Long id,
             @Valid @RequestBody CustomerMeasurementRequest request) {
@@ -58,8 +58,8 @@ public class CustomerMeasurementController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "[Admin] Delete measurement record")
+    @PreAuthorize("hasRole('ADMIN') or @securityService.isMeasurementOwner(#id)")
+    @Operation(summary = "Delete measurement record")
     public ResponseEntity<ApiResponse<Void>> deleteMeasurement(@PathVariable Long id) {
         measurementService.deleteMeasurement(id);
         return ResponseEntity.ok(ApiResponse.ok("Xóa số đo thành công"));

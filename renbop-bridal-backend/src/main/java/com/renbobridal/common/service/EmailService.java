@@ -33,18 +33,17 @@ public class EmailService {
     // 1. Đặt lại mật khẩu
     // ─────────────────────────────────────────────────────────────────────
     public void sendPasswordResetEmail(String to, String token) {
-        String resetUrl = frontendUrl + "/reset-password?token=" + token;
         String html = buildBaseTemplate(
             "Đặt lại mật khẩu",
             "<p style='font-size:15px;color:#555;'>Bạn đã yêu cầu đặt lại mật khẩu tài khoản Renbo Bridal.</p>" +
-            "<p style='font-size:15px;color:#555;'>Nhấn vào nút bên dưới để tiếp tục. Link sẽ hết hạn sau <strong>15 phút</strong>.</p>" +
+            "<p style='font-size:15px;color:#555;'>Dưới đây là mã xác thực OTP của bạn để đặt lại mật khẩu. Mã có hiệu lực trong <strong>15 phút</strong>:</p>" +
             "<div style='text-align:center;margin:32px 0;'>" +
-            "  <a href='" + resetUrl + "' style='background:#c8a96e;color:#fff;padding:14px 32px;border-radius:4px;" +
-            "     font-size:14px;font-weight:bold;text-decoration:none;letter-spacing:1px;'>ĐẶT LẠI MẬT KHẨU</a>" +
+            "  <span style='background:#faf6f0;color:#bfa06c;padding:14px 32px;border-radius:8px;" +
+            "     font-size:24px;font-weight:bold;letter-spacing:6px;border:1px dashed #bfa06c;display:inline-block;'>" + token + "</span>" +
             "</div>" +
-            "<p style='font-size:13px;color:#999;'>Nếu bạn không yêu cầu, hãy bỏ qua email này.</p>"
+            "<p style='font-size:13px;color:#999;'>Nếu bạn không yêu cầu hành động này, vui lòng bỏ qua email và bảo mật tài khoản.</p>"
         );
-        sendHtmlEmail(to, "[Renbo Bridal] Đặt lại mật khẩu", html);
+        sendHtmlEmail(to, "[Renbo Bridal] Mã xác thực đặt lại mật khẩu", html);
     }
 
     // ─────────────────────────────────────────────────────────────────────

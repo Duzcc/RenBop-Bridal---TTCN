@@ -58,21 +58,9 @@ const About = () => {
     const showrooms = [
         {
             city: 'Hà Nội',
-            address: '52 Hàng Trống, Hoàn Kiếm',
-            phone: '024 3826 xxxx',
+            address: '99 Trần Hòa, Hoàng Mai',
+            phone: '0378.194.825',
             hours: 'Thứ 2–7: 9:00–19:00 | CN: 10:00–17:00',
-        },
-        {
-            city: 'TP. Hồ Chí Minh',
-            address: '123 Lê Thánh Tôn, Quận 1',
-            phone: '028 3822 xxxx',
-            hours: 'Thứ 2–7: 9:00–19:00 | CN: 10:00–17:00',
-        },
-        {
-            city: 'Nam Định',
-            address: '88 Nguyễn Du, TP. Nam Định',
-            phone: '0228 3xxx xxxx',
-            hours: 'Thứ 2–7: 9:00–18:00',
         },
     ];
 
@@ -134,12 +122,12 @@ const About = () => {
             </section>
 
             {/* ── STATS ──────────────────────────────────────────────── */}
-            <section className="py-20 md:py-24 bg-[var(--noir)] border-y border-[var(--gold)]/10">
+            <section className="py-20 md:py-24 bg-[var(--noir)] border-y border-[var(--gold)]/10 text-white">
                 <div className="container-luxury">
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-12">
                         <StatCard value={15} suffix="+" label="Năm kinh nghiệm" delay={0} />
                         <StatCard value={3000} suffix="+" label="Cô dâu tin tưởng" delay={0.1} />
-                        <StatCard value={3} suffix="" label="Showroom toàn quốc" delay={0.2} />
+                        <StatCard value={1} suffix="" label="Showroom" delay={0.2} />
                         <StatCard value={98} suffix="%" label="Hài lòng tuyệt đối" delay={0.3} />
                     </div>
                 </div>

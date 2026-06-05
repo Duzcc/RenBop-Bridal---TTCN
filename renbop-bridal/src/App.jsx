@@ -18,6 +18,7 @@ import Checkout from './pages/Checkout';
 import PaymentResult from './pages/PaymentResult';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
 import Profile from './pages/Profile';
 import OrderHistory from './pages/OrderHistory';
 
@@ -55,6 +56,7 @@ const App = () => {
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
 
             {/* Admin Protected Routes */}
             <Route path="/admin/*" element={

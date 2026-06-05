@@ -2,6 +2,7 @@ package com.renbobridal.module.order.service;
 
 import com.renbobridal.common.exception.AppException;
 import com.renbobridal.common.exception.ErrorCode;
+import com.renbobridal.module.auth.dto.AuthResponse;
 import com.renbobridal.module.auth.entity.User;
 import com.renbobridal.module.auth.repository.UserRepository;
 import com.renbobridal.module.order.dto.FittingSessionRequest;
@@ -13,6 +14,7 @@ import com.renbobridal.module.order.entity.TailoringOrder;
 import com.renbobridal.module.order.repository.FittingSessionRepository;
 import com.renbobridal.module.order.repository.TailoringOrderRepository;
 import com.renbobridal.module.gamification.service.GamificationService;
+import com.renbobridal.module.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +30,7 @@ public class FittingSessionService {
     private final TailoringOrderRepository tailoringOrderRepository;
     private final UserRepository userRepository;
     private final GamificationService gamificationService;
+    private final ProductRepository productRepository;
 
     @Transactional(readOnly = true)
     public List<FittingSessionDto> getAllFittingSessions() {
@@ -89,10 +92,14 @@ public class FittingSessionService {
         FittingSession session = fittingSessionRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.FITTING_SESSION_NOT_FOUND));
 
-        if (staffId != null && (session.getStaff() == null || !session.getStaff().getId().equals(staffId))) {
-            User staff = userRepository.findById(staffId)
-                    .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
-            session.setStaff(staff);
+        if (staffId != null) {
+            if (staffId == -1) {
+                session.setStaff(null);
+            } else if (session.getStaff() == null || !session.getStaff().getId().equals(staffId)) {
+                User staff = userRepository.findById(staffId)
+                        .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+                session.setStaff(staff);
+            }
         }
 
         if (request.getStatus() != null) {
@@ -119,6 +126,58 @@ public class FittingSessionService {
     }
 
     @Transactional
+    public FittingSessionDto bookFittingSession(Long customerId, FittingSessionRequest request, Long staffId) {
+        User customer = userRepository.findById(customerId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+
+        com.renbobridal.module.product.entity.Product product = null;
+        if (request.getProductId() != null) {
+            product = productRepository.findById(request.getProductId()).orElse(null);
+        }
+
+        User staff = null;
+        if (staffId != null && staffId != -1) {
+            staff = userRepository.findById(staffId)
+                    .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        }
+
+        FittingSession.Status status = FittingSession.Status.SCHEDULED;
+        if (request.getStatus() != null) {
+            try {
+                status = FittingSession.Status.valueOf(request.getStatus().toUpperCase());
+            } catch (IllegalArgumentException e) {
+                // Keep default status
+            }
+        }
+
+        FittingSession session = FittingSession.builder()
+                .customer(customer)
+                .product(product)
+                .staff(staff)
+                .customerName(request.getCustomerName() != null ? request.getCustomerName() : customer.getFullName())
+                .customerPhone(request.getCustomerPhone() != null ? request.getCustomerPhone() : customer.getPhone())
+                .showroom(request.getShowroom())
+                .fittingDate(request.getFittingDate())
+                .notes(request.getNotes())
+                .status(status)
+                .build();
+
+        return mapToDto(fittingSessionRepository.save(session));
+    }
+
+    @Transactional(readOnly = true)
+    public List<AuthResponse.UserDto> getStaffList() {
+        return userRepository.findByRoleIn(List.of(User.Role.STAFF, User.Role.ADMIN))
+                .stream().map(u -> AuthResponse.UserDto.builder()
+                        .id(u.getId())
+                        .name(u.getFullName())
+                        .email(u.getEmail())
+                        .role(u.getRole().name())
+                        .build())
+                .collect(Collectors.toList());
+    }
+
+    @Transactional
     public void deleteFittingSession(Long id) {
         FittingSession session = fittingSessionRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.FITTING_SESSION_NOT_FOUND));
@@ -130,11 +189,26 @@ public class FittingSessionService {
         OrderItem oi = (to != null) ? to.getOrderItem() : null;
         Order ord = (oi != null) ? oi.getOrder() : null;
 
-        String customerName = null;
-        if (ord != null && ord.getCustomer() != null) customerName = ord.getCustomer().getFullName();
+        String customerName = entity.getCustomerName();
+        if (customerName == null && ord != null && ord.getCustomer() != null) {
+            customerName = ord.getCustomer().getFullName();
+        }
+        if (customerName == null && entity.getCustomer() != null) {
+            customerName = entity.getCustomer().getFullName();
+        }
+
+        String customerPhone = entity.getCustomerPhone();
+        if (customerPhone == null && ord != null && ord.getCustomer() != null) {
+            customerPhone = ord.getCustomer().getPhone();
+        }
+        if (customerPhone == null && entity.getCustomer() != null) {
+            customerPhone = entity.getCustomer().getPhone();
+        }
 
         String productName = null;
-        if (oi != null && oi.getProductItem() != null && oi.getProductItem().getProduct() != null) {
+        if (entity.getProduct() != null) {
+            productName = entity.getProduct().getName();
+        } else if (oi != null && oi.getProductItem() != null && oi.getProductItem().getProduct() != null) {
             productName = oi.getProductItem().getProduct().getName();
         }
 
@@ -149,6 +223,10 @@ public class FittingSessionService {
                 .notes(entity.getNotes())
                 .customerName(customerName)
                 .productName(productName)
+                .customerId(entity.getCustomer() != null ? entity.getCustomer().getId() : null)
+                .productId(entity.getProduct() != null ? entity.getProduct().getId() : null)
+                .customerPhone(customerPhone)
+                .showroom(entity.getShowroom())
                 .build();
     }
 }

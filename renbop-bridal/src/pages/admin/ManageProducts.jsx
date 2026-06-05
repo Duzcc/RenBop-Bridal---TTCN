@@ -197,8 +197,11 @@ const ManageProducts = () => {
         } catch (error) { showToast('❌ Lỗi khi xóa SKU'); }
     };
 
-    const filteredProducts = useMemo(() => {
+    useEffect(() => {
         setCurrentPage(1);
+    }, [search, filterCategory]);
+
+    const filteredProducts = useMemo(() => {
         return products.filter(p => {
             const matchSearch = !search || 
                 p.name?.toLowerCase().includes(search.toLowerCase()) || 

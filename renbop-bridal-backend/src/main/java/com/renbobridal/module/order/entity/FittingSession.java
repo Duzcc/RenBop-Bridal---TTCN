@@ -22,8 +22,25 @@ public class FittingSession {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "tailoring_order_id", nullable = false)
+    @JoinColumn(name = "tailoring_order_id")
     private TailoringOrder tailoringOrder;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "customer_id")
+    private User customer;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "product_id")
+    private com.renbobridal.module.product.entity.Product product;
+
+    @Column(name = "customer_name")
+    private String customerName;
+
+    @Column(name = "customer_phone")
+    private String customerPhone;
+
+    @Column(name = "showroom")
+    private String showroom;
 
     /** Nhân viên phụ trách buổi thử đồ */
     @ManyToOne(fetch = FetchType.LAZY)

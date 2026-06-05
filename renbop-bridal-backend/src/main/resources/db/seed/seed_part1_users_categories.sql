@@ -47,8 +47,7 @@ INSERT INTO users (id, email, password, full_name, phone, role, created_at, upda
 (27, 'dieu.linh.mai@gmail.com',      '$2a$10$n0ld/shfxv0kglQcx2gHUODyOVtcwLqClYW/3uud2sWpDHPiY4Xri', 'Mai Diệu Linh',        '0912001023', 'CUSTOMER', '2026-04-15 09:00:00+07', '2026-04-15 09:00:00+07'),
 (28, 'phuong.uyen.do@gmail.com',     '$2a$10$n0ld/shfxv0kglQcx2gHUODyOVtcwLqClYW/3uud2sWpDHPiY4Xri', 'Đỗ Phương Uyên',       '0912001024', 'CUSTOMER', '2026-04-20 10:00:00+07', '2026-04-20 10:00:00+07'),
 (29, 'ngoc.han.ly@gmail.com',        '$2a$10$n0ld/shfxv0kglQcx2gHUODyOVtcwLqClYW/3uud2sWpDHPiY4Xri', 'Lý Ngọc Hân',          '0912001025', 'CUSTOMER', '2026-04-28 09:00:00+07', '2026-04-28 09:00:00+07'),
-(30, 'xuan.mai.nguyen@gmail.com',    '$2a$10$n0ld/shfxv0kglQcx2gHUODyOVtcwLqClYW/3uud2sWpDHPiY4Xri', 'Nguyễn Xuân Mai',      '0912001026', 'CUSTOMER', '2026-05-02 14:00:00+07', '2026-05-02 14:00:00+07'),
-(31, 'vduc31100@gmail.com',          '$2a$10$n0ld/shfxv0kglQcx2gHUODyOVtcwLqClYW/3uud2sWpDHPiY4Xri', 'Trần Văn Đức',         '0912001027', 'CUSTOMER', '2026-01-01 08:00:00+07', '2026-01-01 08:00:00+07');
+(30, 'xuan.mai.nguyen@gmail.com',    '$2a$10$n0ld/shfxv0kglQcx2gHUODyOVtcwLqClYW/3uud2sWpDHPiY4Xri', 'Nguyễn Xuân Mai',      '0912001026', 'CUSTOMER', '2026-05-02 14:00:00+07', '2026-05-02 14:00:00+07');
 
 SELECT setval('users_id_seq', 31);
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { apiClient } from '../../utils/apiClient';
 import {
     Users, Package, ShoppingBag, DollarSign,
@@ -72,6 +73,7 @@ const SkeletonDashboard = () => (
 
 /* ── Main Component ── */
 const AdminOverview = () => {
+    const navigate = useNavigate();
     const [revenuePeriod, setRevenuePeriod] = useState(7);
     const [fromDate, setFromDate] = useState('');
     const [toDate, setToDate] = useState('');
@@ -151,7 +153,7 @@ const AdminOverview = () => {
             icon: DollarSign, 
             color: 'text-[#1c7a59]', 
             bg: 'bg-[#1c7a59]/5', 
-            trend: isFiltered ? 'Kỳ chọn' : 'Mới', 
+            trend: isFiltered ? 'Kỳ lọc' : 'Hôm nay', 
             stroke: '#1c7a59' 
         },
         { 
@@ -160,25 +162,25 @@ const AdminOverview = () => {
             icon: ShoppingBag, 
             color: 'text-[#BFA06C]', 
             bg: 'bg-[#BFA06C]/5', 
-            trend: isFiltered ? 'Kỳ chọn' : 'Mới', 
+            trend: isFiltered ? 'Kỳ lọc' : 'Hôm nay', 
             stroke: '#BFA06C' 
         },
         { 
-            label: isFiltered ? 'Khách hàng mới (Kỳ)' : 'Khách hàng mới', 
+            label: isFiltered ? 'Khách hàng mới (Kỳ)' : 'Tổng khách hàng',
             value: stats?.totalUsers ?? '0', 
             icon: Users, 
             color: 'text-[#4b6b94]', 
             bg: 'bg-[#4b6b94]/5', 
-            trend: isFiltered ? 'Đăng ký' : '+4.2%', 
+            trend: isFiltered ? 'Đăng ký mới' : 'Tất cả',
             stroke: '#4b6b94' 
         },
         { 
-            label: isFiltered ? 'Doanh thu hôm nay' : 'Tổng doanh thu', 
+            label: isFiltered ? 'Doanh thu hôm nay' : 'Tổng doanh thu',
             value: formatCurrency(isFiltered ? stats?.todayRevenue : stats?.totalRevenue), 
             icon: DollarSign, 
             color: 'text-[#7d568c]', 
             bg: 'bg-[#7d568c]/5', 
-            trend: isFiltered ? 'Hôm nay' : 'Tất cả', 
+            trend: isFiltered ? 'Hôm nay' : 'Tất cả',
             stroke: '#7d568c' 
         },
     ];
@@ -191,9 +193,12 @@ const AdminOverview = () => {
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(13,31,26,0.06)] pb-6">
                 <div className="text-left">
                     <h1 className="text-2xl md:text-3xl font-serif text-[#0D1F1A] tracking-tight">Tổng Quan Hệ Thống</h1>
-                    <p className="text-[12px] font-semibold text-[#9E9288] mt-1.5 flex items-center gap-2">
+                    <p className="text-[12px] font-semibold text-[#9E9288] mt-1.5 flex items-center gap-2 flex-wrap">
                         <Calendar size={13} className="text-[#BFA06C]" />
-                        Hôm nay, {new Date().toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                        {isFiltered
+                            ? <>Đang lọc: <span className="text-[#BFA06C]">{fromDate && toDate && fromDate === toDate ? fromDate : `${fromDate || '...'} → ${toDate || '...'}`}</span></>
+                            : <>Hôm nay, {new Date().toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</>
+                        }
                     </p>
                 </div>
                 <div className="flex items-center gap-3">
@@ -294,12 +299,12 @@ const AdminOverview = () => {
                 <div className="bg-white rounded-[24px] border border-[rgba(13,31,26,0.06)] shadow-sm p-6 flex flex-col h-[380px]">
                     <div className="flex items-center justify-between mb-5 text-left">
                         <h3 className="font-bold text-[14px] text-[#0D1F1A] uppercase tracking-wider">Lịch Hẹn Thử Váy</h3>
-                        <span className="bg-[#BFA06C]/10 text-champagne px-2 py-0.5 rounded-md text-[10px] font-bold">{stats?.upcomingFittings?.length || 0} Lịch</span>
+                        <span className="bg-[#BFA06C]/10 text-champagne px-2 py-0.5 rounded-md text-[10px] font-bold">{stats?.upcomingFittingsList?.length || 0} Lịch</span>
                     </div>
                     <div className="flex-1 overflow-y-auto pr-2 admin-scroll space-y-5 relative text-left">
                         <div className="absolute left-2 top-2 bottom-2 w-px bg-[rgba(13,31,26,0.06)]" />
                         {(stats?.upcomingFittingsList || []).map((fit, i) => (
-                            <div key={fit.id} className="relative pl-6">
+                            <div key={fit.id} onClick={() => navigate('/admin/fitting-sessions')} className="relative pl-6 cursor-pointer hover:bg-[#faf6f0]/40 rounded-lg p-1.5 transition-all">
                                 <div className={`absolute left-0 top-1 w-4 h-4 rounded-full border-4 border-white ${
                                     fit.status === 'COMPLETED' ? 'bg-emerald-500 animate-pulse' :
                                     fit.status === 'IN_PROGRESS' ? 'bg-blue-500 animate-pulse' : 'bg-gray-300'
@@ -315,7 +320,7 @@ const AdminOverview = () => {
                             <div className="text-[11.5px] text-[#9E9288] font-medium mt-4 text-center">Không có lịch hẹn.</div>
                         )}
                     </div>
-                    <button className="mt-4 pt-3 border-t border-[rgba(13,31,26,0.06)] text-[11px] font-bold text-[#9E9288] hover:text-[#0D1F1A] text-center transition-colors">
+                    <button onClick={() => navigate('/admin/fitting-sessions')} className="mt-4 pt-3 border-t border-[rgba(13,31,26,0.06)] text-[11px] font-bold text-[#9E9288] hover:text-[#0D1F1A] text-center transition-colors">
                         XEM TOÀN BỘ LỊCH HẸN
                     </button>
                 </div>
@@ -453,7 +458,7 @@ const AdminOverview = () => {
                         <h3 className="text-[14px] font-bold text-[#0D1F1A] uppercase tracking-wider">Đơn Hàng Mới Nhất</h3>
                         <p className="text-[11.5px] text-[#9E9288] mt-0.5">{stats?.recentOrders?.length || 0} đơn giao dịch gần đây</p>
                     </div>
-                    <button className="text-[12.5px] font-bold text-[#BFA06C] flex items-center gap-1 hover:gap-2 transition-all">
+                    <button onClick={() => navigate('/admin/orders')} className="text-[12.5px] font-bold text-[#BFA06C] flex items-center gap-1 hover:gap-2 transition-all">
                         XEM TẤT CẢ <ChevronRight size={15} />
                     </button>
                 </div>
@@ -469,7 +474,7 @@ const AdminOverview = () => {
                         </thead>
                         <tbody className="divide-y divide-[rgba(13,31,26,0.06)]">
                             {stats?.recentOrders?.length > 0 ? stats.recentOrders.map((order) => (
-                                <tr key={order.id} className="hover:bg-[#faf6f0] transition-colors group">
+                                <tr key={order.id} onClick={() => navigate('/admin/orders')} className="hover:bg-[#faf6f0] transition-colors group cursor-pointer">
                                     <td className="px-8 py-4">
                                         <div className="flex items-center gap-3">
                                             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#BFA06C] to-[#D4BA8A] flex items-center justify-center text-[#0D1F1A] text-[11px] font-bold uppercase shrink-0 shadow-sm">

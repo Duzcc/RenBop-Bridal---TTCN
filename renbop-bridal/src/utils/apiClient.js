@@ -1,4 +1,15 @@
-import { STORAGE_KEYS } from './authUtils';
+let clientAccessToken = null;
+let onTokenRefreshed = null;
+let onSessionExpired = null;
+
+export const setClientAccessToken = (token) => {
+    clientAccessToken = token;
+};
+
+export const registerAuthCallbacks = (onRefreshed, onExpired) => {
+    onTokenRefreshed = onRefreshed;
+    onSessionExpired = onExpired;
+};
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
 
@@ -7,23 +18,18 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api
  * Trả về access token mới hoặc null nếu refresh cũng hết hạn.
  */
 const refreshAccessToken = async () => {
-    const refreshToken = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
-    if (!refreshToken) return null;
-
     try {
         const response = await fetch(`${BASE_URL}/auth/refresh`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${refreshToken}`
-            },
+            credentials: 'include',
         });
 
         if (!response.ok) {
             // Refresh cũng hết hạn → logout
-            localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
-            localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
-            localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+            setClientAccessToken(null);
+            if (onSessionExpired) {
+                onSessionExpired();
+            }
             window.location.href = '/login';
             return null;
         }
@@ -31,7 +37,10 @@ const refreshAccessToken = async () => {
         const data = await response.json();
         const newAccessToken = data?.data?.accessToken;
         if (newAccessToken) {
-            localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, newAccessToken);
+            setClientAccessToken(newAccessToken);
+            if (onTokenRefreshed) {
+                onTokenRefreshed(newAccessToken, data?.data?.user);
+            }
         }
         return newAccessToken;
     } catch {
@@ -46,7 +55,7 @@ const refreshAccessToken = async () => {
  * - Chuẩn hoá error response
  */
 export const apiClient = async (endpoint, options = {}, _retry = false) => {
-    const token = localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
+    const token = clientAccessToken;
 
     const headers = {
         'Content-Type': 'application/json',
@@ -60,12 +69,14 @@ export const apiClient = async (endpoint, options = {}, _retry = false) => {
     try {
         const response = await fetch(`${BASE_URL}${endpoint}`, {
             ...options,
+            credentials: 'include', // Send/receive cookies cross-origin
             headers,
         });
 
         // ── Auto-refresh khi 401 ───────────────────────────────────────
         const isAuthEndpoint = endpoint.includes('/auth/login')
-            || endpoint.includes('/auth/2fa/verify');
+            || endpoint.includes('/auth/2fa/verify')
+            || endpoint.includes('/auth/refresh');
         if (response.status === 401 && !_retry && !isAuthEndpoint) {
             const newToken = await refreshAccessToken();
             if (newToken) {

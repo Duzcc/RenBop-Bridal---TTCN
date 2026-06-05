@@ -239,11 +239,9 @@ const Login = () => {
 
                                 {/* Password field */}
                                 <div className="space-y-2">
-                                    <div className="flex justify-between items-center">
-                                        <label className="block text-[10px] font-sans font-bold tracking-widest uppercase text-[var(--forest)]/60">
-                                            Mật Khẩu
-                                        </label>
-                                    </div>
+                                    <label className="block text-[10px] font-sans font-bold tracking-widest uppercase text-[var(--forest)]/60">
+                                        Mật Khẩu
+                                    </label>
                                     <div className="relative border-b border-[var(--gold)]/30 focus-within:border-[var(--gold)] transition-colors py-2 flex items-center">
                                         <Lock size={14} className="text-[var(--forest)]/30 mr-3" />
                                         <input
@@ -273,6 +271,14 @@ const Login = () => {
                                     {attempts > 0 && !isLocked && (
                                         <p className="text-[10px] text-amber-600 font-medium">Lần thử sai: {attempts}/{MAX_ATTEMPTS}</p>
                                     )}
+                                    <div className="flex justify-end pt-1">
+                                        <Link 
+                                            to="/forgot-password" 
+                                            className="text-[10px] font-sans font-bold text-[var(--gold)] hover:underline uppercase tracking-wider"
+                                        >
+                                            Quên mật khẩu?
+                                        </Link>
+                                    </div>
                                 </div>
 
                                 {/* Submit button */}
@@ -280,7 +286,7 @@ const Login = () => {
                                     type="submit"
                                     id="login-submit"
                                     disabled={isLoading || isLocked}
-                                    className="w-full btn-primary py-4 uppercase tracking-[0.25em] text-[11px] font-bold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                                    className="w-full btn-primary py-4 uppercase tracking-[0.25em] text-[11px] font-bold text-white disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                                 >
                                     {isLoading ? (
                                         <><Loader2 size={12} className="animate-spin" />ĐANG XỬ LÝ...</>

@@ -49,5 +49,9 @@ public class TailoringOrderDto {
         private Long orderId;
         private String customerName;
         private String productName;
+        private Long customerId;
+        private Long productId;
+        private String customerPhone;
+        private String showroom;
     }
 }

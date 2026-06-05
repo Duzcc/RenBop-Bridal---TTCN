@@ -41,8 +41,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("SELECT COUNT(o) FROM Order o WHERE o.customer.id = :userId")
     long countOrdersByUserId(@Param("userId") Long userId);
 
-    @Query("SELECT COUNT(u) FROM User u WHERE " +
+    @Query("SELECT COUNT(u) FROM User u WHERE u.role = com.renbobridal.module.auth.entity.User.Role.CUSTOMER AND " +
            "(cast(:from as timestamp) IS NULL OR u.createdAt >= :from) " +
            "AND (cast(:to as timestamp) IS NULL OR u.createdAt <= :to)")
-    long countUsers(@Param("from") Instant from, @Param("to") Instant to);
+    long countCustomers(@Param("from") Instant from, @Param("to") Instant to);
 }

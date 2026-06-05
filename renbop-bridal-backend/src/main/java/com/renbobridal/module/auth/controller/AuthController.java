@@ -7,9 +7,12 @@ import com.renbobridal.module.auth.dto.RegisterRequest;
 import com.renbobridal.module.auth.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -22,17 +25,51 @@ public class AuthController {
 
     private final AuthService authService;
 
+    private void setRefreshTokenCookie(HttpServletResponse response, String refreshToken) {
+        ResponseCookie responseCookie = ResponseCookie.from("refreshToken", refreshToken)
+                .httpOnly(true)
+                .secure(false) // Set to false to support local HTTP (localhost)
+                .path("/")
+                .maxAge(7 * 24 * 60 * 60) // 7 days (604800 seconds)
+                .sameSite("Lax")
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, responseCookie.toString());
+    }
+
+    private void clearRefreshTokenCookie(HttpServletResponse response) {
+        ResponseCookie responseCookie = ResponseCookie.from("refreshToken", "")
+                .httpOnly(true)
+                .secure(false)
+                .path("/")
+                .maxAge(0)
+                .sameSite("Lax")
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, responseCookie.toString());
+    }
+
     @PostMapping("/register")
     @Operation(summary = "Register a new user")
-    public ResponseEntity<ApiResponse<AuthResponse>> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<ApiResponse<AuthResponse>> register(
+            @Valid @RequestBody RegisterRequest request,
+            HttpServletResponse httpResponse) {
         AuthResponse response = authService.register(request);
+        if (!response.isRequires2Fa() && response.getRefreshToken() != null) {
+            setRefreshTokenCookie(httpResponse, response.getRefreshToken());
+            response.setRefreshToken(null); // Clear from JSON body
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok("Đăng ký thành công", response));
     }
 
     @PostMapping("/login")
     @Operation(summary = "Login and get tokens")
-    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<ApiResponse<AuthResponse>> login(
+            @Valid @RequestBody LoginRequest request,
+            HttpServletResponse httpResponse) {
         AuthResponse response = authService.login(request);
+        if (!response.isRequires2Fa() && response.getRefreshToken() != null) {
+            setRefreshTokenCookie(httpResponse, response.getRefreshToken());
+            response.setRefreshToken(null); // Clear from JSON body
+        }
         return ResponseEntity.ok(ApiResponse.ok("Đăng nhập thành công", response));
     }
 
@@ -40,28 +77,29 @@ public class AuthController {
     @Operation(summary = "Logout — invalidate current refresh token")
     public ResponseEntity<ApiResponse<Void>> logout(
             @AuthenticationPrincipal Long userId,
-            @RequestHeader(value = "Authorization", required = false) String authorizationHeader) {
-        String token = null;
-        if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
-            token = authorizationHeader.substring(7);
-        }
-        authService.logout(userId, token);
+            @CookieValue(name = "refreshToken", required = false) String refreshToken,
+            HttpServletResponse httpResponse) {
+        authService.logout(userId, refreshToken);
+        clearRefreshTokenCookie(httpResponse);
         return ResponseEntity.ok(ApiResponse.ok("Đăng xuất thành công"));
     }
 
     @PostMapping("/refresh")
     @Operation(summary = "Refresh access token using refresh token")
-    public ResponseEntity<ApiResponse<AuthResponse>> refresh(@RequestHeader("Authorization") String authorizationHeader) {
-        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
+    public ResponseEntity<ApiResponse<AuthResponse>> refresh(
+            @CookieValue(name = "refreshToken", required = false) String refreshToken,
+            HttpServletResponse httpResponse) {
+        if (refreshToken == null || refreshToken.isBlank()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(ApiResponse.<AuthResponse>builder()
                             .success(false)
-                            .message("Missing token")
+                            .message("Missing refresh token cookie")
                             .code("UNAUTHORIZED")
                             .build());
         }
-        String refreshToken = authorizationHeader.substring(7);
         AuthResponse response = authService.refreshToken(refreshToken);
+        setRefreshTokenCookie(httpResponse, response.getRefreshToken());
+        response.setRefreshToken(null); // Clear from JSON body
         return ResponseEntity.ok(ApiResponse.ok("Làm mới token thành công", response));
     }
 
@@ -105,8 +143,14 @@ public class AuthController {
 
     @PostMapping("/2fa/verify")
     @Operation(summary = "Xác thực mã OTP 2FA để hoàn tất đăng nhập")
-    public ResponseEntity<ApiResponse<AuthResponse>> verify2Fa(@Valid @RequestBody com.renbobridal.module.auth.dto.Verify2FaRequest request) {
+    public ResponseEntity<ApiResponse<AuthResponse>> verify2Fa(
+            @Valid @RequestBody com.renbobridal.module.auth.dto.Verify2FaRequest request,
+            HttpServletResponse httpResponse) {
         AuthResponse response = authService.verify2Fa(request);
+        if (response.getRefreshToken() != null) {
+            setRefreshTokenCookie(httpResponse, response.getRefreshToken());
+            response.setRefreshToken(null); // Clear from JSON body
+        }
         return ResponseEntity.ok(ApiResponse.ok("Đăng nhập thành công", response));
     }
 

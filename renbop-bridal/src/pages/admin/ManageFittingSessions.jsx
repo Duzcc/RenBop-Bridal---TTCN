@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { apiClient } from '../../utils/apiClient';
 import { useToast } from '../../context/ToastContext';
@@ -28,8 +29,8 @@ const STATUS_CONFIG = {
     },
 };
 
-const FORM_INIT = { fittingDate: '', notes: '', status: 'SCHEDULED', isVirtual: false, meetingLink: '' };
-const EDIT_FORM_INIT = { fittingDate: '', notes: '', status: 'SCHEDULED', isVirtual: false, meetingLink: '' };
+const FORM_INIT = { fittingDate: '', notes: '', status: 'SCHEDULED', isVirtual: false, meetingLink: '', staffId: '' };
+const EDIT_FORM_INIT = { fittingDate: '', notes: '', status: 'SCHEDULED', isVirtual: false, meetingLink: '', staffId: '' };
 
 const parseNotes = (rawNotes) => {
     if (!rawNotes) return { isVirtual: false, meetingLink: '', notes: '' };
@@ -72,6 +73,7 @@ const ConfirmDialog = ({ message, onConfirm, onCancel }) => createPortal(
 
 /* ─── Main Component ─────────────────────────────────────────────── */
 const ManageFittingSessions = () => {
+    const location = useLocation();
     const [sessions, setSessions] = useState([]);
     const [loading, setLoading]   = useState(true);
     const { showToast }           = useToast();
@@ -96,7 +98,8 @@ const ManageFittingSessions = () => {
     // Confirm dialog
     const [confirmData, setConfirmData] = useState(null); // { message, onConfirm }
 
-    useEffect(() => { fetchAll(); }, []);
+    // Staff list
+    const [staffList, setStaffList] = useState([]);
 
     const fetchAll = async () => {
         setLoading(true);
@@ -109,6 +112,28 @@ const ManageFittingSessions = () => {
             setLoading(false);
         }
     };
+
+    const fetchStaff = async () => {
+        try {
+            const res = await apiClient('/fitting-sessions/staff');
+            if (res.success) setStaffList(res.data || []);
+        } catch {
+            showToast('❌ Không thể tải danh sách nhân viên');
+        }
+    };
+
+    useEffect(() => {
+        fetchAll();
+        fetchStaff();
+    }, []);
+
+    useEffect(() => {
+        if (location.state?.scheduleForOrderId) {
+            setScheduleModal(location.state.scheduleForOrderId);
+            // Clean up navigation state
+            window.history.replaceState({}, document.title);
+        }
+    }, [location]);
 
     const handleStatusUpdate = async (sessionId, newStatus) => {
         setUpdating(sessionId);
@@ -142,7 +167,8 @@ const ManageFittingSessions = () => {
                 ? `/fitting-sessions` 
                 : `/fitting-sessions/tailoring-order/${scheduleModal}`;
                 
-            const res = await apiClient(endpoint, { method: 'POST', body: JSON.stringify(payload) });
+            const queryParam = form.staffId ? `?staffId=${form.staffId}` : '';
+            const res = await apiClient(`${endpoint}${queryParam}`, { method: 'POST', body: JSON.stringify(payload) });
             if (res.success) {
                 showToast('✅ Tạo lịch hẹn thử đồ thành công');
                 setScheduleModal(null);
@@ -178,7 +204,14 @@ const ManageFittingSessions = () => {
             ? new Date(session.fittingDate).toISOString().slice(0, 16)
             : '';
         const parsed = parseNotes(session.notes);
-        setEditForm({ fittingDate: localDate, notes: parsed.notes, status: session.status, isVirtual: parsed.isVirtual, meetingLink: parsed.meetingLink });
+        setEditForm({
+            fittingDate: localDate,
+            notes: parsed.notes,
+            status: session.status,
+            isVirtual: parsed.isVirtual,
+            meetingLink: parsed.meetingLink,
+            staffId: session.staffId || ''
+        });
         setEditModal(session);
     };
 
@@ -188,9 +221,17 @@ const ManageFittingSessions = () => {
         try {
             const finalNotes = buildNotes(editForm.isVirtual, editForm.meetingLink, editForm.notes);
             const payload = { fittingDate: new Date(editForm.fittingDate).toISOString(), notes: finalNotes, status: editForm.status };
-            const res = await apiClient(`/fitting-sessions/${editModal.id}`, { method: 'PUT', body: JSON.stringify(payload) });
+            const queryParam = editForm.staffId ? `?staffId=${editForm.staffId}` : '?staffId=-1';
+            const res = await apiClient(`/fitting-sessions/${editModal.id}${queryParam}`, { method: 'PUT', body: JSON.stringify(payload) });
             if (res.success) {
-                const updated = { ...editModal, ...payload, fittingDate: payload.fittingDate };
+                const chosenStaff = staffList.find(s => String(s.id) === String(editForm.staffId));
+                const updated = {
+                    ...editModal,
+                    ...payload,
+                    fittingDate: payload.fittingDate,
+                    staffId: editForm.staffId ? Number(editForm.staffId) : null,
+                    staffName: chosenStaff ? chosenStaff.name : null
+                };
                 setSessions(prev => prev.map(s => s.id === editModal.id ? updated : s));
                 if (selected?.id === editModal.id) setSelected(updated);
                 showToast('✅ Cập nhật thông tin lịch hẹn thành công');
@@ -200,8 +241,11 @@ const ManageFittingSessions = () => {
         finally { setEditSaving(false); }
     };
 
-    const filtered = useMemo(() => {
+    useEffect(() => {
         setCurrentPage(1);
+    }, [filterStatus, search, fromDate, toDate]);
+
+    const filtered = useMemo(() => {
         return sessions
             .filter(s => filterStatus === 'ALL' || s.status === filterStatus)
             .filter(s => !search || [s.customerName, s.productName, s.staffName, String(s.id)]
@@ -406,8 +450,8 @@ const ManageFittingSessions = () => {
                                                     <Video size={11} /> Trực Tuyến
                                                 </div>
                                             ) : (
-                                                <div className="inline-flex items-center gap-1 text-[11px] font-bold text-[#6B6055] bg-[#f5f0ea] px-2 py-0.5 rounded-md border border-[#e8dfd0]">
-                                                    <MapPin size={11} /> Tại Showroom
+                                                <div className="inline-flex items-center gap-1 text-[11px] font-bold text-[#6B6055] bg-[#f5f0ea] px-2 py-0.5 rounded-md border border-[#e8dfd0]" title={s.showroom || 'Tại Showroom'}>
+                                                    <MapPin size={11} /> {s.showroom ? (s.showroom.split(' — ')[0] || s.showroom) : 'Tại Showroom'}
                                                 </div>
                                             )}
                                         </td>
@@ -471,9 +515,15 @@ const ManageFittingSessions = () => {
                                 </h2>
                                 <p className="text-[11.5px] text-[#9E9288] font-mono mt-0.5">Mã số: #{selected.id}</p>
                             </div>
-                            <button onClick={() => setSelected(null)} className="w-9 h-9 flex items-center justify-center bg-[#f5f0ea] hover:bg-[#e8dfd0] rounded-full text-[#6B6055] hover:text-[#0D1F1A] transition-all active:scale-90">
-                                <X size={16} />
-                            </button>
+                            <div className="flex items-center gap-2">
+                                <button onClick={() => openEditModal(selected)}
+                                    className="w-9 h-9 flex items-center justify-center bg-[#faf6f0] hover:bg-[#e8dfd0] rounded-full text-[#BFA06C] hover:text-[#0D1F1A] border border-[#e8dfd0] transition-all active:scale-90" title="Chỉnh sửa">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                </button>
+                                <button onClick={() => setSelected(null)} className="w-9 h-9 flex items-center justify-center bg-[#f5f0ea] hover:bg-[#e8dfd0] rounded-full text-[#6B6055] hover:text-[#0D1F1A] transition-all active:scale-90">
+                                    <X size={16} />
+                                </button>
+                            </div>
                         </div>
                         
                         <div className="flex-1 overflow-y-auto admin-scroll bg-[#fafafc] p-6 space-y-5">
@@ -488,7 +538,9 @@ const ManageFittingSessions = () => {
                                     </div>
                                     <div>
                                         <h4 className="text-[14px] font-bold text-[#0D1F1A]">{selected.customerName || 'N/A'}</h4>
-                                        <p className="text-[11px] font-medium text-[#9E9288] mt-0.5">Cô dâu thương hiệu Renbop</p>
+                                        <p className="text-[11.5px] font-medium text-[#9E9288] mt-0.5">
+                                            {selected.customerPhone ? `SĐT: ${selected.customerPhone}` : 'Cô dâu thương hiệu Renbop'}
+                                        </p>
                                     </div>
                                 </div>
                                 
@@ -530,8 +582,15 @@ const ManageFittingSessions = () => {
                                                             )}
                                                         </div>
                                                     ) : (
-                                                        <div className="text-[#6B6055] font-bold flex items-center gap-1.5 text-[11.5px]">
-                                                            <MapPin size={14} className="text-[#BFA06C]" /> Thử trực tiếp tại Showroom
+                                                        <div className="text-[#6B6055] font-bold flex flex-col gap-1.5 text-[11.5px]">
+                                                            <div className="flex items-center gap-1.5">
+                                                                <MapPin size={14} className="text-[#BFA06C]" /> Thử trực tiếp tại Showroom
+                                                            </div>
+                                                            {selected.showroom && (
+                                                                <div className="bg-white border border-[#e8dfd0] rounded-lg px-2.5 py-1.5 font-medium text-[#5e5e70] text-[11px] leading-relaxed">
+                                                                    {selected.showroom}
+                                                                </div>
+                                                            )}
                                                         </div>
                                                     )}
                                                     {parsed.notes && (
@@ -608,6 +667,17 @@ const ManageFittingSessions = () => {
                             </div>
 
                             <div>
+                                <label className="block text-[9.5px] font-black uppercase tracking-widest text-[#6B6055] mb-1.5">Nhân Viên Phụ Trách</label>
+                                <select value={form.staffId} onChange={e => setForm({...form, staffId: e.target.value})}
+                                    className="w-full bg-[#faf6f0] border border-transparent rounded-xl p-3 text-[13px] font-bold text-[#0D1F1A] outline-none focus:border-[#BFA06C] focus:bg-white transition-all shadow-sm cursor-pointer">
+                                    <option value="">(Chưa gán nhân viên)</option>
+                                    {staffList.map(s => (
+                                        <option key={s.id} value={s.id}>{s.name} ({s.role})</option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div>
                                 <label className="block text-[9.5px] font-black uppercase tracking-widest text-[#6B6055] mb-1.5">Ghi Chú Yêu Cầu</label>
                                 <textarea rows="3" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })}
                                     placeholder="Ghi chú thêm thông tin số đo, kiểu váy quan tâm..."
@@ -668,6 +738,17 @@ const ManageFittingSessions = () => {
                                 <select value={editForm.status} onChange={e => setEditForm({...editForm, status: e.target.value})}
                                     className="w-full bg-[#faf6f0] border border-transparent rounded-xl p-3 text-[13px] font-bold text-[#0D1F1A] outline-none focus:border-[#BFA06C] focus:bg-white transition-all shadow-sm cursor-pointer">
                                     {Object.entries(STATUS_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                                </select>
+                            </div>
+
+                            <div>
+                                <label className="block text-[9.5px] font-black uppercase tracking-widest text-[#6B6055] mb-1.5">Nhân Viên Phụ Trách</label>
+                                <select value={editForm.staffId} onChange={e => setEditForm({...editForm, staffId: e.target.value})}
+                                    className="w-full bg-[#faf6f0] border border-transparent rounded-xl p-3 text-[13px] font-bold text-[#0D1F1A] outline-none focus:border-[#BFA06C] focus:bg-white transition-all shadow-sm cursor-pointer">
+                                    <option value="">(Chưa gán nhân viên)</option>
+                                    {staffList.map(s => (
+                                        <option key={s.id} value={s.id}>{s.name} ({s.role})</option>
+                                    ))}
                                 </select>
                             </div>
                             

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { apiClient } from '../../utils/apiClient';
 import { useToast } from '../../context/ToastContext';
@@ -121,6 +122,7 @@ const StatusBar = ({ status }) => {
 
 /* ─── Main Component ─────────────────────────────────────────────── */
 const ManageTailoringOrders = () => {
+    const navigate = useNavigate();
     const [orders, setOrders]       = useState([]);
     const [loading, setLoading]     = useState(true);
     const { showToast }             = useToast();
@@ -144,7 +146,11 @@ const ManageTailoringOrders = () => {
     const [deadlineVal, setDeadlineVal]   = useState('');
     const [savingDeadline, setSavingDeadline] = useState(false);
 
-    useEffect(() => { fetchAll(); }, []);
+    // Staff list for assignment
+    const [staffList, setStaffList] = useState([]);
+    const [updatingFsStaff, setUpdatingFsStaff] = useState(null); // fittingSession id being updated
+
+    useEffect(() => { fetchAll(); fetchStaff(); }, []);
 
     useEffect(() => {
         if (selected) {
@@ -153,6 +159,39 @@ const ManageTailoringOrders = () => {
             setNoteText('');
         }
     }, [selected]);
+
+    const fetchStaff = async () => {
+        try {
+            const res = await apiClient('/fitting-sessions/staff');
+            if (res.success) setStaffList(res.data || []);
+        } catch {}
+    };
+
+    const handleFsStaffChange = async (fsId, staffId) => {
+        const session = selected?.fittingSessions?.find(fs => fs.id === fsId);
+        if (!session) return;
+        setUpdatingFsStaff(fsId);
+        try {
+            const payload = { fittingDate: session.fittingDate, notes: session.notes, status: session.status };
+            const queryParam = staffId ? `?staffId=${staffId}` : '?staffId=-1';
+            const res = await apiClient(`/fitting-sessions/${fsId}${queryParam}`, {
+                method: 'PUT',
+                body: JSON.stringify(payload)
+            });
+            if (res.success) {
+                const chosenStaff = staffList.find(s => String(s.id) === String(staffId));
+                const updatedFs = { ...session, staffId: staffId ? Number(staffId) : null, staffName: chosenStaff?.name || null };
+                const updatedOrder = {
+                    ...selected,
+                    fittingSessions: selected.fittingSessions.map(fs => fs.id === fsId ? updatedFs : fs)
+                };
+                setSelected(updatedOrder);
+                setOrders(prev => prev.map(o => o.id === selected.id ? updatedOrder : o));
+                showToast('✅ Đã cập nhật nhân viên phụ trách lịch thử đồ');
+            }
+        } catch (err) { showToast(`❌ Lỗi: ${err.message}`); }
+        finally { setUpdatingFsStaff(null); }
+    };
 
     const fetchAll = async () => {
         setLoading(true);
@@ -582,7 +621,7 @@ const ManageTailoringOrders = () => {
                             </div>
 
                             {/* measurements parameters (Custom Ruler layout) */}
-                            {(selected.customerMeasurements || []).length > 0 && (
+                            {(selected.bust || selected.waist || selected.hip) && (
                                 <div className="bg-white p-5 rounded-2xl border border-[#e8dfd0] shadow-sm relative overflow-hidden">
                                     <div className="absolute right-4 top-4 text-[#BFA06C]/10 pointer-events-none">
                                         <Ruler size={64} strokeWidth={1} />
@@ -594,11 +633,11 @@ const ManageTailoringOrders = () => {
                                     
                                     <div className="grid grid-cols-3 gap-3 text-center">
                                         {[
-                                            { label: 'Vòng 1 (Ngực)', value: selected.customerMeasurements[0].bust },
-                                            { label: 'Vòng 2 (Eo)', value: selected.customerMeasurements[0].waist },
-                                            { label: 'Vòng 3 (Mông)', value: selected.customerMeasurements[0].hip },
-                                            { label: 'Rộng Vai', value: selected.customerMeasurements[0].shoulder },
-                                            { label: 'Độ Dài Tay', value: selected.customerMeasurements[0].armLength }
+                                            { label: 'Vòng 1 (Ngực)', value: selected.bust },
+                                            { label: 'Vòng 2 (Eo)', value: selected.waist },
+                                            { label: 'Vòng 3 (Mông)', value: selected.hip },
+                                            { label: 'Rộng Vai', value: selected.shoulder },
+                                            { label: 'Độ Dài Tay', value: selected.armLength }
                                         ].map(m => (
                                             <div key={m.label} className="bg-[#fafafc] rounded-xl p-3 border border-[#e8dfd0] hover:border-[#BFA06C]/20 transition-colors">
                                                 <div className="text-[9.5px] font-bold text-[#9E9288] uppercase tracking-wider mb-1">{m.label.split(' ')[0]}</div>
@@ -606,12 +645,7 @@ const ManageTailoringOrders = () => {
                                             </div>
                                         ))}
                                     </div>
-                                    {selected.customerMeasurements[0].note && (
-                                        <div className="mt-4 p-3 bg-[#fcfaf2] border border-[#f0e6d2] rounded-xl text-[12px] text-[#8c6d31] font-medium flex items-start gap-2">
-                                            <Info size={14} className="shrink-0 mt-0.5" />
-                                            <span><strong className="font-bold">Lưu ý may đo:</strong> {selected.customerMeasurements[0].note}</span>
-                                        </div>
-                                    )}
+
                                 </div>
                             )}
 
@@ -619,7 +653,12 @@ const ManageTailoringOrders = () => {
                             <div className="bg-white p-5 rounded-2xl border border-[#e8dfd0] shadow-sm">
                                 <h3 className="text-[10px] font-black uppercase tracking-widest text-[#9E9288] mb-4 pb-2 border-b border-[#f5f0ea] flex items-center justify-between">
                                     <span>Nhật Ký Thử Váy ({selected.fittingSessions?.length || 0})</span>
-                                    <span className="text-[9px] font-bold text-[#BFA06C] hover:underline cursor-pointer">Lên lịch hẹn mới</span>
+                                    <span 
+                                        onClick={() => navigate('/admin/fitting-sessions', { state: { scheduleForOrderId: selected.id } })}
+                                        className="text-[9px] font-bold text-[#BFA06C] hover:underline cursor-pointer"
+                                    >
+                                        Lên lịch hẹn mới
+                                    </span>
                                 </h3>
                                 {(selected.fittingSessions || []).length === 0 ? (
                                     <div className="flex flex-col items-center justify-center py-6 px-3 bg-[#fafafc] rounded-xl border border-dashed border-[#e8dfd0]">
@@ -631,14 +670,30 @@ const ManageTailoringOrders = () => {
                                         {selected.fittingSessions.map(fs => (
                                             <div key={fs.id} className="bg-[#fafafc] rounded-xl p-4 border border-[#e8dfd0] text-[12.5px] hover:border-[#BFA06C]/25 transition-colors">
                                                 <div className="flex justify-between items-center mb-2">
-                                                    <span className="font-bold text-[#0D1F1A] font-mono">{fs.fittingDate ? new Date(fs.fittingDate).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}</span>
+                                                    <span className="font-bold text-[#0D1F1A] font-mono">{fs.fittingDate ? new Date(fs.fittingDate).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '\u2014'}</span>
                                                     <span className={`text-[9.5px] px-2 py-0.5 rounded-full font-bold uppercase border ${
                                                         fs.status === 'COMPLETED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
                                                         fs.status === 'CANCELLED' ? 'bg-red-50 text-red-700 border-red-200' :
                                                         'bg-blue-50 text-blue-700 border-blue-200'
-                                                    }`}>{fs.status === 'SCHEDULED' ? 'Đã Lên Lịch' : fs.status === 'COMPLETED' ? 'Đã Hoàn Thành' : 'Đã Hủy Lịch'}</span>
+                                                    }`}>{fs.status === 'SCHEDULED' ? '\u0110\u00e3 L\u00ean L\u1ecbch' : fs.status === 'COMPLETED' ? '\u0110\u00e3 Ho\u00e0n Th\u00e0nh' : '\u0110\u00e3 H\u1ee7y L\u1ecbch'}</span>
                                                 </div>
-                                                <div className="text-[11.5px] font-medium text-[#6B6055]">Nhân viên phục vụ: <span className="font-bold text-[#0D1F1A]">{fs.staffName || '(Chưa gán)'}</span></div>
+                                                <div className="flex items-center gap-2 mt-2">
+                                                    <span className="text-[10px] font-bold text-[#9E9288] uppercase tracking-wider shrink-0">NV Ph\u1ee5 Tr\u00e1ch:</span>
+                                                    {updatingFsStaff === fs.id ? (
+                                                        <Loader2 size={13} className="animate-spin text-[#BFA06C]" />
+                                                    ) : (
+                                                        <select
+                                                            value={fs.staffId || ''}
+                                                            onChange={e => handleFsStaffChange(fs.id, e.target.value)}
+                                                            className="flex-1 bg-white border border-[#e8dfd0] rounded-lg text-[11px] font-bold px-2 py-1 outline-none focus:border-[#BFA06C] cursor-pointer hover:border-[#BFA06C]/40 transition-colors text-[#0D1F1A] shadow-sm"
+                                                        >
+                                                            <option value="">(Ch\u01b0a g\u00e1n nh\u00e2n vi\u00ean)</option>
+                                                            {staffList.map(s => (
+                                                                <option key={s.id} value={s.id}>{s.name}</option>
+                                                            ))}
+                                                        </select>
+                                                    )}
+                                                </div>
                                                 {fs.notes && <div className="text-[11.5px] text-[#5e5e70] mt-2 bg-white p-2 rounded-lg border border-[#e8dfd0] leading-relaxed">{fs.notes}</div>}
                                             </div>
                                         ))}

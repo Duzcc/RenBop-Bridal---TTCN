@@ -242,6 +242,9 @@ public class ReturnService {
                                         .productSku(item.getProductItem().getSku())
                                         .productName(item.getProductItem().getProduct() != null
                                                 ? item.getProductItem().getProduct().getName() : "Unknown")
+                                        .unitPrice(item.getPrice())
+                                        .rentalStartDate(item.getRentalStartDate() != null ? item.getRentalStartDate().toString() : null)
+                                        .rentalEndDate(item.getRentalEndDate() != null ? item.getRentalEndDate().toString() : null)
                                         .build())
                                 .collect(Collectors.toList())
                         : null)

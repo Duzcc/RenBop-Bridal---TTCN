@@ -110,28 +110,17 @@ const Footer = () => (
                     </ul>
                 </div>
                 <div>
-                    <h4 className="cinzel text-[10px] tracking-[0.3em] uppercase mb-5" style={{ color: 'var(--gold)' }}>Showrooms</h4>
+                    <h4 className="cinzel text-[10px] tracking-[0.3em] uppercase mb-5" style={{ color: 'var(--gold)' }}>Showroom</h4>
                     <div className="space-y-4 text-sm" style={{ fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
                         <div>
                             <p className="font-medium text-xs mb-1" style={{ color: 'var(--gold-pale)', fontWeight: 500 }}>Hà Nội</p>
                             <p className="flex items-start gap-2" style={{ color: 'var(--bark)' }}>
                                 <MapPin size={13} className="mt-0.5 shrink-0" style={{ color: 'var(--gold)' }} />
-                                99 Trần Hòa, Định Công, Hoàng Mai
+                                99 Trần Hòa, Hoàng Mai, Hà Nội
                             </p>
                             <p className="flex items-center gap-2 mt-1" style={{ color: 'var(--bark)' }}>
                                 <Phone size={13} style={{ color: 'var(--gold)' }} />
                                 0378.194.825
-                            </p>
-                        </div>
-                        <div>
-                            <p className="font-medium text-xs mb-1" style={{ color: 'var(--gold-pale)', fontWeight: 500 }}>TP. HCM</p>
-                            <p className="flex items-start gap-2" style={{ color: 'var(--bark)' }}>
-                                <MapPin size={13} className="mt-0.5 shrink-0" style={{ color: 'var(--gold)' }} />
-                                248 Lý Chính Thắng, Q.3
-                            </p>
-                            <p className="flex items-center gap-2 mt-1" style={{ color: 'var(--bark)' }}>
-                                <Phone size={13} style={{ color: 'var(--gold)' }} />
-                                0909.123.456
                             </p>
                         </div>
                     </div>

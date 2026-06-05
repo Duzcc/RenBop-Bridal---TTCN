@@ -241,7 +241,7 @@ const Checkout = () => {
         const summaryTotal = createdOrder ? createdOrder.totalAmount : subtotal;
 
         return (
-            <div className="w-full lg:w-[42%] bg-[var(--noir)] px-8 lg:px-14 py-12 lg:py-16 flex-shrink-0 relative overflow-hidden border-t lg:border-t-0 lg:border-l border-[var(--gold)]/10">
+            <div className="w-full lg:w-[42%] bg-[var(--noir)] text-white px-8 lg:px-14 py-12 lg:py-16 flex-shrink-0 relative overflow-hidden border-t lg:border-t-0 lg:border-l border-[var(--gold)]/10">
                 <div className="absolute inset-0 bg-gradient-to-b from-[var(--forest)]/40 to-transparent pointer-events-none" />
                 <div className="max-w-sm mx-auto lg:sticky lg:top-28 relative z-10">
                     {/* Header */}
@@ -278,18 +278,18 @@ const Checkout = () => {
                                         </span>
                                     </div>
                                     <div className="flex-grow min-w-0">
-                                        <h4 className="font-serif text-[var(--silk)]/90 text-sm leading-snug truncate">{productName}</h4>
+                                        <h4 className="font-serif text-white/90 text-sm leading-snug truncate">{productName}</h4>
                                         <div className="mt-1.5 flex flex-wrap gap-1.5">
                                             <span className="inline-block px-2 py-0.5 border border-[var(--gold)]/40 text-[var(--gold-light)] text-[9px] font-bold tracking-wider uppercase bg-[var(--gold)]/5 rounded-sm">
                                                 {orderType === 'RENTAL' ? 'Thuê' : orderType === 'TAILORING' ? 'May Đo' : 'Mua'}
                                             </span>
-                                            {size && <span className="text-[10px] text-[var(--silk)]/40 self-center">Size {size}</span>}
+                                            {size && <span className="text-[10px] text-white/40 self-center">Size {size}</span>}
                                         </div>
                                         {orderType === 'RENTAL' && item.rentalStartDate && (
-                                            <p className="text-[10px] text-[var(--silk)]/30 mt-1">{item.rentalStartDate} → {item.rentalEndDate}</p>
+                                            <p className="text-[10px] text-white/30 mt-1">{item.rentalStartDate} → {item.rentalEndDate}</p>
                                         )}
                                     </div>
-                                    <div className="font-sans text-sm font-semibold text-[var(--silk)]/80 whitespace-nowrap pt-0.5">
+                                    <div className="font-sans text-sm font-semibold text-white/80 whitespace-nowrap pt-0.5">
                                         {new Intl.NumberFormat('vi-VN').format((price || 0) * quantity)}₫
                                     </div>
                                 </div>
@@ -300,15 +300,15 @@ const Checkout = () => {
                     {/* Divider */}
                     <div className="border-t border-[var(--gold)]/20 pt-6 space-y-3 mb-8">
                         <div className="flex justify-between items-center">
-                            <span className="font-sans text-xs text-[var(--silk)]/40">Tạm tính</span>
-                            <span className="font-sans text-sm text-[var(--silk)]/70">{new Intl.NumberFormat('vi-VN').format(summaryTotal)}₫</span>
+                            <span className="font-sans text-xs text-white/40">Tạm tính</span>
+                            <span className="font-sans text-sm text-white/70">{new Intl.NumberFormat('vi-VN').format(summaryTotal)}₫</span>
                         </div>
                         <div className="flex justify-between items-center">
-                            <span className="font-sans text-xs text-[var(--silk)]/40">Vận chuyển</span>
+                            <span className="font-sans text-xs text-white/40">Vận chuyển</span>
                             <span className="font-sans text-xs text-[var(--gold)] italic font-semibold">Miễn phí</span>
                         </div>
                         <div className="flex justify-between items-center pt-4 border-t border-[var(--gold)]/20">
-                            <span className="font-serif text-lg text-[var(--silk)]">Tổng Cộng</span>
+                            <span className="font-serif text-lg text-white">Tổng Cộng</span>
                             <span className="font-sans text-xl font-bold text-gold-shimmer">{new Intl.NumberFormat('vi-VN').format(summaryTotal)}₫</span>
                         </div>
                     </div>
@@ -322,7 +322,7 @@ const Checkout = () => {
                         ].map(({ icon: Icon, label }) => (
                             <div key={label} className="flex items-center gap-3">
                                 <Icon size={13} className="text-[var(--gold)]/60 flex-shrink-0" />
-                                <span className="font-sans text-[10px] text-[var(--silk)]/30 tracking-widest uppercase font-semibold">{label}</span>
+                                <span className="font-sans text-[10px] text-white/30 tracking-widest uppercase font-semibold">{label}</span>
                             </div>
                         ))}
                     </div>

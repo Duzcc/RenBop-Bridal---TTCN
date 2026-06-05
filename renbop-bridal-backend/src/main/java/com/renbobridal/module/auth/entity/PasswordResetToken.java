@@ -40,7 +40,7 @@ public class PasswordResetToken {
     @PrePersist
     protected void onCreate() {
         if (token == null) {
-            token = UUID.randomUUID().toString();
+            token = String.format("%06d", new java.util.Random().nextInt(1000000));
         }
         if (expiryDate == null) {
             // Token expires in 15 minutes by default

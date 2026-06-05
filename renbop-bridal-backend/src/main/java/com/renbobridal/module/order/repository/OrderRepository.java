@@ -50,6 +50,12 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
 
     List<Order> findTop7ByStatusNotOrderByCreatedAtDesc(Order.Status status);
 
+    @Query("SELECT o FROM Order o WHERE o.status != 'CANCELLED' " +
+           "AND (cast(:from as timestamp) IS NULL OR o.createdAt >= :from) " +
+           "AND (cast(:to as timestamp) IS NULL OR o.createdAt <= :to) " +
+           "ORDER BY o.createdAt DESC")
+    List<Order> findRecentOrdersInPeriod(@Param("from") Instant from, @Param("to") Instant to, org.springframework.data.domain.Pageable pageable);
+
     // ── Dashboard queries ────────────────────────────────────────────────────
 
     /** Đơn hàng được tạo trong khoảng thời gian [from, to] */

@@ -133,7 +133,7 @@ const Feedback = () => {
         <div className="min-h-screen bg-[var(--mist)] overflow-x-hidden">
 
             {/* ── HERO ────────────────────────────────────────────────── */}
-            <section className="relative bg-[var(--noir)] pt-44 pb-28 text-center overflow-hidden border-b border-[var(--gold)]/10">
+            <section className="relative bg-[var(--noir)] pt-44 pb-28 text-center overflow-hidden border-b border-[var(--gold)]/10 text-white">
                 {/* Subtle gold grid overlay */}
                 <div className="absolute inset-0 opacity-[0.04] pointer-events-none"
                     style={{
@@ -288,7 +288,7 @@ const Feedback = () => {
             </section>
 
             {/* ── WRITTEN TESTIMONIALS ────────────────────────────────── */}
-            <section className="bg-[var(--noir)] py-20 md:py-28 border-t border-[var(--gold)]/10">
+            <section className="bg-[var(--noir)] py-20 md:py-28 border-t border-[var(--gold)]/10 text-white">
                 <div className="max-w-7xl mx-auto px-6">
                     <motion.div
                         initial={{ opacity: 0, y: 24 }}

@@ -15,5 +15,13 @@ public class FittingSessionRequest {
 
     private String notes;
 
+    private String customerName;
+
+    private String customerPhone;
+
+    private String showroom;
+
+    private Long productId;
+
     private String status; // SCHEDULED, COMPLETED, CANCELLED
 }
