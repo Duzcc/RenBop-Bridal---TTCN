@@ -1,0 +1,32 @@
+{
+  "name": "renbop-bridal-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bộ kiểm thử tự động Playwright cho hệ thống Renbop Bridal (BTL Kiểm thử và ĐBCLPM)",
+  "scripts": {
+    "test": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:ui": "playwright test --project=e2e-chromium",
+    "test:fast": "cross-env RATE_PROFILE=relaxed EVIDENCE=failures playwright test",
+    "test:rate-limit": "playwright test --grep @rate-limit",
+    "test:chrome": "cross-env CHROME=1 playwright test --project=e2e-chrome",
+    "test:chrome:headed": "cross-env CHROME=1 playwright test --project=e2e-chrome --headed",
+    "test:cross": "cross-env CROSS_BROWSER=1 playwright test --project=e2e-firefox --project=e2e-webkit",
+    "report": "playwright show-report",
+    "summary": "node scripts/summary.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@playwright/test": "1.64.1",
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.11.10",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "bcryptjs": "^2.4.3",
+    "cross-env": "^7.0.3",
+    "dotenv": "^17.2.0",
+    "ioredis": "^5.4.1",
+    "pg": "^8.23.0",
+    "typescript": "^5.9.3"
+  }
+}

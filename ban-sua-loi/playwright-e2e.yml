@@ -1,0 +1,90 @@
+# Kiểm thử tự động mỗi khi có push / pull request: JUnit (backend), ESLint (frontend), Playwright bộ v4 (78 ca)
+name: Kiểm thử tự động Playwright
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_DB: renbop_bridal, POSTGRES_USER: renbop, POSTGRES_PASSWORD: renbop123 }
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U renbop" --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+    env:
+      TZ: Asia/Ho_Chi_Minh
+      NO_XFF: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21', cache: maven }
+      - name: Kiểm thử đơn vị backend (JUnit 5, 32 ca) và build
+        working-directory: renbop-bridal-backend
+        run: mvn -B test package
+
+      - name: Khởi động backend – ngưỡng tần suất nới (chỉ cho chế độ nhanh)
+        working-directory: renbop-bridal-backend
+        run: |
+          JAR=$(ls target/*.jar | grep -v original | head -1)
+          nohup java -Duser.timezone=Asia/Ho_Chi_Minh -Dapp.rate-limit.auth-per-minute=1000 -Dapp.rate-limit.api-per-minute=1000 -jar $JAR > backend-relaxed.log 2>&1 &
+          echo $! > backend.pid
+          for i in $(seq 1 90); do [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/actuator/health)" = "200" ] && break; sleep 2; done
+
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Khởi động frontend
+        working-directory: renbop-bridal
+        run: |
+          npm ci
+          npm run lint
+          nohup npx vite --port 5173 --strictPort > vite.log 2>&1 &
+          npx wait-on http://localhost:5173 --timeout 120000
+
+      - name: Cài bộ kiểm thử và trình duyệt
+        working-directory: renbop-bridal-e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Chạy 76 ca chức năng (chế độ nhanh, bộ v4)
+        working-directory: renbop-bridal-e2e
+        run: npm run test:fast
+
+      - name: Khởi động lại backend với cấu hình production
+        if: always()
+        working-directory: renbop-bridal-backend
+        run: |
+          kill $(cat backend.pid) || true; sleep 3
+          JAR=$(ls target/*.jar | grep -v original | head -1)
+          nohup java -Duser.timezone=Asia/Ho_Chi_Minh -jar $JAR > backend.log 2>&1 &
+          for i in $(seq 1 90); do [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/actuator/health)" = "200" ] && break; sleep 2; done
+
+      - name: Chạy 2 ca giới hạn tần suất (@rate-limit, TC14, TC40)
+        working-directory: renbop-bridal-e2e
+        run: |
+          mv playwright-report playwright-report-fast || true
+          mv results results-fast || true
+          npm run test:rate-limit
+
+      - name: Lưu báo cáo HTML và kết quả
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ github.run_number }}
+          path: |
+            renbop-bridal-e2e/playwright-report*
+            renbop-bridal-e2e/results*
+            renbop-bridal-backend/backend*.log
+            renbop-bridal-backend/target/surefire-reports
+          retention-days: 30

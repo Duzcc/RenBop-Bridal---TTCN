@@ -1,0 +1,685 @@
+diff --git a/renbop-bridal-backend/src/main/java/com/renbobridal/common/exception/ErrorCode.java b/renbop-bridal-backend/src/main/java/com/renbobridal/common/exception/ErrorCode.java
+index 868399a..76c36a7 100644
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/common/exception/ErrorCode.java
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/common/exception/ErrorCode.java
+@@ -29,6 +29,8 @@ public enum ErrorCode {
+     PRODUCT_SLUG_EXISTS("Slug sản phẩm đã tồn tại", HttpStatus.CONFLICT),
+     CATEGORY_SLUG_EXISTS("Slug danh mục đã tồn tại", HttpStatus.CONFLICT),
+     INVALID_ORDER_STATUS("Trạng thái đơn hàng không hợp lệ", HttpStatus.BAD_REQUEST),
++    INVALID_ORDER_STATUS_TRANSITION("Không thể chuyển đơn hàng sang trạng thái này từ trạng thái hiện tại", HttpStatus.BAD_REQUEST),
++    INVALID_RENTAL_START("Ngày nhận đồ không được ở trong quá khứ", HttpStatus.BAD_REQUEST),
+     ORDER_CANNOT_BE_CANCELLED("Đơn hàng không thể hủy ở trạng thái hiện tại", HttpStatus.BAD_REQUEST),
+     OUT_OF_STOCK("Sản phẩm không còn khả dụng", HttpStatus.BAD_REQUEST),
+     CANNOT_DELETE_CATEGORY_WITH_PRODUCTS("Danh mục còn sản phẩm, không thể xóa", HttpStatus.CONFLICT),
+diff --git a/renbop-bridal-backend/src/main/java/com/renbobridal/common/security/RateLimitFilter.java b/renbop-bridal-backend/src/main/java/com/renbobridal/common/security/RateLimitFilter.java
+index 67113fc..0119623 100644
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/common/security/RateLimitFilter.java
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/common/security/RateLimitFilter.java
+@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
+ import jakarta.servlet.http.HttpServletResponse;
+ import lombok.RequiredArgsConstructor;
+ import lombok.extern.slf4j.Slf4j;
++import org.springframework.beans.factory.annotation.Value;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.http.MediaType;
+ import org.springframework.stereotype.Component;
+@@ -35,9 +36,13 @@ public class RateLimitFilter extends OncePerRequestFilter {
+     // Cache bucket theo IP cho Auth API (5 req/min)
+     private final Map<String, Bucket> authCache = new ConcurrentHashMap<>();
+ 
++    // Ngưỡng cấu hình được (mặc định giữ nguyên 100 và 5 yêu cầu/phút); môi trường kiểm thử có thể nới ngưỡng API chung
++    @Value("${app.rate-limit.api-per-minute:100}")
++    private int apiPerMinute = 100;
++
+     private Bucket createNewBucket() {
+-        Refill refill = Refill.greedy(100, Duration.ofMinutes(1));
+-        Bandwidth limit = Bandwidth.classic(100, refill);
++        Refill refill = Refill.greedy(apiPerMinute, Duration.ofMinutes(1));
++        Bandwidth limit = Bandwidth.classic(apiPerMinute, refill);
+         return Bucket.builder().addLimit(limit).build();
+     }
+ 
+diff --git a/renbop-bridal-backend/src/main/java/com/renbobridal/module/auth/service/AuthService.java b/renbop-bridal-backend/src/main/java/com/renbobridal/module/auth/service/AuthService.java
+index 8925c0f..6d96e35 100644
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/module/auth/service/AuthService.java
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/module/auth/service/AuthService.java
+@@ -46,13 +46,15 @@ public class AuthService {
+ 
+     @Transactional
+     public AuthResponse register(RegisterRequest request) {
+-        if (userRepository.existsByEmail(request.getEmail())) {
++        // BUG-08: chuẩn hoá email (bỏ khoảng trắng, chữ thường) TRƯỚC khi kiểm tra trùng, khớp với cách lưu và đăng nhập
++        String email = request.getEmail().trim().toLowerCase();
++        if (userRepository.existsByEmail(email)) {
+             throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTS);
+         }
+ 
+         User user = User.builder()
+                 .fullName(request.getName())
+-                .email(request.getEmail().toLowerCase())
++                .email(email)
+                 .password(passwordEncoder.encode(request.getPassword()))
+                 .role(User.Role.CUSTOMER)
+                 .isVerified(false)
+diff --git a/renbop-bridal-backend/src/main/java/com/renbobridal/module/order/service/OrderService.java b/renbop-bridal-backend/src/main/java/com/renbobridal/module/order/service/OrderService.java
+index 0131e4c..3349d3a 100644
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/module/order/service/OrderService.java
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/module/order/service/OrderService.java
+@@ -86,6 +86,20 @@ public class OrderService {
+         BigDecimal totalAmount = BigDecimal.ZERO;
+         Set<Long> processedProductItemIds = new HashSet<>();
+ 
++        // BUG-09: đơn thuê phải có ngày nhận, ngày trả hợp lệ; kiểm tra TRƯỚC khi giữ biến thể sản phẩm
++        if (orderType == Order.OrderType.RENTAL) {
++            for (OrderRequest.ItemRequest itemReq : request.getItems()) {
++                var start = itemReq.getRentalStartDate();
++                var end = itemReq.getRentalEndDate();
++                if (start == null || end == null || !end.isAfter(start)) {
++                    throw new AppException(ErrorCode.INVALID_RETURN_DATE);
++                }
++                if (start.isBefore(java.time.LocalDate.now())) {
++                    throw new AppException(ErrorCode.INVALID_RENTAL_START);
++                }
++            }
++        }
++
+         for (OrderRequest.ItemRequest itemReq : request.getItems()) {
+             ProductItem productItem = null;
+ 
+@@ -301,6 +315,10 @@ public class OrderService {
+                 .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
+ 
+         Order.Status oldStatus = order.getStatus();
++        // BUG-10: chỉ cho phép chuyển trạng thái theo luồng nghiệp vụ (BR15); COMPLETED, CANCELLED là trạng thái cuối
++        if (oldStatus != newStatus && !ALLOWED_TRANSITIONS.getOrDefault(oldStatus, Set.of()).contains(newStatus)) {
++            throw new AppException(ErrorCode.INVALID_ORDER_STATUS_TRANSITION);
++        }
+         if (oldStatus != Order.Status.CANCELLED && newStatus == Order.Status.CANCELLED) {
+             restoreItemStatus(order);
+         }
+@@ -327,6 +345,12 @@ public class OrderService {
+ 
+     // ── Private helpers ──────────────────────────────────────────────────────
+ 
++    private static final java.util.Map<Order.Status, Set<Order.Status>> ALLOWED_TRANSITIONS = java.util.Map.of(
++            Order.Status.PENDING, Set.of(Order.Status.IN_PROGRESS, Order.Status.CANCELLED),
++            Order.Status.IN_PROGRESS, Set.of(Order.Status.COMPLETED, Order.Status.CANCELLED),
++            Order.Status.COMPLETED, Set.of(),
++            Order.Status.CANCELLED, Set.of());
++
+     private void restoreItemStatus(Order order) {
+         for (OrderItem item : order.getItems()) {
+             if (item.getProductItem() != null) {
+diff --git a/renbop-bridal/src/components/home/HomeAppointmentBooking.jsx b/renbop-bridal/src/components/home/HomeAppointmentBooking.jsx
+index 7c8cfda..7fc820e 100644
+--- a/renbop-bridal/src/components/home/HomeAppointmentBooking.jsx
++++ b/renbop-bridal/src/components/home/HomeAppointmentBooking.jsx
+@@ -184,7 +184,7 @@ const HomeAppointmentBooking = () => {
+                                             <div>
+                                                 <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1.5 block font-bold font-sans">Chọn Showroom *</label>
+                                                 <div className="relative">
+-                                                    <select
++                                                    <select aria-label="Chọn Showroom"
+                                                         value={form.showroom}
+                                                         onChange={(e) => setForm({ ...form, showroom: e.target.value })}
+                                                         className="w-full p-3 border border-gray-200 text-sm focus:border-champagne focus:outline-none bg-white font-sans text-charcoal appearance-none rounded-lg cursor-pointer"
+@@ -197,7 +197,7 @@ const HomeAppointmentBooking = () => {
+                                             <div>
+                                                 <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1.5 block font-bold font-sans">Dịch vụ quan tâm *</label>
+                                                 <div className="relative">
+-                                                    <select
++                                                    <select aria-label="Dịch vụ quan tâm"
+                                                         value={form.service}
+                                                         onChange={(e) => setForm({ ...form, service: e.target.value })}
+                                                         className="w-full p-3 border border-gray-200 text-sm focus:border-champagne focus:outline-none bg-white font-sans text-charcoal appearance-none rounded-lg cursor-pointer"
+@@ -216,7 +216,7 @@ const HomeAppointmentBooking = () => {
+                                             <div>
+                                                 <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1.5 block font-bold font-sans">Ngân sách dự kiến</label>
+                                                 <div className="relative">
+-                                                    <select
++                                                    <select aria-label="Ngân sách dự kiến"
+                                                         value={form.budget}
+                                                         onChange={(e) => setForm({ ...form, budget: e.target.value })}
+                                                         className="w-full p-3 border border-gray-200 text-sm focus:border-champagne focus:outline-none bg-white font-sans text-charcoal appearance-none rounded-lg cursor-pointer"
+@@ -232,7 +232,7 @@ const HomeAppointmentBooking = () => {
+                                             <div>
+                                                 <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1.5 block font-bold font-sans">Dáng váy yêu thích</label>
+                                                 <div className="relative">
+-                                                    <select
++                                                    <select aria-label="Dáng váy yêu thích"
+                                                         value={form.silhouette}
+                                                         onChange={(e) => setForm({ ...form, silhouette: e.target.value })}
+                                                         className="w-full p-3 border border-gray-200 text-sm focus:border-champagne focus:outline-none bg-white font-sans text-charcoal appearance-none rounded-lg cursor-pointer"
+@@ -253,7 +253,7 @@ const HomeAppointmentBooking = () => {
+                                                 <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1 block font-bold font-sans">Ngày đặt lịch *</label>
+                                                 <div className="relative">
+                                                     <input
+-                                                        type="date"
++                                                        type="date" aria-label="Ngày đặt lịch"
+                                                         required
+                                                         value={form.date}
+                                                         onChange={(e) => setForm({ ...form, date: e.target.value })}
+@@ -264,7 +264,7 @@ const HomeAppointmentBooking = () => {
+                                             <div>
+                                                 <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1 block font-bold font-sans">Giờ đặt lịch *</label>
+                                                 <div className="relative">
+-                                                    <select
++                                                    <select aria-label="Giờ đặt lịch"
+                                                         required
+                                                         value={form.time}
+                                                         onChange={(e) => setForm({ ...form, time: e.target.value })}
+diff --git a/renbop-bridal/src/components/home/TestimonialsLuxury.jsx b/renbop-bridal/src/components/home/TestimonialsLuxury.jsx
+index 86ffe92..65b1779 100644
+--- a/renbop-bridal/src/components/home/TestimonialsLuxury.jsx
++++ b/renbop-bridal/src/components/home/TestimonialsLuxury.jsx
+@@ -84,6 +84,7 @@ const TestimonialsLuxury = () => {
+                         <div className="absolute bottom-5 left-5 flex gap-3 z-10">
+                             <button
+                                 onClick={() => go(-1)}
++                                aria-label="Đánh giá trước"
+                                 className="w-10 h-10 flex items-center justify-center transition-all duration-300"
+                                 style={{ border: '1px solid rgba(191,160,108,0.4)', color: 'var(--gold)' }}
+                                 onMouseEnter={e => e.currentTarget.style.background = 'var(--gold)'}
+@@ -93,6 +94,7 @@ const TestimonialsLuxury = () => {
+                             </button>
+                             <button
+                                 onClick={() => go(1)}
++                                aria-label="Đánh giá tiếp theo"
+                                 className="w-10 h-10 flex items-center justify-center transition-all duration-300"
+                                 style={{ border: '1px solid rgba(191,160,108,0.4)', color: 'var(--gold)' }}
+                                 onMouseEnter={e => { e.currentTarget.style.background = 'var(--gold)'; e.currentTarget.style.color = 'var(--noir)'; }}
+@@ -138,6 +140,7 @@ const TestimonialsLuxury = () => {
+                                 <button
+                                     key={i}
+                                     onClick={() => { setDir(i > cur ? 1 : -1); setCur(i); }}
++                                    aria-label={`Xem đánh giá ${i + 1}`}
+                                     className="h-px transition-all duration-500"
+                                     style={{ width: i === cur ? '2.5rem' : '1rem', background: i === cur ? 'var(--gold)' : 'rgba(191,160,108,0.2)' }}
+                                 />
+diff --git a/renbop-bridal/src/components/layout/AnnouncementBar.jsx b/renbop-bridal/src/components/layout/AnnouncementBar.jsx
+index c144689..0314b19 100644
+--- a/renbop-bridal/src/components/layout/AnnouncementBar.jsx
++++ b/renbop-bridal/src/components/layout/AnnouncementBar.jsx
+@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
+ 
+ const AnnouncementBar = () => {
+     return (
+-        <div className="bg-champagne text-white py-2 px-4 text-center relative overflow-hidden z-50">
++        <div className="bg-[var(--gold-ink)] text-white py-2 px-4 text-center relative overflow-hidden z-50">
+             <Link
+                 to="/pages/about"
+                 className="text-xs md:text-sm tracking-widest font-sans font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2 uppercase"
+diff --git a/renbop-bridal/src/components/layout/Footer.jsx b/renbop-bridal/src/components/layout/Footer.jsx
+index 16cd122..5d5a826 100644
+--- a/renbop-bridal/src/components/layout/Footer.jsx
++++ b/renbop-bridal/src/components/layout/Footer.jsx
+@@ -29,7 +29,7 @@ const Footer = () => (
+                             RENBOP <em className="not-italic" style={{ color: 'var(--gold)', fontStyle: 'italic' }}>bridal</em>
+                         </h2>
+                     </Link>
+-                    <p className="text-sm leading-[1.9] max-w-sm" style={{ color: 'var(--bark)', fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
++                    <p className="text-sm leading-[1.9] max-w-sm" style={{ color: 'var(--bark-light)', fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
+                         Định nghĩa nghệ thuật may đo váy cưới cao cấp cho cô dâu hiện đại. Nơi chắp cánh cho những khoảnh khắc hạnh phúc trọn vẹn nhất.
+                     </p>
+                     <div className="flex gap-3 pt-2">
+@@ -40,9 +40,9 @@ const Footer = () => (
+                         ].map(s => (
+                             <a key={s.label} href={s.href} aria-label={s.label}
+                                 className="w-9 h-9 flex items-center justify-center transition-all duration-400"
+-                                style={{ border: '1px solid rgba(191,160,108,0.2)', color: 'var(--bark)' }}
++                                style={{ border: '1px solid rgba(191,160,108,0.2)', color: 'var(--bark-light)' }}
+                                 onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--gold)'; e.currentTarget.style.color = 'var(--gold)'; }}
+-                                onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(191,160,108,0.2)'; e.currentTarget.style.color = 'var(--bark)'; }}
++                                onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(191,160,108,0.2)'; e.currentTarget.style.color = 'var(--bark-light)'; }}
+                             >
+                                 {s.icon}
+                             </a>
+@@ -55,7 +55,7 @@ const Footer = () => (
+                     <h3 className="font-serif text-xl mb-2" style={{ color: 'var(--mist)', fontFamily: 'EB Garamond, serif', fontWeight: 400 }}>
+                         Nhận Bản Tin Từ Atelier
+                     </h3>
+-                    <p className="text-sm mb-6 leading-relaxed max-w-sm" style={{ color: 'var(--bark)', fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
++                    <p className="text-sm mb-6 leading-relaxed max-w-sm" style={{ color: 'var(--bark-light)', fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
+                         Thông tin ra mắt bộ sưu tập mới, ưu đãi đặc biệt và cẩm nang chuẩn bị ngày cưới.
+                     </p>
+                     <form className="relative max-w-md flex items-center">
+@@ -71,9 +71,9 @@ const Footer = () => (
+                             onFocus={e => e.currentTarget.style.borderColor = 'var(--gold)'}
+                             onBlur={e => e.currentTarget.style.borderColor = 'rgba(191,160,108,0.2)'}
+                         />
+-                        <button type="button" className="absolute right-0 transition-colors duration-300" style={{ color: 'var(--bark)' }}
++                        <button type="button" aria-label="Đăng ký nhận tin" className="absolute right-0 transition-colors duration-300" style={{ color: 'var(--bark-light)' }}
+                             onMouseEnter={e => e.currentTarget.style.color = 'var(--gold)'}
+-                            onMouseLeave={e => e.currentTarget.style.color = 'var(--bark)'}
++                            onMouseLeave={e => e.currentTarget.style.color = 'var(--bark-light)'}
+                         >
+                             <ArrowRight size={18} strokeWidth={1.5} />
+                         </button>
+@@ -114,11 +114,11 @@ const Footer = () => (
+                     <div className="space-y-4 text-sm" style={{ fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
+                         <div>
+                             <p className="font-medium text-xs mb-1" style={{ color: 'var(--gold-pale)', fontWeight: 500 }}>Hà Nội</p>
+-                            <p className="flex items-start gap-2" style={{ color: 'var(--bark)' }}>
++                            <p className="flex items-start gap-2" style={{ color: 'var(--bark-light)' }}>
+                                 <MapPin size={13} className="mt-0.5 shrink-0" style={{ color: 'var(--gold)' }} />
+                                 99 Trần Hòa, Hoàng Mai, Hà Nội
+                             </p>
+-                            <p className="flex items-center gap-2 mt-1" style={{ color: 'var(--bark)' }}>
++                            <p className="flex items-center gap-2 mt-1" style={{ color: 'var(--bark-light)' }}>
+                                 <Phone size={13} style={{ color: 'var(--gold)' }} />
+                                 0378.194.825
+                             </p>
+@@ -129,16 +129,16 @@ const Footer = () => (
+ 
+             {/* ── Bottom ── */}
+             <div className="flex flex-col md:flex-row justify-between items-center pt-8 text-xs gap-4"
+-                style={{ borderTop: '1px solid rgba(191,160,108,0.07)', color: 'var(--bark)', fontFamily: 'DM Sans, sans-serif' }}>
++                style={{ borderTop: '1px solid rgba(191,160,108,0.07)', color: 'var(--bark-light)', fontFamily: 'DM Sans, sans-serif' }}>
+                 <p>© 2026 Renbop Bridal. Bảo lưu mọi quyền.</p>
+                 <div className="flex gap-6">
+-                    <a href="#" className="transition-colors duration-300" style={{ color: 'var(--bark)' }}
++                    <a href="#" className="transition-colors duration-300" style={{ color: 'var(--bark-light)' }}
+                         onMouseEnter={e => e.currentTarget.style.color = 'var(--gold)'}
+-                        onMouseLeave={e => e.currentTarget.style.color = 'var(--bark)'}
++                        onMouseLeave={e => e.currentTarget.style.color = 'var(--bark-light)'}
+                     >Chính sách bảo mật</a>
+-                    <a href="#" className="transition-colors duration-300" style={{ color: 'var(--bark)' }}
++                    <a href="#" className="transition-colors duration-300" style={{ color: 'var(--bark-light)' }}
+                         onMouseEnter={e => e.currentTarget.style.color = 'var(--gold)'}
+-                        onMouseLeave={e => e.currentTarget.style.color = 'var(--bark)'}
++                        onMouseLeave={e => e.currentTarget.style.color = 'var(--bark-light)'}
+                     >Điều khoản dịch vụ</a>
+                 </div>
+             </div>
+@@ -149,9 +149,9 @@ const Footer = () => (
+ const FLink = ({ to, label }) => (
+     <li>
+         <Link to={to} className="text-sm transition-all duration-300 hover-underline"
+-            style={{ color: 'var(--bark)', fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}
++            style={{ color: 'var(--bark-light)', fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}
+             onMouseEnter={e => e.currentTarget.style.color = 'var(--gold-pale)'}
+-            onMouseLeave={e => e.currentTarget.style.color = 'var(--bark)'}
++            onMouseLeave={e => e.currentTarget.style.color = 'var(--bark-light)'}
+         >
+             {label}
+         </Link>
+diff --git a/renbop-bridal/src/components/layout/Header.jsx b/renbop-bridal/src/components/layout/Header.jsx
+index e63cf7c..ec0fb8d 100644
+--- a/renbop-bridal/src/components/layout/Header.jsx
++++ b/renbop-bridal/src/components/layout/Header.jsx
+@@ -206,7 +206,7 @@ const Header = () => {
+                             <div className="scale-90 hover:text-gold transition-colors cursor-pointer">
+                                 <UserMenu />
+                             </div>
+-                            <Link to="/cart" className="relative hover:text-gold transition-colors">
++                            <Link to="/cart" aria-label="Giỏ hàng" className="relative hover:text-gold transition-colors">
+                                 <ShoppingBag size={17} strokeWidth={1.6} />
+                                 {totalItems > 0 && (
+                                     <span className="absolute -top-1.5 -right-1.5 bg-gold text-noir text-[7px] w-3.5 h-3.5 rounded-full flex items-center justify-center font-bold font-sans">
+diff --git a/renbop-bridal/src/index.css b/renbop-bridal/src/index.css
+index aa196ae..0da3899 100644
+--- a/renbop-bridal/src/index.css
++++ b/renbop-bridal/src/index.css
+@@ -12,12 +12,14 @@
+   --forest-mid:  #142820;
+   --forest-soft: #1C3329;
+   --gold:        #BFA06C;
++  --gold-ink:    #86672F; /* vàng đậm cho chữ/nền trên nền sáng – đạt tương phản 4.5:1 (WCAG AA) */
+   --gold-light:  #D4BA8A;
+   --gold-pale:   #EBD9B4;
+   --mist:        #F7F3EE;
+   --linen:       #EDE8E0;
+   --warm-gray:   #B8AFA4;
+   --bark:        #7A6E63;
++  --bark-light:  #A89C90; /* chữ phụ trên nền tối (footer) – tương phản 6.9:1 */
+   --silk:        #FDFAF7;
+ 
+   /* Admin tokens — fully aligned with Noir Romantique storefront palette */
+diff --git a/renbop-bridal/src/pages/Cart.jsx b/renbop-bridal/src/pages/Cart.jsx
+index a9d7b42..a8837c2 100644
+--- a/renbop-bridal/src/pages/Cart.jsx
++++ b/renbop-bridal/src/pages/Cart.jsx
+@@ -24,9 +24,9 @@ const Cart = () => {
+                     className="relative max-w-lg z-10 p-12 glass-light rounded-sm shadow-[0_24px_80px_rgba(13,31,26,0.05)] border border-[var(--gold)]/20"
+                 >
+                     <div className="w-24 h-24 rounded-full bg-[var(--gold)]/10 flex items-center justify-center mx-auto mb-8 border border-[var(--gold)]/25">
+-                        <ShoppingBag size={34} className="text-[var(--gold)]" strokeWidth={1.2} />
++                        <ShoppingBag size={34} className="text-[var(--gold-ink)]" strokeWidth={1.2} />
+                     </div>
+-                    <span className="font-sans text-[10px] tracking-[0.3em] uppercase text-[var(--gold)] block mb-3 font-bold">
++                    <span className="font-sans text-[10px] tracking-[0.3em] uppercase text-[var(--gold-ink)] block mb-3 font-bold">
+                         Renbop Bridal — Atelier
+                     </span>
+                     <h1 className="font-serif text-3xl md:text-4xl text-[var(--forest)] mb-4 italic">
+@@ -78,7 +78,7 @@ const Cart = () => {
+                     transition={{ duration: 0.6 }}
+                     className="text-center mb-24"
+                 >
+-                    <span className="font-sans text-[10px] font-bold tracking-[0.25em] text-[var(--gold)] uppercase block mb-3">
++                    <span className="font-sans text-[10px] font-bold tracking-[0.25em] text-[var(--gold-ink)] uppercase block mb-3">
+                         Túi Mua Sắm Của Bạn
+                     </span>
+                     <h1 className="font-serif text-4xl md:text-5xl text-[var(--forest)] italic leading-tight">
+@@ -147,7 +147,7 @@ const Cart = () => {
+                                                             </span>
+                                                         )}
+                                                         {item.orderType && (
+-                                                            <span className="font-sans text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 border border-[var(--gold)]/40 text-[var(--gold)] bg-[var(--gold)]/5 rounded-sm">
++                                                            <span className="font-sans text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 border border-[var(--gold)]/40 text-[var(--gold-ink)] bg-[var(--gold)]/5 rounded-sm">
+                                                                 {orderTypeLabel(item.orderType)}
+                                                             </span>
+                                                         )}
+@@ -232,7 +232,7 @@ const Cart = () => {
+                     {/* ── Order Summary Column ── */}
+                     <div className="w-full lg:col-span-4">
+                         <div className="card-dark p-8 lg:p-10 sticky top-36 shadow-[0_24px_60px_rgba(10,22,18,0.25)] rounded-sm text-white">
+-                            <h2 className="font-serif text-2xl text-[var(--gold)] italic mb-8 pb-6 border-b border-[var(--gold)]/20">
++                            <h2 className="font-serif text-2xl text-[var(--gold-ink)] italic mb-8 pb-6 border-b border-[var(--gold)]/20">
+                                 Đơn Hàng Của Bạn
+                             </h2>
+ 
+@@ -244,7 +244,7 @@ const Cart = () => {
+                                             <span className="w-1.5 h-1.5 rounded-full bg-[var(--gold)] shrink-0 animate-pulse" />
+                                             <span className="font-sans text-white/70 truncate">
+                                                 {item.product?.name || item.name}
+-                                                {item.quantity > 1 && <span className="ml-1.5 text-[var(--gold)] font-bold">×{item.quantity}</span>}
++                                                {item.quantity > 1 && <span className="ml-1.5 text-[var(--gold-ink)] font-bold">×{item.quantity}</span>}
+                                             </span>
+                                         </div>
+                                         <span className="font-sans text-white/80 shrink-0 font-medium">
+@@ -264,13 +264,13 @@ const Cart = () => {
+                             </div>
+                             <div className="flex justify-between items-center mb-6">
+                                 <span className="font-sans text-sm text-white/50">Giao hàng & bảo hiểm</span>
+-                                <span className="font-sans text-xs text-[var(--gold)] italic font-semibold">Tính khi thanh toán</span>
++                                <span className="font-sans text-xs text-[var(--gold-ink)] italic font-semibold">Tính khi thanh toán</span>
+                             </div>
+ 
+                             {/* Premium Services Banner */}
+                             <div className="bg-[var(--forest-soft)] border border-[var(--gold)]/15 rounded-sm p-5 mb-8 space-y-3">
+                                 <div className="flex items-center gap-2">
+-                                    <Sparkles size={13} className="text-[var(--gold)]" />
++                                    <Sparkles size={13} className="text-[var(--gold-ink)]" />
+                                     <p className="font-serif text-xs text-[var(--gold-light)] italic font-bold">Dịch Vụ Cao Cấp Đi Kèm:</p>
+                                 </div>
+                                 <ul className="text-[10px] font-sans text-white/60 space-y-1.5 list-disc pl-4 leading-relaxed">
+@@ -300,11 +300,11 @@ const Cart = () => {
+                             {/* Trust badges */}
+                             <div className="mt-8 pt-6 border-t border-[var(--gold)]/10 space-y-4">
+                                 <div className="flex items-center gap-3 text-white/40">
+-                                    <Lock size={12} className="text-[var(--gold)]" />
++                                    <Lock size={12} className="text-[var(--gold-ink)]" />
+                                     <span className="font-sans text-[9px] tracking-widest uppercase font-semibold">Bảo mật SSL 256-Bit</span>
+                                 </div>
+                                 <div className="flex items-center gap-3 text-white/40">
+-                                    <ShieldCheck size={12} className="text-[var(--gold)]" />
++                                    <ShieldCheck size={12} className="text-[var(--gold-ink)]" />
+                                     <span className="font-sans text-[9px] tracking-widest uppercase font-semibold">100% Chính hãng Renbop Couture</span>
+                                 </div>
+                             </div>
+diff --git a/renbop-bridal/src/pages/Collection.jsx b/renbop-bridal/src/pages/Collection.jsx
+index c7f426c..6111822 100644
+--- a/renbop-bridal/src/pages/Collection.jsx
++++ b/renbop-bridal/src/pages/Collection.jsx
+@@ -61,6 +61,9 @@ const Collection = () => {
+     const navigate = useNavigate();
+     const [filteredProducts, setFilteredProducts] = useState([]);
+     const [loading, setLoading] = useState(true);
++    // BUG-11: phân biệt lỗi tải dữ liệu với danh sách rỗng
++    const [loadError, setLoadError] = useState(false);
++    const [reloadKey, setReloadKey] = useState(0);
+     const [isFilterOpen, setIsFilterOpen] = useState(false);
+     const [isSortOpen, setIsSortOpen] = useState(false);
+     const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'large'
+@@ -91,6 +94,7 @@ const Collection = () => {
+     useEffect(() => {
+         const fetchProducts = async () => {
+             setLoading(true);
++            setLoadError(false);
+             try {
+                 const params = new URLSearchParams();
+                 if (slug && slug !== 'all' && !isPriceRange) {
+@@ -125,12 +129,13 @@ const Collection = () => {
+             } catch (error) {
+                 console.error('Failed to fetch products:', error);
+                 setFilteredProducts([]);
++                setLoadError(true);
+             } finally {
+                 setLoading(false);
+             }
+         };
+         fetchProducts();
+-    }, [slug, sortOption, filters, isPriceRange, minPriceLimit, maxPriceLimit]);
++    }, [slug, sortOption, filters, isPriceRange, minPriceLimit, maxPriceLimit, reloadKey]);
+ 
+     const getTitle = () => {
+         if (isPriceRange) {
+@@ -274,7 +279,7 @@ const Collection = () => {
+             <div className="border-b border-champagne/10 bg-white/80 backdrop-blur-md sticky top-[72px] z-30 transition-all duration-300">
+                 <div className="container-luxury py-4 flex flex-col md:flex-row items-center justify-between gap-4">
+                     {/* Breadcrumbs */}
+-                    <nav className="flex items-center gap-2 font-sans text-[9px] tracking-[0.25em] uppercase text-charcoal/40">
++                    <nav aria-label="Đường dẫn" className="flex items-center gap-2 font-sans text-[9px] tracking-[0.25em] uppercase text-charcoal/70">
+                         <Link to="/" className="hover:text-champagne transition-colors">Trang chủ</Link>
+                         <span>/</span>
+                         <Link to="/collections/all" className="hover:text-champagne transition-colors">Bộ sưu tập</Link>
+@@ -318,7 +323,7 @@ const Collection = () => {
+                     <h2 className="font-serif text-3xl md:text-5xl text-charcoal tracking-tight leading-tight mb-4">
+                         {getTitle()}
+                     </h2>
+-                    <p className="font-sans text-sm text-charcoal/50 leading-relaxed">
++                    <p className="font-sans text-sm text-charcoal/75 leading-relaxed">
+                         {getSubtitle()}
+                     </p>
+                 </div>
+@@ -339,14 +344,14 @@ const Collection = () => {
+                     <div className="hidden md:flex items-center gap-1 border border-charcoal/10 bg-white/50 p-1 rounded-sm">
+                         <button
+                             onClick={() => setViewMode('grid')}
+-                            className={`p-2 transition-all ${viewMode === 'grid' ? 'bg-charcoal text-[#FAF9F5]' : 'text-charcoal/40 hover:text-charcoal'}`}
++                            className={`p-2 transition-all ${viewMode === 'grid' ? 'bg-charcoal text-[#FAF9F5]' : 'text-charcoal/75 hover:text-charcoal'}`}
+                             title="Lưới nhỏ (4 cột)"
+                         >
+                             <LayoutGrid size={15} />
+                         </button>
+                         <button
+                             onClick={() => setViewMode('large')}
+-                            className={`p-2 transition-all ${viewMode === 'large' ? 'bg-charcoal text-[#FAF9F5]' : 'text-charcoal/40 hover:text-charcoal'}`}
++                            className={`p-2 transition-all ${viewMode === 'large' ? 'bg-charcoal text-[#FAF9F5]' : 'text-charcoal/75 hover:text-charcoal'}`}
+                             title="Lưới lớn (3 cột)"
+                         >
+                             <AlignJustify size={15} />
+@@ -355,7 +360,7 @@ const Collection = () => {
+ 
+                     {/* Right: Product count & Sort dropdown */}
+                     <div className="flex items-center gap-6">
+-                        <p className="font-sans text-[11px] text-charcoal/40 tracking-wider">
++                        <p className="font-sans text-[11px] text-charcoal/75 tracking-wider">
+                             {loading ? 'Đang chuẩn bị...' : `Tìm thấy ${filteredProducts.length} tuyệt tác`}
+                         </p>
+ 
+@@ -404,6 +409,12 @@ const Collection = () => {
+                         <div className="w-12 h-12 border-2 border-champagne border-t-transparent rounded-full animate-spin" />
+                         <p className="font-sans text-[10px] text-champagne tracking-[0.25em] uppercase">Đang bày trí bộ sưu tập...</p>
+                     </div>
++                ) : loadError ? (
++                    <div role="alert" className="flex flex-col items-center justify-center py-36 text-center max-w-md mx-auto">
++                        <h3 className="font-serif text-2xl text-charcoal italic mb-3">Không thể tải danh sách sản phẩm</h3>
++                        <p className="font-sans text-xs text-charcoal/75 mb-8 leading-relaxed">Đã xảy ra lỗi khi kết nối tới máy chủ. Vui lòng thử lại sau ít phút.</p>
++                        <button onClick={() => setReloadKey((k) => k + 1)} className="btn-primary px-8 py-3 uppercase tracking-[0.2em] text-[11px] font-bold">Thử lại</button>
++                    </div>
+                 ) : filteredProducts.length > 0 ? (
+                     <motion.div
+                         initial={{ opacity: 0 }}
+@@ -443,7 +454,7 @@ const Collection = () => {
+                         <h3 className="font-serif text-2xl text-charcoal italic mb-3">
+                             Chưa có thiết kế phù hợp
+                         </h3>
+-                        <p className="font-sans text-xs text-charcoal/40 mb-8 leading-relaxed">
++                        <p className="font-sans text-xs text-charcoal/75 mb-8 leading-relaxed">
+                             Chúng tôi hiện chưa có chiếc váy cưới nào phù hợp hoàn toàn với bộ lọc của bạn. Hãy thử thiết lập lại hoặc kết nối trực tiếp với nhà mốt.
+                         </p>
+                         <button
+@@ -464,7 +475,7 @@ const Collection = () => {
+                         <h2 className="font-serif text-3xl md:text-5xl text-charcoal tracking-tight">
+                             Những Nàng Thơ Của Renbop
+                         </h2>
+-                        <p className="font-sans text-xs text-charcoal/45 mt-3 leading-relaxed">
++                        <p className="font-sans text-xs text-charcoal/75 mt-3 leading-relaxed">
+                             Trải nghiệm thực tế lộng lẫy đầy hạnh phúc của các cô dâu trong trang phục váy cưới độc bản được thiết kế và may đo bởi Renbop Bridal.
+                         </p>
+                     </div>
+@@ -511,7 +522,7 @@ const Collection = () => {
+                         <h2 className="font-serif text-3xl md:text-5xl text-charcoal mb-4 max-w-xl mx-auto leading-tight">
+                             Khởi Đầu Hành Trình May Đo Giấc Mơ Của Riêng Bạn
+                         </h2>
+-                        <p className="font-sans text-xs text-charcoal/45 mb-10 max-w-md mx-auto leading-relaxed">
++                        <p className="font-sans text-xs text-charcoal/75 mb-10 max-w-md mx-auto leading-relaxed">
+                             Liên hệ đặt lịch hẹn trực tiếp tại showroom. Các chuyên viên thiết kế của Renbop sẽ đồng hành cùng bạn hiện thực hóa mẫu váy cưới hoàn mỹ nhất.
+                         </p>
+                         <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
+diff --git a/renbop-bridal/src/pages/Login.jsx b/renbop-bridal/src/pages/Login.jsx
+index 3a8d864..3cf32fe 100644
+--- a/renbop-bridal/src/pages/Login.jsx
++++ b/renbop-bridal/src/pages/Login.jsx
+@@ -126,7 +126,7 @@ const Login = () => {
+                 
+                 {/* Brand Philosophy Overlay */}
+                 <div className="absolute bottom-20 left-16 right-16 text-white space-y-6">
+-                    <span className="font-sans text-[10px] tracking-[0.3em] uppercase text-[var(--gold)] block font-bold">
++                    <span className="font-sans text-[10px] tracking-[0.3em] uppercase text-[var(--gold-ink)] block font-bold">
+                         Renbop Bridal — Haute Couture
+                     </span>
+                     <blockquote className="font-serif text-3xl italic leading-relaxed text-[var(--silk)]/90 max-w-lg">
+@@ -159,7 +159,7 @@ const Login = () => {
+                 >
+                     {/* Header */}
+                     <div>
+-                        <span className="font-sans text-[9px] font-bold tracking-[0.25em] text-[var(--gold)] uppercase block mb-3">
++                        <span className="font-sans text-[9px] font-bold tracking-[0.25em] text-[var(--gold-ink)] uppercase block mb-3">
+                             Thành Viên Độc Quyền
+                         </span>
+                         <h2 className="font-serif text-3xl md:text-4xl text-[var(--forest)] leading-tight italic">
+@@ -260,7 +260,7 @@ const Login = () => {
+                                         />
+                                         <button 
+                                             type="button" 
+-                                            tabIndex={-1} 
++                                            tabIndex={-1} aria-label="Hiện hoặc ẩn mật khẩu" 
+                                             onClick={() => setShowPassword(!showPassword)} 
+                                             className="text-[var(--forest)]/30 hover:text-[var(--gold)] transition-colors ml-2"
+                                         >
+@@ -274,7 +274,7 @@ const Login = () => {
+                                     <div className="flex justify-end pt-1">
+                                         <Link 
+                                             to="/forgot-password" 
+-                                            className="text-[10px] font-sans font-bold text-[var(--gold)] hover:underline uppercase tracking-wider"
++                                            className="text-[10px] font-sans font-bold text-[var(--gold-ink)] hover:underline uppercase tracking-wider"
+                                         >
+                                             Quên mật khẩu?
+                                         </Link>
+@@ -306,7 +306,7 @@ const Login = () => {
+                             >
+                                 <div className="text-center py-2 space-y-4">
+                                     <div className="w-12 h-12 bg-[var(--gold)]/10 rounded-full flex items-center justify-center mx-auto border border-[var(--gold)]/20">
+-                                        <ShieldCheck size={20} className="text-[var(--gold)]" />
++                                        <ShieldCheck size={20} className="text-[var(--gold-ink)]" />
+                                     </div>
+                                     <p className="text-xs text-[var(--forest)]/60 font-sans leading-relaxed">
+                                         Mã xác thực OTP gồm 6 chữ số đã được gửi đến hòm thư của bạn. Vui lòng nhập mã để hoàn tất đăng nhập.
+@@ -367,7 +367,7 @@ const Login = () => {
+                                 Bạn chưa có tài khoản?{' '}
+                                 <Link 
+                                     to="/register" 
+-                                    className="text-[var(--gold)] font-bold hover:underline underline-offset-2 ml-1"
++                                    className="text-[var(--gold-ink)] font-bold hover:underline underline-offset-2 ml-1"
+                                 >
+                                     Đăng ký ngay
+                                 </Link>
+diff --git a/renbop-bridal/src/pages/Register.jsx b/renbop-bridal/src/pages/Register.jsx
+index 75eaf92..35f18a6 100644
+--- a/renbop-bridal/src/pages/Register.jsx
++++ b/renbop-bridal/src/pages/Register.jsx
+@@ -112,7 +112,7 @@ const Register = () => {
+                 
+                 {/* Brand Philosophy Overlay */}
+                 <div className="absolute bottom-20 left-16 right-16 text-white space-y-6">
+-                    <span className="font-sans text-[10px] tracking-[0.3em] uppercase text-[var(--gold)] block font-bold">
++                    <span className="font-sans text-[10px] tracking-[0.3em] uppercase text-[var(--gold-ink)] block font-bold">
+                         Renbop Bridal — Atelier of Dreams
+                     </span>
+                     <blockquote className="font-serif text-3xl italic leading-relaxed text-[var(--silk)]/90 max-w-lg">
+@@ -145,7 +145,7 @@ const Register = () => {
+                 >
+                     {/* Header */}
+                     <div>
+-                        <span className="font-sans text-[9px] font-bold tracking-[0.25em] text-[var(--gold)] uppercase block mb-3">
++                        <span className="font-sans text-[9px] font-bold tracking-[0.25em] text-[var(--gold-ink)] uppercase block mb-3">
+                             {step === 'verify' ? 'Kích hoạt tài khoản' : 'Tham Gia Cùng Chúng Tôi'}
+                         </span>
+                         <h2 className="font-serif text-3xl text-[var(--forest)] leading-tight italic">
+@@ -251,7 +251,7 @@ const Register = () => {
+                                         />
+                                         <button 
+                                             type="button" 
+-                                            tabIndex={-1} 
++                                            tabIndex={-1} aria-label="Hiện hoặc ẩn mật khẩu" 
+                                             onClick={() => setShowPassword(!showPassword)} 
+                                             className="text-[var(--forest)]/30 hover:text-[var(--gold)] transition-colors ml-2"
+                                         >
+@@ -319,7 +319,7 @@ const Register = () => {
+                                         />
+                                         <button 
+                                             type="button" 
+-                                            tabIndex={-1} 
++                                            tabIndex={-1} aria-label="Hiện hoặc ẩn mật khẩu" 
+                                             onClick={() => setShowConfirm(!showConfirm)} 
+                                             className="text-[var(--forest)]/30 hover:text-[var(--gold)] transition-colors ml-2"
+                                         >
+@@ -359,7 +359,7 @@ const Register = () => {
+                             >
+                                 <div className="text-center py-2 space-y-4">
+                                     <div className="w-12 h-12 bg-[var(--gold)]/10 rounded-full flex items-center justify-center mx-auto border border-[var(--gold)]/20">
+-                                        <ShieldCheck size={20} className="text-[var(--gold)]" />
++                                        <ShieldCheck size={20} className="text-[var(--gold-ink)]" />
+                                     </div>
+                                     <p className="text-xs text-[var(--forest)]/60 font-sans leading-relaxed">
+                                         Mã xác thực OTP gồm 6 chữ số đã được gửi đến hòm thư <strong>{form.email}</strong>. Vui lòng nhập mã để kích hoạt tài khoản.
+@@ -420,7 +420,7 @@ const Register = () => {
+                                 Bạn đã có tài khoản?{' '}
+                                 <Link 
+                                     to="/login" 
+-                                    className="text-[var(--gold)] font-bold hover:underline underline-offset-2 ml-1"
++                                    className="text-[var(--gold-ink)] font-bold hover:underline underline-offset-2 ml-1"
+                                 >
+                                     Đăng nhập
+                                 </Link>
+diff --git a/renbop-bridal/src/utils/apiClient.js b/renbop-bridal/src/utils/apiClient.js
+index 9728eff..b84b516 100644
+--- a/renbop-bridal/src/utils/apiClient.js
++++ b/renbop-bridal/src/utils/apiClient.js
+@@ -103,7 +103,10 @@ export const apiClient = async (endpoint, options = {}, _retry = false) => {
+         if (!error.status) {
+             // Likely offline or server down
+             const method = options.method || 'GET';
+-            if (method !== 'GET') {
++            // BUG-12: không xếp hàng ngầm các yêu cầu tạo đơn / thanh toán khi mất mạng – phải báo lỗi để người dùng biết,
++            // tránh việc bấm lại nhiều lần rồi hệ thống tự gửi lại, sinh nhiều đơn trùng khi có mạng trở lại
++            const mustBeOnline = /^\/(orders|payments)(\/|$|\?)/.test(endpoint);
++            if (method !== 'GET' && !mustBeOnline) {
+                 try {
+                     const { enqueueRequest } = await import('./offlineSync.js');
+                     await enqueueRequest(endpoint, options);
+diff --git a/renbop-bridal/tailwind.config.js b/renbop-bridal/tailwind.config.js
+index b946aa6..da1919f 100644
+--- a/renbop-bridal/tailwind.config.js
++++ b/renbop-bridal/tailwind.config.js
+@@ -24,7 +24,7 @@ export default {
+         // ── Legacy aliases (keep so old components don't break) ──
+         ivory:        "#F7F3EE",
+         charcoal:     "#0D1F1A",
+-        champagne:    "#BFA06C",
++        champagne:    "#86672F",      // đậm hơn #BFA06C để chữ/nền đạt tương phản WCAG AA trên nền sáng
+         "charcoal-light":   "#1C3329",
+         "ivory-dark":       "#EDE8E0",
+         "champagne-light":  "#D4BA8A",

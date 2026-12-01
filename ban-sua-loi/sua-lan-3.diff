@@ -1,0 +1,841 @@
+diff --git a/renbop-bridal/src/App.jsx b/renbop-bridal/src/App.jsx
+index b5825e6..266a882 100644
+--- a/renbop-bridal/src/App.jsx
++++ b/renbop-bridal/src/App.jsx
+@@ -1,41 +1,42 @@
+-import React, { useEffect } from 'react';
++import React, { useEffect, lazy, Suspense } from 'react';
+ import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
+ import { CartProvider } from './context/CartContext';
+ import Layout from './components/layout/Layout';
+ import ProtectedRoute from './components/common/ProtectedRoute';
+ import AdminRoute from './components/common/AdminRoute';
+ import AdminLayout from './components/layout/AdminLayout';
++import OfflineBanner from './components/OfflineBanner';
+ 
+ import Home from './pages/Home';
+-import Collection from './pages/Collection';
+-import ProductDetail from './pages/ProductDetail';
+-import Cart from './pages/Cart';
+-import About from './pages/About';
+-import Feedback from './pages/Feedback';
+-import BlogList from './pages/BlogList';
+-import BlogArticle from './pages/BlogArticle';
+-import Checkout from './pages/Checkout';
+-import PaymentResult from './pages/PaymentResult';
+-import Login from './pages/Login';
+-import Register from './pages/Register';
+-import ForgotPassword from './pages/ForgotPassword';
+-import Profile from './pages/Profile';
+-import OrderHistory from './pages/OrderHistory';
++// Tối ưu v4: tách mã theo route (code splitting) — trang chủ tải ngay, các trang khác tải khi cần
++const Collection = lazy(() => import('./pages/Collection'));
++const ProductDetail = lazy(() => import('./pages/ProductDetail'));
++const Cart = lazy(() => import('./pages/Cart'));
++const About = lazy(() => import('./pages/About'));
++const Feedback = lazy(() => import('./pages/Feedback'));
++const BlogList = lazy(() => import('./pages/BlogList'));
++const BlogArticle = lazy(() => import('./pages/BlogArticle'));
++const Checkout = lazy(() => import('./pages/Checkout'));
++const PaymentResult = lazy(() => import('./pages/PaymentResult'));
++const Login = lazy(() => import('./pages/Login'));
++const Register = lazy(() => import('./pages/Register'));
++const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
++const Profile = lazy(() => import('./pages/Profile'));
++const OrderHistory = lazy(() => import('./pages/OrderHistory'));
+ 
+ // Admin Pages
+-import AdminOverview from './pages/admin/AdminOverview';
+-import ManageProducts from './pages/admin/ManageProducts';
+-import ManageOrders from './pages/admin/ManageOrders';
+-import ManageCustomers from './pages/admin/ManageCustomers';
+-import ManageFittingSessions from './pages/admin/ManageFittingSessions';
+-import ManageTailoringOrders from './pages/admin/ManageTailoringOrders';
+-import ManageReturns from './pages/admin/ManageReturns';
+-import ManagePayments from './pages/admin/ManagePayments';
+-import ManageCategories from './pages/admin/ManageCategories';
+-import ActivityLog from './pages/admin/ActivityLog';
+-import Leaderboard from './pages/admin/Leaderboard';
++const AdminOverview = lazy(() => import('./pages/admin/AdminOverview'));
++const ManageProducts = lazy(() => import('./pages/admin/ManageProducts'));
++const ManageOrders = lazy(() => import('./pages/admin/ManageOrders'));
++const ManageCustomers = lazy(() => import('./pages/admin/ManageCustomers'));
++const ManageFittingSessions = lazy(() => import('./pages/admin/ManageFittingSessions'));
++const ManageTailoringOrders = lazy(() => import('./pages/admin/ManageTailoringOrders'));
++const ManageReturns = lazy(() => import('./pages/admin/ManageReturns'));
++const ManagePayments = lazy(() => import('./pages/admin/ManagePayments'));
++const ManageCategories = lazy(() => import('./pages/admin/ManageCategories'));
++const ActivityLog = lazy(() => import('./pages/admin/ActivityLog'));
++const Leaderboard = lazy(() => import('./pages/admin/Leaderboard'));
+ 
+-import OfflineBanner from './components/OfflineBanner';
+ 
+ // Scroll to top on route change
+ const ScrollToTop = () => {
+@@ -46,11 +47,19 @@ const ScrollToTop = () => {
+   return null;
+ };
+ 
++// Khung chờ khi tải mã của một trang (giữ chiều cao để không giật bố cục)
++const PageFallback = () => (
++  <div role="status" aria-live="polite" className="min-h-[60vh] flex items-center justify-center text-sm text-charcoal/70">
++    Đang tải…
++  </div>
++);
++
+ const App = () => {
+   return (
+     <CartProvider>
+       <OfflineBanner />
+       <ScrollToTop />
++      <Suspense fallback={<PageFallback />}>
+           <Routes>
+             {/* Standalone routes (No Header/Footer) */}
+             <Route path="/checkout" element={<Checkout />} />
+@@ -136,6 +145,7 @@ const App = () => {
+               </Layout>
+             } />
+       </Routes>
++      </Suspense>
+     </CartProvider>
+   );
+ };
+diff --git a/renbop-bridal/src/pages/ProductDetail.jsx b/renbop-bridal/src/pages/ProductDetail.jsx
+index ccdab61..1dfdd31 100644
+--- a/renbop-bridal/src/pages/ProductDetail.jsx
++++ b/renbop-bridal/src/pages/ProductDetail.jsx
+@@ -1,4 +1,4 @@
+-import React, { useState, useEffect, useRef } from 'react';
++import React, { useState, useEffect } from 'react';
+ import { useParams, Link, useNavigate } from 'react-router-dom';
+ import { useCart } from '../context/CartContext';
+ import { useAuth } from '../context/AuthContext';
+diff --git a/renbop-bridal/src/pages/BlogArticle.jsx b/renbop-bridal/src/pages/BlogArticle.jsx
+index 5954065..d7a08fb 100644
+--- a/renbop-bridal/src/pages/BlogArticle.jsx
++++ b/renbop-bridal/src/pages/BlogArticle.jsx
+@@ -1,4 +1,4 @@
+-import React, { useEffect, useState } from 'react';
++import React, { useState } from 'react';
+ import { useParams, Link } from 'react-router-dom';
+ import { ArrowLeft, Share2, Facebook, Twitter, Linkedin, Heart, Sparkles } from 'lucide-react';
+ import { motion, useScroll, useSpring } from 'framer-motion';
+diff --git a/renbop-bridal/src/pages/Checkout.jsx b/renbop-bridal/src/pages/Checkout.jsx
+index 06ac526..7868a64 100644
+--- a/renbop-bridal/src/pages/Checkout.jsx
++++ b/renbop-bridal/src/pages/Checkout.jsx
+@@ -486,7 +486,7 @@ const Checkout = () => {
+                                     </div>
+ 
+                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+-                                        {PAYMENT_METHODS.map(({ id, label, desc, icon: Icon, badge, color }) => (
++                                        {PAYMENT_METHODS.map(({ id, label, desc, icon: Icon, badge }) => (
+                                             <motion.button
+                                                 key={id}
+                                                 type="button"
+diff --git a/renbop-bridal/src/pages/OrderHistory.jsx b/renbop-bridal/src/pages/OrderHistory.jsx
+index dcc886d..a68e55e 100644
+--- a/renbop-bridal/src/pages/OrderHistory.jsx
++++ b/renbop-bridal/src/pages/OrderHistory.jsx
+@@ -25,7 +25,7 @@ const OrderHistory = () => {
+             try {
+                 const res = await apiClient('/orders/me');
+                 if (res.success) setOrders(res.data?.content || res.data || []);
+-            } catch (err) {
++            } catch {
+                 setError('Không thể tải lịch sử đơn hàng. Vui lòng thử lại.');
+             } finally {
+                 setLoading(false);
+diff --git a/renbop-bridal/src/pages/About.jsx b/renbop-bridal/src/pages/About.jsx
+index cbadb49..b66a13e 100644
+--- a/renbop-bridal/src/pages/About.jsx
++++ b/renbop-bridal/src/pages/About.jsx
+@@ -44,7 +44,6 @@ const StatCard = ({ value, suffix, label, delay }) => {
+ const About = () => {
+     const [formData, setFormData] = useState({ name: '', email: '', phone: '', comment: '' });
+     const [submitted, setSubmitted] = useState(false);
+-    const [focused, setFocused] = useState('');
+ 
+     const handleSubmit = (e) => {
+         e.preventDefault();
+diff --git a/renbop-bridal/src/pages/Register.jsx b/renbop-bridal/src/pages/Register.jsx
+index 35f18a6..0923b1c 100644
+--- a/renbop-bridal/src/pages/Register.jsx
++++ b/renbop-bridal/src/pages/Register.jsx
+@@ -21,7 +21,6 @@ const Register = () => {
+     const [isLoading, setIsLoading] = useState(false);
+     const [serverError, setServerError] = useState('');
+     const [pwStrength, setPwStrength] = useState({ score: 0, label: '', color: '' });
+-    const [pwErrors, setPwErrors] = useState([]);
+ 
+     // OTP verification states
+     const [step, setStep] = useState('register'); // 'register' | 'verify'
+@@ -35,7 +34,6 @@ const Register = () => {
+     // Update password strength
+     useEffect(() => {
+         setPwStrength(getPasswordStrength(form.password));
+-        setPwErrors(form.password ? validatePassword(form.password) : []);
+     }, [form.password]);
+ 
+     const validate = () => {
+diff --git a/renbop-bridal/src/context/ToastContext.jsx b/renbop-bridal/src/context/ToastContext.jsx
+index 9563814..ccf4533 100644
+--- a/renbop-bridal/src/context/ToastContext.jsx
++++ b/renbop-bridal/src/context/ToastContext.jsx
+@@ -14,10 +14,6 @@ export const ToastProvider = ({ children }) => {
+         }, 3000);
+     }, []);
+ 
+-    const removeToast = (id) => {
+-        setToasts((prev) => prev.filter((t) => t.id !== id));
+-    };
+-
+     return (
+         <ToastContext.Provider value={{ showToast }}>
+             {children}
+diff --git a/renbop-bridal/src/components/OfflineBanner.jsx b/renbop-bridal/src/components/OfflineBanner.jsx
+index b09d7ce..3d02ba7 100644
+--- a/renbop-bridal/src/components/OfflineBanner.jsx
++++ b/renbop-bridal/src/components/OfflineBanner.jsx
+@@ -1,4 +1,3 @@
+-import { useState, useEffect } from 'react';
+ import { useOfflineSync } from '../hooks/useOfflineSync';
+ import { WifiOff, RefreshCw } from 'lucide-react';
+ 
+diff --git a/renbop-bridal/src/components/admin/DateFilter.jsx b/renbop-bridal/src/components/admin/DateFilter.jsx
+index 5aa0d17..68c37b1 100644
+--- a/renbop-bridal/src/components/admin/DateFilter.jsx
++++ b/renbop-bridal/src/components/admin/DateFilter.jsx
+@@ -34,13 +34,14 @@ const DateFilter = ({ onFilterChange, className = '' }) => {
+                 from = formatDate(today);
+                 to = formatDate(today);
+                 break;
+-            case 'YESTERDAY':
++            case 'YESTERDAY': {
+                 const yesterday = new Date(today);
+                 yesterday.setDate(today.getDate() - 1);
+                 from = formatDate(yesterday);
+                 to = formatDate(yesterday);
+                 break;
+-            case 'THIS_WEEK':
++            }
++            case 'THIS_WEEK': {
+                 const startOfWeek = new Date(today);
+                 const day = startOfWeek.getDay();
+                 const diff = startOfWeek.getDate() - day + (day === 0 ? -6 : 1);
+@@ -48,11 +49,13 @@ const DateFilter = ({ onFilterChange, className = '' }) => {
+                 from = formatDate(startOfWeek);
+                 to = formatDate(today);
+                 break;
+-            case 'THIS_MONTH':
++            }
++            case 'THIS_MONTH': {
+                 const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+                 from = formatDate(startOfMonth);
+                 to = formatDate(today);
+                 break;
++            }
+             case 'ALL':
+                 from = '';
+                 to = '';
+diff --git a/renbop-bridal/src/components/layout/AdminLayout.jsx b/renbop-bridal/src/components/layout/AdminLayout.jsx
+index 6f2db12..034e706 100644
+--- a/renbop-bridal/src/components/layout/AdminLayout.jsx
++++ b/renbop-bridal/src/components/layout/AdminLayout.jsx
+@@ -1,5 +1,5 @@
+ import React, { useState, useEffect } from 'react';
+-import { Link, useLocation, useNavigate } from 'react-router-dom';
++import { Link, useLocation } from 'react-router-dom';
+ import { useAuth } from '../../context/AuthContext';
+ import {
+     LayoutDashboard, ShoppingBag, PackageSearch, Users,
+@@ -49,8 +49,6 @@ export default function AdminLayout({ children }) {
+     const { logout, user } = useAuth();
+     const location = useLocation();
+     const [mobileOpen, setMobileOpen] = useState(false);
+-    const [notifOpen, setNotifOpen] = useState(false);
+-    const [searchVal, setSearchVal] = useState('');
+     const [paletteOpen, setPaletteOpen] = useState(false);
+     const [isOffline, setIsOffline] = useState(!navigator.onLine);
+ 
+diff --git a/renbop-bridal/src/components/product/ImageGallery.jsx b/renbop-bridal/src/components/product/ImageGallery.jsx
+index 01e7ef1..b47bb7a 100644
+--- a/renbop-bridal/src/components/product/ImageGallery.jsx
++++ b/renbop-bridal/src/components/product/ImageGallery.jsx
+@@ -1,4 +1,4 @@
+-import React, { useState, useEffect } from 'react';
++import React, { useState } from 'react';
+ import { motion, AnimatePresence } from 'framer-motion';
+ import { ChevronLeft, ChevronRight } from 'lucide-react';
+ 
+diff --git a/renbop-bridal/src/utils/cloudinary.js b/renbop-bridal/src/utils/cloudinary.js
+index 58b1973..65bb620 100644
+--- a/renbop-bridal/src/utils/cloudinary.js
++++ b/renbop-bridal/src/utils/cloudinary.js
+@@ -40,7 +40,9 @@ export const uploadImageToCloudinary = async (file) => {
+             try {
+                 const err = await response.json();
+                 msg = err?.error?.message || msg;
+-            } catch (_) {}
++            } catch {
++                // phản hồi lỗi không phải JSON: giữ thông báo mặc định
++            }
+             // 400 thường là preset không tồn tại hoặc chưa bật Unsigned
+             if (response.status === 400) {
+                 msg += '\n→ Kiểm tra Upload Preset có tồn tại và bật "Unsigned" chưa?';
+diff --git a/renbop-bridal/src/pages/admin/ManagePayments.jsx b/renbop-bridal/src/pages/admin/ManagePayments.jsx
+index d41b690..20d3a4e 100644
+--- a/renbop-bridal/src/pages/admin/ManagePayments.jsx
++++ b/renbop-bridal/src/pages/admin/ManagePayments.jsx
+@@ -48,7 +48,7 @@ const ManagePayments = () => {
+         try {
+             const res = await apiClient('/admin/payments');
+             if (res.success) setPayments(res.data || []);
+-        } catch (err) {
++        } catch {
+             showToast('❌ Không thể tải lịch sử giao dịch');
+         } finally {
+             setLoading(false);
+diff --git a/renbop-bridal/src/pages/admin/AdminOverview.jsx b/renbop-bridal/src/pages/admin/AdminOverview.jsx
+index b627449..a11c9f5 100644
+--- a/renbop-bridal/src/pages/admin/AdminOverview.jsx
++++ b/renbop-bridal/src/pages/admin/AdminOverview.jsx
+@@ -1,6 +1,5 @@
+-import React, { useState, useEffect, useMemo, useRef } from 'react';
++import React, { useState, useMemo } from 'react';
+ import { useNavigate } from 'react-router-dom';
+-import { apiClient } from '../../utils/apiClient';
+ import {
+     Users, Package, ShoppingBag, DollarSign,
+     ArrowUpRight, TrendingUp, ChevronRight, Calendar,
+@@ -303,7 +302,7 @@ const AdminOverview = () => {
+                     </div>
+                     <div className="flex-1 overflow-y-auto pr-2 admin-scroll space-y-5 relative text-left">
+                         <div className="absolute left-2 top-2 bottom-2 w-px bg-[rgba(13,31,26,0.06)]" />
+-                        {(stats?.upcomingFittingsList || []).map((fit, i) => (
++                        {(stats?.upcomingFittingsList || []).map((fit) => (
+                             <div key={fit.id} onClick={() => navigate('/admin/fitting-sessions')} className="relative pl-6 cursor-pointer hover:bg-[#faf6f0]/40 rounded-lg p-1.5 transition-all">
+                                 <div className={`absolute left-0 top-1 w-4 h-4 rounded-full border-4 border-white ${
+                                     fit.status === 'COMPLETED' ? 'bg-emerald-500 animate-pulse' :
+diff --git a/renbop-bridal/src/pages/admin/ManageProducts.jsx b/renbop-bridal/src/pages/admin/ManageProducts.jsx
+index c9d2641..bd4125f 100644
+--- a/renbop-bridal/src/pages/admin/ManageProducts.jsx
++++ b/renbop-bridal/src/pages/admin/ManageProducts.jsx
+@@ -64,7 +64,7 @@ const ManageProducts = () => {
+         try {
+             const res = await apiClient('/products?size=200');
+             if (res.success) setProducts(res.data?.content || []);
+-        } catch (error) { showToast('❌ Lỗi tải sản phẩm'); }
++        } catch { showToast('❌ Lỗi tải sản phẩm'); }
+         finally { setLoading(false); }
+     };
+ 
+@@ -106,7 +106,7 @@ const ManageProducts = () => {
+                 setProducts(prev => prev.filter(p => p.id !== id));
+                 showToast('✅ Đã xóa sản phẩm');
+             }
+-        } catch (error) { showToast('❌ Lỗi khi xóa sản phẩm'); }
++        } catch { showToast('❌ Lỗi khi xóa sản phẩm'); }
+     };
+ 
+     const handleFileChange = (e) => {
+@@ -180,7 +180,7 @@ const ManageProducts = () => {
+                 setEditingSku(null);
+                 showToast('✅ Đã lưu biến thể (SKU)');
+             }
+-        } catch (error) { showToast('❌ Lỗi khi lưu SKU'); }
++        } catch { showToast('❌ Lỗi khi lưu SKU'); }
+     };
+ 
+     const handleDeleteSku = async (id) => {
+@@ -194,7 +194,7 @@ const ManageProducts = () => {
+                 }
+                 showToast('✅ Đã xóa SKU');
+             }
+-        } catch (error) { showToast('❌ Lỗi khi xóa SKU'); }
++        } catch { showToast('❌ Lỗi khi xóa SKU'); }
+     };
+ 
+     useEffect(() => {
+diff --git a/renbop-bridal/src/pages/admin/ManageTailoringOrders.jsx b/renbop-bridal/src/pages/admin/ManageTailoringOrders.jsx
+index 1686a6c..95498aa 100644
+--- a/renbop-bridal/src/pages/admin/ManageTailoringOrders.jsx
++++ b/renbop-bridal/src/pages/admin/ManageTailoringOrders.jsx
+@@ -164,7 +164,9 @@ const ManageTailoringOrders = () => {
+         try {
+             const res = await apiClient('/fitting-sessions/staff');
+             if (res.success) setStaffList(res.data || []);
+-        } catch {}
++        } catch {
++            // không tải được danh sách nhân viên: giữ danh sách rỗng, không chặn trang
++        }
+     };
+ 
+     const handleFsStaffChange = async (fsId, staffId) => {
+@@ -198,7 +200,7 @@ const ManageTailoringOrders = () => {
+         try {
+             const res = await apiClient('/tailoring-orders');
+             if (res.success) setOrders(res.data || []);
+-        } catch (err) {
++        } catch {
+             showToast('❌ Không thể tải danh sách may đo');
+         } finally {
+             setLoading(false);
+diff --git a/renbop-bridal/src/pages/admin/ManageReturns.jsx b/renbop-bridal/src/pages/admin/ManageReturns.jsx
+index 3624b2d..5ef297d 100644
+--- a/renbop-bridal/src/pages/admin/ManageReturns.jsx
++++ b/renbop-bridal/src/pages/admin/ManageReturns.jsx
+@@ -104,7 +104,7 @@ const ManageReturns = () => {
+         try {
+             const res = await apiClient('/returns');
+             if (res.success) setReturns(res.data || []);
+-        } catch (err) {
++        } catch {
+             showToast('❌ Không thể tải danh sách phiếu trả');
+         } finally {
+             setLoading(false);
+diff --git a/renbop-bridal/src/pages/admin/ManageOrders.jsx b/renbop-bridal/src/pages/admin/ManageOrders.jsx
+index 81ba48b..5b2a6a1 100644
+--- a/renbop-bridal/src/pages/admin/ManageOrders.jsx
++++ b/renbop-bridal/src/pages/admin/ManageOrders.jsx
+@@ -61,7 +61,7 @@ const ManageOrders = () => {
+             const res = await apiClient(query);
+             if (res.success) setOrders(res.data?.content || []);
+             else setOrders([]);
+-        } catch (err) {
++        } catch {
+             showToast('❌ Không thể tải danh sách đơn hàng');
+         } finally {
+             setLoading(false);
+@@ -284,7 +284,7 @@ const ManageOrders = () => {
+                                         { key: 'IN_PROGRESS', label: 'Đang xử lý', desc: 'Nhân viên cửa hàng đang chuẩn bị váy và phụ kiện' },
+                                         { key: 'COMPLETED',   label: 'Hoàn thành', desc: 'Đơn hàng đã giao dịch và hoàn tất thành công' },
+                                         { key: 'CANCELLED',   label: 'Đã hủy',     desc: 'Đơn hàng đã bị hủy bỏ khỏi hệ thống' },
+-                                    ].map((step, idx) => {
++                                    ].map((step) => {
+                                         const statusOrder = ['PENDING', 'IN_PROGRESS', 'COMPLETED'];
+                                         const currentIdx = statusOrder.indexOf(selectedOrder.status);
+                                         const stepIdx    = statusOrder.indexOf(step.key);
+diff --git a/renbop-bridal/src/components/home/HeroSection.jsx b/renbop-bridal/src/components/home/HeroSection.jsx
+index 787b4c6..9df900a 100644
+--- a/renbop-bridal/src/components/home/HeroSection.jsx
++++ b/renbop-bridal/src/components/home/HeroSection.jsx
+@@ -1,4 +1,4 @@
+-import React, { useEffect, useState } from 'react';
++import React from 'react';
+ import { motion, useScroll, useTransform } from 'framer-motion';
+ import { ChevronDown } from 'lucide-react';
+ 
+diff --git a/renbop-bridal-backend/src/main/java/com/renbobridal/common/security/RateLimitFilter.java b/renbop-bridal-backend/src/main/java/com/renbobridal/common/security/RateLimitFilter.java
+index 0119623..1c87577 100644
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/common/security/RateLimitFilter.java
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/common/security/RateLimitFilter.java
+@@ -40,6 +40,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
+     @Value("${app.rate-limit.api-per-minute:100}")
+     private int apiPerMinute = 100;
+ 
++    // v4: ngưỡng xác thực cũng cấu hình được (mặc định 5/phút như production); chỉ nới ở môi trường kiểm thử chức năng
++    @Value("${app.rate-limit.auth-per-minute:5}")
++    private int authPerMinute = 5;
++
+     private Bucket createNewBucket() {
+         Refill refill = Refill.greedy(apiPerMinute, Duration.ofMinutes(1));
+         Bandwidth limit = Bandwidth.classic(apiPerMinute, refill);
+@@ -47,8 +51,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
+     }
+ 
+     private Bucket createAuthBucket() {
+-        Refill refill = Refill.greedy(5, Duration.ofMinutes(1));
+-        Bandwidth limit = Bandwidth.classic(5, refill);
++        Refill refill = Refill.greedy(authPerMinute, Duration.ofMinutes(1));
++        Bandwidth limit = Bandwidth.classic(authPerMinute, refill);
+         return Bucket.builder().addLimit(limit).build();
+     }
+ 
+diff --git a/renbop-bridal-backend/src/test/java/com/renbobridal/RunSeederTest.java b/renbop-bridal-backend/src/test/java/com/renbobridal/RunSeederTest.java
+index ce29679..29cb7e0 100644
+--- a/renbop-bridal-backend/src/test/java/com/renbobridal/RunSeederTest.java
++++ b/renbop-bridal-backend/src/test/java/com/renbobridal/RunSeederTest.java
+@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
+ import org.springframework.boot.test.context.SpringBootTest;
+ 
+ @SpringBootTest
++@org.junit.jupiter.api.Tag("manual") // script thao tác CSDL thật, không chạy trong mvn test mặc định
+ public class RunSeederTest {
+ 
+     @Autowired
+diff --git a/renbop-bridal-backend/src/test/java/com/renbobridal/UpdateRoleTest.java b/renbop-bridal-backend/src/test/java/com/renbobridal/UpdateRoleTest.java
+index b6eaaa8..22cbed8 100644
+--- a/renbop-bridal-backend/src/test/java/com/renbobridal/UpdateRoleTest.java
++++ b/renbop-bridal-backend/src/test/java/com/renbobridal/UpdateRoleTest.java
+@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
+ import java.util.Optional;
+ 
+ @SpringBootTest
++@org.junit.jupiter.api.Tag("manual") // script thao tác CSDL thật, không chạy trong mvn test mặc định
+ public class UpdateRoleTest {
+ 
+     @Autowired
+diff --git a/renbop-bridal-backend/src/test/java/com/renbobridal/DiagnoseErrorTest.java b/renbop-bridal-backend/src/test/java/com/renbobridal/DiagnoseErrorTest.java
+index cb5aead..6f7e81e 100644
+--- a/renbop-bridal-backend/src/test/java/com/renbobridal/DiagnoseErrorTest.java
++++ b/renbop-bridal-backend/src/test/java/com/renbobridal/DiagnoseErrorTest.java
+@@ -11,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
+ import org.springframework.data.domain.PageRequest;
+ 
+ @SpringBootTest
++@org.junit.jupiter.api.Tag("manual") // script thao tác CSDL thật, không chạy trong mvn test mặc định
+ public class DiagnoseErrorTest {
+ 
+     @Autowired private OrderService orderService;
+diff --git a/renbop-bridal-backend/src/test/java/com/renbobridal/module/order/service/OrderServiceRulesTest.java b/renbop-bridal-backend/src/test/java/com/renbobridal/module/order/service/OrderServiceRulesTest.java
+new file mode 100644
+index 0000000..04a8a9a
+--- /dev/null
++++ b/renbop-bridal-backend/src/test/java/com/renbobridal/module/order/service/OrderServiceRulesTest.java
+@@ -0,0 +1,143 @@
++package com.renbobridal.module.order.service;
++
++import com.renbobridal.common.exception.AppException;
++import com.renbobridal.common.exception.ErrorCode;
++import com.renbobridal.module.auth.entity.User;
++import com.renbobridal.module.auth.repository.CustomerMeasurementRepository;
++import com.renbobridal.module.auth.repository.UserRepository;
++import com.renbobridal.module.email.service.EmailService;
++import com.renbobridal.module.gamification.service.GamificationService;
++import com.renbobridal.module.order.dto.OrderRequest;
++import com.renbobridal.module.order.entity.Order;
++import com.renbobridal.module.order.repository.OrderItemRepository;
++import com.renbobridal.module.order.repository.OrderRepository;
++import com.renbobridal.module.order.repository.TailoringOrderRepository;
++import com.renbobridal.module.product.repository.ProductItemRepository;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.extension.ExtendWith;
++import org.junit.jupiter.params.ParameterizedTest;
++import org.junit.jupiter.params.provider.Arguments;
++import org.junit.jupiter.params.provider.MethodSource;
++import org.mockito.InjectMocks;
++import org.mockito.Mock;
++import org.mockito.junit.jupiter.MockitoExtension;
++import org.mockito.junit.jupiter.MockitoSettings;
++import org.mockito.quality.Strictness;
++
++import java.math.BigDecimal;
++import java.time.LocalDate;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Optional;
++import java.util.Set;
++import java.util.stream.Stream;
++
++import static org.junit.jupiter.api.Assertions.*;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.Mockito.*;
++
++/**
++ * Kiểm thử đơn vị cho quy tắc nghiệp vụ của OrderService (bổ sung đợt tối ưu v4).
++ * Hồi quy mức đơn vị cho BUG-09 (ngày thuê) và BUG-10 (chuyển trạng thái, BR15),
++ * bao phủ đủ 16 cặp trạng thái (4 x 4) thay vì 6 ca chọn lọc ở mức API (SC17).
++ */
++@ExtendWith(MockitoExtension.class)
++@MockitoSettings(strictness = Strictness.LENIENT)
++class OrderServiceRulesTest {
++
++    @Mock OrderRepository orderRepository;
++    @Mock OrderItemRepository orderItemRepository;
++    @Mock TailoringOrderRepository tailoringOrderRepository;
++    @Mock CustomerMeasurementRepository measurementRepository;
++    @Mock UserRepository userRepository;
++    @Mock ProductItemRepository productItemRepository;
++    @Mock EmailService emailService;
++    @Mock GamificationService gamificationService;
++
++    @InjectMocks OrderService orderService;
++
++    private static final Set<String> ALLOWED = Set.of(
++            "PENDING>IN_PROGRESS", "PENDING>CANCELLED",
++            "IN_PROGRESS>COMPLETED", "IN_PROGRESS>CANCELLED");
++
++    static Stream<Arguments> allPairs() {
++        List<Arguments> out = new ArrayList<>();
++        for (Order.Status from : Order.Status.values())
++            for (Order.Status to : Order.Status.values())
++                out.add(Arguments.of(from, to));
++        return out.stream();
++    }
++
++    private Order order(Order.Status st) {
++        User c = User.builder().id(10L).email("c@mail.com").fullName("Khách").role(User.Role.CUSTOMER).build();
++        return Order.builder().id(1L).customer(c).orderType(Order.OrderType.PURCHASE)
++                .status(st).totalAmount(BigDecimal.TEN).items(new ArrayList<>()).build();
++    }
++
++    @ParameterizedTest(name = "{0} -> {1}")
++    @MethodSource("allPairs")
++    void updateOrderStatus_FollowsStateMachine_BUG10(Order.Status from, Order.Status to) {
++        when(orderRepository.findById(1L)).thenReturn(Optional.of(order(from)));
++        when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
++
++        boolean allowed = from == to || ALLOWED.contains(from + ">" + to);
++        if (allowed) {
++            assertEquals(to.name(), orderService.updateOrderStatus(1L, to).getStatus());
++        } else {
++            AppException ex = assertThrows(AppException.class, () -> orderService.updateOrderStatus(1L, to));
++            assertEquals(ErrorCode.INVALID_ORDER_STATUS_TRANSITION, ex.getErrorCode());
++            verify(orderRepository, never()).save(any());
++        }
++    }
++
++    private OrderRequest rental(LocalDate start, LocalDate end) {
++        OrderRequest.ItemRequest it = new OrderRequest.ItemRequest();
++        it.setProductItemId(5L);
++        it.setPrice(BigDecimal.valueOf(1_000_000));
++        it.setRentalStartDate(start);
++        it.setRentalEndDate(end);
++        OrderRequest r = new OrderRequest();
++        r.setOrderType("RENTAL");
++        r.setItems(List.of(it));
++        return r;
++    }
++
++    private void assertRejectedBeforeReserving(OrderRequest r, ErrorCode expected) {
++        when(userRepository.findById(10L)).thenReturn(Optional.of(order(Order.Status.PENDING).getCustomer()));
++        AppException ex = assertThrows(AppException.class, () -> orderService.createOrder(10L, r));
++        assertEquals(expected, ex.getErrorCode());
++        // Lỗi gốc BUG-09: biến thể sản phẩm bị giữ (RENTED) dù đơn bị từ chối
++        verifyNoInteractions(productItemRepository);
++        verify(orderRepository, never()).save(any());
++    }
++
++    @Test
++    void createRental_EndBeforeStart_Rejected_BUG09() {
++        LocalDate s = LocalDate.now().plusDays(5);
++        assertRejectedBeforeReserving(rental(s, s.minusDays(1)), ErrorCode.INVALID_RETURN_DATE);
++    }
++
++    @Test
++    void createRental_EndEqualsStart_Rejected_BUG09() {
++        LocalDate s = LocalDate.now().plusDays(5);
++        assertRejectedBeforeReserving(rental(s, s), ErrorCode.INVALID_RETURN_DATE);
++    }
++
++    @Test
++    void createRental_MissingDates_Rejected_BUG09() {
++        assertRejectedBeforeReserving(rental(null, null), ErrorCode.INVALID_RETURN_DATE);
++    }
++
++    @Test
++    void createRental_StartInPast_Rejected_BUG09() {
++        LocalDate s = LocalDate.now().minusDays(1);
++        assertRejectedBeforeReserving(rental(s, s.plusDays(3)), ErrorCode.INVALID_RENTAL_START);
++    }
++
++    @Test
++    void createOrder_UnknownType_Rejected() {
++        OrderRequest r = rental(LocalDate.now().plusDays(1), LocalDate.now().plusDays(3));
++        r.setOrderType("LEASE");
++        assertRejectedBeforeReserving(r, ErrorCode.BAD_REQUEST);
++    }
++}
+diff --git a/renbop-bridal-backend/src/test/java/com/renbobridal/module/auth/service/AuthServiceTest.java b/renbop-bridal-backend/src/test/java/com/renbobridal/module/auth/service/AuthServiceTest.java
+index 6011ae1..0729bf2 100644
+--- a/renbop-bridal-backend/src/test/java/com/renbobridal/module/auth/service/AuthServiceTest.java
++++ b/renbop-bridal-backend/src/test/java/com/renbobridal/module/auth/service/AuthServiceTest.java
+@@ -6,6 +6,9 @@ import com.renbobridal.common.service.EmailService;
+ import com.renbobridal.common.util.JwtUtil;
+ import com.renbobridal.module.auth.dto.AuthResponse;
+ import com.renbobridal.module.auth.dto.LoginRequest;
++import com.renbobridal.module.auth.dto.RegisterRequest;
++import com.renbobridal.common.exception.ErrorCode;
++import org.mockito.ArgumentCaptor;
+ import com.renbobridal.module.auth.entity.User;
+ import com.renbobridal.module.auth.repository.PasswordResetTokenRepository;
+ import com.renbobridal.module.auth.repository.UserRepository;
+@@ -19,7 +22,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
+ import java.util.Optional;
+ 
+ import static org.junit.jupiter.api.Assertions.*;
+-import static org.mockito.ArgumentMatchers.anyString;
++import static org.mockito.ArgumentMatchers.*;
+ import static org.mockito.Mockito.*;
+ 
+ @ExtendWith(MockitoExtension.class)
+@@ -51,6 +54,7 @@ class AuthServiceTest {
+                 .password("encodedPassword")
+                 .role(User.Role.CUSTOMER)
+                 .is2FaEnabled(false)
++                .isVerified(true) // tài khoản đã xác thực email (luồng xác thực được thêm sau khi viết ca này)
+                 .build();
+ 
+         when(loginAttemptService.isBlocked("test@gmail.com")).thenReturn(false);
+@@ -79,6 +83,7 @@ class AuthServiceTest {
+                 .password("encodedPassword")
+                 .role(User.Role.CUSTOMER)
+                 .is2FaEnabled(true)
++                .isVerified(true)
+                 .build();
+ 
+         when(loginAttemptService.isBlocked("test@gmail.com")).thenReturn(false);
+@@ -122,4 +127,85 @@ class AuthServiceTest {
+         assertThrows(AppException.class, () -> authService.login(request));
+         verify(loginAttemptService).loginFailed("test@gmail.com");
+     }
++
++    // ── Bổ sung đợt tối ưu (v4): hồi quy mức đơn vị cho các lỗi đã sửa ───────────
++
++    @Test
++    void register_NormalizesEmailBeforeDuplicateCheck_BUG08() {
++        RegisterRequest req = new RegisterRequest();
++        req.setName("Cô Dâu");
++        req.setEmail("  Bride.Test@Mail.COM ");
++        req.setPassword("Password1");
++        when(userRepository.existsByEmail("bride.test@mail.com")).thenReturn(true);
++
++        AppException ex = assertThrows(AppException.class, () -> authService.register(req));
++        assertEquals(ErrorCode.EMAIL_ALREADY_EXISTS, ex.getErrorCode());
++        verify(userRepository).existsByEmail("bride.test@mail.com");
++        verify(userRepository, never()).save(any());
++    }
++
++    @Test
++    void register_StoresNormalizedEmail_BUG08() {
++        RegisterRequest req = new RegisterRequest();
++        req.setName("Cô Dâu");
++        req.setEmail(" New.User@Mail.com");
++        req.setPassword("Password1");
++        when(userRepository.existsByEmail("new.user@mail.com")).thenReturn(false);
++        when(passwordEncoder.encode("Password1")).thenReturn("enc");
++        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
++            User u = inv.getArgument(0); u.setId(7L); return u; });
++        when(jwtUtil.generateTempToken(eq(7L), anyString(), anyString())).thenReturn("temp");
++
++        authService.register(req);
++
++        ArgumentCaptor<User> cap = ArgumentCaptor.forClass(User.class);
++        verify(userRepository, atLeastOnce()).save(cap.capture());
++        assertEquals("new.user@mail.com", cap.getAllValues().get(0).getEmail());
++        assertFalse(cap.getAllValues().get(0).isVerified());
++    }
++
++    @Test
++    void login_UnverifiedAccount_GoesToEmailVerification() {
++        User user = User.builder().id(2L).email("test@gmail.com").password("enc")
++                .role(User.Role.CUSTOMER).isVerified(false).build();
++        when(loginAttemptService.isBlocked("test@gmail.com")).thenReturn(false);
++        when(userRepository.findByEmail("test@gmail.com")).thenReturn(Optional.of(user));
++        when(passwordEncoder.matches("password123", "enc")).thenReturn(true);
++        when(jwtUtil.generateTempToken(2L, "test@gmail.com", "CUSTOMER")).thenReturn("temp");
++
++        AuthResponse res = authService.login(new LoginRequest("test@gmail.com", "password123"));
++
++        assertNull(res.getAccessToken(), "Chưa xác thực email thì không được cấp access token");
++        verify(jwtUtil, never()).generateAccessToken(anyLong(), anyString(), anyString());
++    }
++
++    @Test
++    void login_AdminAlwaysRequires2FA_BR02() {
++        User admin = User.builder().id(3L).email("admin@renbop.com").password("enc")
++                .role(User.Role.ADMIN).isVerified(true).is2FaEnabled(false).build();
++        when(loginAttemptService.isBlocked("admin@renbop.com")).thenReturn(false);
++        when(userRepository.findByEmail("admin@renbop.com")).thenReturn(Optional.of(admin));
++        when(passwordEncoder.matches("Admin@123", "enc")).thenReturn(true);
++        when(jwtUtil.generateTempToken(3L, "admin@renbop.com", "ADMIN")).thenReturn("temp");
++
++        AuthResponse res = authService.login(new LoginRequest("admin@renbop.com", "Admin@123"));
++
++        assertTrue(res.isRequires2Fa());
++        assertNull(res.getAccessToken());
++    }
++
++    @Test
++    void login_EmailUppercase_IsNormalizedLikeRegister_BUG08() {
++        User user = User.builder().id(1L).email("test@gmail.com").password("enc")
++                .role(User.Role.CUSTOMER).isVerified(true).build();
++        when(loginAttemptService.isBlocked("test@gmail.com")).thenReturn(false);
++        when(userRepository.findByEmail("test@gmail.com")).thenReturn(Optional.of(user));
++        when(passwordEncoder.matches("password123", "enc")).thenReturn(true);
++        when(jwtUtil.generateAccessToken(1L, "test@gmail.com", "CUSTOMER")).thenReturn("access");
++        when(jwtUtil.generateRefreshToken(1L, "test@gmail.com", "CUSTOMER")).thenReturn("refresh");
++
++        AuthResponse res = authService.login(new LoginRequest("Test@Gmail.COM", "password123"));
++
++        assertEquals("access", res.getAccessToken());
++    }
+ }
+diff --git a/renbop-bridal-backend/pom.xml b/renbop-bridal-backend/pom.xml
+index f4040a5..9d7b16c 100644
+--- a/renbop-bridal-backend/pom.xml
++++ b/renbop-bridal-backend/pom.xml
+@@ -18,6 +18,8 @@
+     <description>Renbo Bridal REST API — Spring Boot + PostgreSQL</description>
+ 
+     <properties>
++        <!-- bỏ qua các script cần CSDL thật khi chạy mvn test; chạy riêng: mvn test -DexcludedGroups= -Dgroups=manual -->
++        <excludedGroups>manual</excludedGroups>
+         <java.version>21</java.version>
+         <jjwt.version>0.12.6</jjwt.version>
+         <mapstruct.version>1.6.3</mapstruct.version>
+diff --git a/renbop-bridal/package.json b/renbop-bridal/package.json
+index f1b44d9..0c04747 100644
+--- a/renbop-bridal/package.json
++++ b/renbop-bridal/package.json
+@@ -29,14 +29,16 @@
+     }
+   },
+   "devDependencies": {
++    "@eslint/js": "^9.39.5",
+     "@types/react": "^18.3.3",
+     "@types/react-dom": "^18.3.0",
+     "@vitejs/plugin-react": "^4.3.1",
+     "autoprefixer": "^10.4.19",
+-    "eslint": "^8.57.0",
+-    "eslint-plugin-react": "^7.34.1",
+-    "eslint-plugin-react-hooks": "^4.6.0",
+-    "eslint-plugin-react-refresh": "^0.4.6",
++    "eslint": "^9.39.5",
++    "eslint-plugin-react": "^7.37.5",
++    "eslint-plugin-react-hooks": "^5.2.0",
++    "eslint-plugin-react-refresh": "^0.4.26",
++    "globals": "^15.15.0",
+     "postcss": "^8.4.38",
+     "tailwindcss": "^3.4.3",
+     "vite": "^5.4.11"
+diff --git a/renbop-bridal/eslint.config.js b/renbop-bridal/eslint.config.js
+index 4fa125d..1316119 100644
+--- a/renbop-bridal/eslint.config.js
++++ b/renbop-bridal/eslint.config.js
+@@ -1,18 +1,20 @@
+ import js from '@eslint/js'
+ import globals from 'globals'
++import react from 'eslint-plugin-react'
+ import reactHooks from 'eslint-plugin-react-hooks'
+ import reactRefresh from 'eslint-plugin-react-refresh'
+ import { defineConfig, globalIgnores } from 'eslint/config'
+ 
+ export default defineConfig([
+-  globalIgnores(['dist']),
++  globalIgnores(['dist', 'dev-dist']),
+   {
+     files: ['**/*.{js,jsx}'],
+     extends: [
+       js.configs.recommended,
+-      reactHooks.configs.flat.recommended,
++      reactHooks.configs['recommended-latest'],
+       reactRefresh.configs.vite,
+     ],
++    plugins: { react },
+     languageOptions: {
+       ecmaVersion: 2020,
+       globals: globals.browser,
+@@ -23,7 +25,11 @@ export default defineConfig([
+       },
+     },
+     rules: {
++      // đánh dấu biến dùng trong JSX (vd. <motion.div>) là "đã dùng", tránh báo nhầm no-unused-vars
++      'react/jsx-uses-vars': 'error',
+       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
++      // file Context xuất cả Provider lẫn hook: chỉ ảnh hưởng Fast Refresh khi dev, hạ xuống cảnh báo
++      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+     },
+   },
+ ])

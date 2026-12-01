@@ -1,0 +1,643 @@
+{
+  "info": {
+    "name": "Renbop Bridal - Kiểm thử thủ công API",
+    "description": "Bộ request kiểm thử thủ công (MT01–MT12) cho BTL Kiểm thử và Đảm bảo chất lượng phần mềm. Chạy lần lượt từ trên xuống; mỗi request có tab Test Results hiển thị các điểm kiểm tra đạt/không đạt.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Smoke test",
+      "item": [
+        {
+          "name": "MT01 - Kiểm tra backend hoạt động",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            },
+            "description": "Smoke test: backend Spring Boot và các thành phần phụ thuộc đang chạy."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"status = UP\", () => pm.expect(pm.response.json().status).to.eql(\"UP\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MT02 - Đăng nhập khách hàng",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Tiền điều kiện: customer1 đã xác thực email (is_verified = true), chưa bật 2FA. Lưu token vào biến customerToken.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = pm.response.json();",
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Có accessToken\", () => pm.expect(b.data.accessToken).to.be.a(\"string\").and.not.empty);",
+                  "pm.test(\"Vai trò CUSTOMER, đúng email\", () => {",
+                  "  pm.expect(b.data.user.role).to.eql(\"CUSTOMER\");",
+                  "  pm.expect(b.data.user.email).to.eql(pm.environment.get(\"customerEmail\"));",
+                  "});",
+                  "pm.test(\"Không yêu cầu OTP\", () => pm.expect(b.data.requires2Fa).to.eql(false));",
+                  "if (b.data && b.data.accessToken) pm.environment.set(\"customerToken\", b.data.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MT03 - Lấy danh sách sản phẩm",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?page=0&size=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = pm.response.json();",
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tối đa 5 sản phẩm, mỗi sản phẩm có id, name, basePrice\", () => {",
+                  "  pm.expect(b.data.content.length).to.be.within(1, 5);",
+                  "  b.data.content.forEach(p => pm.expect(p).to.include.keys(\"id\", \"name\", \"basePrice\"));",
+                  "});",
+                  "pm.test(\"Thời gian phản hồi < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));",
+                  "// Lưu một sản phẩm còn biến thể AVAILABLE để dùng ở các bước sau",
+                  "const p = b.data.content.find(x => (x.items || []).some(i => i.status === \"AVAILABLE\"));",
+                  "if (p) {",
+                  "  const it = p.items.find(i => i.status === \"AVAILABLE\");",
+                  "  pm.environment.set(\"productId\", p.id);",
+                  "  pm.environment.set(\"productItemId\", it.id);",
+                  "  pm.environment.set(\"productPrice\", Number(p.salePrice || p.basePrice));",
+                  "}",
+                  "pm.test(\"Tìm được sản phẩm còn hàng cho các bước sau\", () => pm.expect(p, \"không có sản phẩm còn biến thể AVAILABLE trong 5 sản phẩm đầu\").to.exist);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MT04 - Xem chi tiết sản phẩm",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = pm.response.json();",
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Đúng sản phẩm đã chọn\", () => pm.expect(b.data.id).to.eql(Number(pm.environment.get(\"productId\"))));",
+                  "pm.test(\"Có danh sách biến thể (items)\", () => pm.expect(b.data.items).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Luồng nghiệp vụ chính",
+      "item": [
+        {
+          "name": "MT05 - Đăng nhập quản trị viên (bước 1: mật khẩu)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Sau bước này, lấy OTP 6 chữ số trong log backend (dòng \"[2FA OTP]\") hoặc bảng users (cột two_factor_code), rồi điền vào biến môi trường otp.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = pm.response.json();",
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Bắt buộc OTP: requires2Fa = true, có tempToken\", () => {",
+                  "  pm.expect(b.data.requires2Fa).to.eql(true);",
+                  "  pm.expect(b.data.tempToken).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "pm.test(\"Chưa cấp accessToken\", () => pm.expect(b.data.accessToken).to.be.oneOf([null, undefined]));",
+                  "if (b.data && b.data.tempToken) pm.environment.set(\"adminTempToken\", b.data.tempToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MT06 - Xác thực OTP quản trị viên (bước 2)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/2fa/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "2fa",
+                "verify"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tempToken\": \"{{adminTempToken}}\",\n  \"code\": \"{{otp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = pm.response.json();",
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Có accessToken, vai trò ADMIN\", () => {",
+                  "  const d = b.data || {};",
+                  "  pm.expect(d.accessToken, \"không có accessToken\").to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect((d.user || {}).role).to.eql(\"ADMIN\");",
+                  "});",
+                  "if (b.data && b.data.accessToken) pm.environment.set(\"adminToken\", b.data.accessToken);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^\\d{6}$/.test(pm.environment.get(\"otp\") || \"\")) {",
+                  "  console.warn(\"Chưa điền OTP 6 chữ số vào biến môi trường 'otp'\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MT07 - Tạo đơn hàng hợp lệ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderType\": \"PURCHASE\",\n  \"note\": \"MT07 - kiểm thử thủ công\",\n  \"items\": [\n    {\n      \"productItemId\": {{productItemId}},\n      \"price\": {{productPrice}}\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = pm.response.json();",
+                  "const price = Number(pm.environment.get(\"productPrice\"));",
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Trạng thái PENDING\", () => pm.expect(b.data.status).to.eql(\"PENDING\"));",
+                  "pm.test(\"Tổng tiền = giá bán sản phẩm\", () => pm.expect(Number(b.data.totalAmount)).to.eql(price));",
+                  "if (b.data && b.data.id) pm.environment.set(\"orderId\", b.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MT08 - Khách hàng gọi API quản trị",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Thông điệp từ chối quyền\", () => pm.expect(pm.response.json().message).to.eql(\"Bạn không có quyền thực hiện thao tác này\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MT09 - Quản trị viên chuyển đơn sang IN_PROGRESS",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/orders/{{orderId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{orderId}}",
+                "status"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = pm.response.json();",
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Trạng thái mới IN_PROGRESS\", () => pm.expect(b.data.status).to.eql(\"IN_PROGRESS\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MT10 - Khách huỷ đơn đã IN_PROGRESS",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}",
+                "cancel"
+              ]
+            },
+            "description": "Ngoại lệ chuyển trạng thái: chỉ đơn PENDING mới được huỷ (BR11)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400 – không cho huỷ đơn đang xử lý\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Thông điệp đúng\", () => pm.expect(pm.response.json().message).to.eql(\"Đơn hàng không thể hủy ở trạng thái hiện tại\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Tái hiện lỗi",
+      "item": [
+        {
+          "name": "MT11 - Tái hiện BUG-02: gửi giá bị sửa khi tạo đơn",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ]
+            },
+            "description": "Mong đợi theo BR13. Nếu test đỏ: ghi kết quả thực tế (totalAmount = 1000) và chụp màn hình làm minh chứng cho BUG-02. Sau đó chạy request Dọn dẹp.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderType\": \"PURCHASE\",\n  \"note\": \"MT11 - gia bi sua phia may khach\",\n  \"items\": [\n    {\n      \"productItemId\": {{productItemId}},\n      \"price\": 1000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const price = Number(pm.environment.get(\"productPrice\"));",
+                  "let b = {}; try { b = pm.response.json(); } catch (e) {}",
+                  "if (b.data && b.data.id) pm.environment.set(\"tamperedOrderId\", b.data.id);",
+                  "pm.test(\"Bị từ chối (4xx) HOẶC tổng tiền = giá bán \" + price, () => {",
+                  "  if (pm.response.code >= 400 && pm.response.code < 500) return;",
+                  "  pm.expect(Number(b.data.totalAmount), \"Đơn được tạo với tổng tiền do máy khách gửi\").to.eql(price);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MT12 - Tái hiện BUG-01: đổi X-Forwarded-For để vượt giới hạn đăng nhập",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Forwarded-For",
+                "value": "198.51.100.{{spoofCounter}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Bấm Send 6 lần liên tiếp trong vòng 1 phút (đặt spoofCounter = 0 trước khi bắt đầu). Mong đợi theo BR08: lần thứ 6 trả 429. Nếu lần 6 vẫn 401: giới hạn đã bị vượt qua – minh chứng BUG-01.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"spoof@rbridal.test\",\n  \"password\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = Number(pm.environment.get(\"spoofCounter\"));",
+                  "console.log(\"Lần gửi thứ \" + n + \": HTTP \" + pm.response.code);",
+                  "if (n < 6) {",
+                  "  pm.test(\"Lần \" + n + \"/6: chưa vượt giới hạn (401)\", () => pm.response.to.have.status(401));",
+                  "} else {",
+                  "  pm.test(\"Lần \" + n + \": phải bị chặn 429 dù đổi X-Forwarded-For\", () => pm.response.to.have.status(429));",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Mỗi lần bấm Send, tăng số cuối của địa chỉ IP giả (1, 2, 3, ...)",
+                  "const n = Number(pm.environment.get(\"spoofCounter\") || 0) + 1;",
+                  "pm.environment.set(\"spoofCounter\", n);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Dọn dẹp",
+      "item": [
+        {
+          "name": "Dọn dẹp - huỷ đơn giá sai (nếu được tạo)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{tamperedOrderId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{tamperedOrderId}}",
+                "cancel"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Đã huỷ (200) hoặc không có đơn để huỷ (4xx)\", () => pm.expect(pm.response.code).to.be.oneOf([200, 400, 404]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

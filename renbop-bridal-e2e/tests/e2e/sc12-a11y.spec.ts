@@ -1,0 +1,30 @@
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { actual } from '../../fixtures/actual';
+
+/**
+ * SC12 – Khả năng truy cập (BR17): trang không có vi phạm WCAG 2.1 mức A/AA ở mức độ nghiêm trọng (critical) hoặc cao (serious),
+ * đo bằng axe-core. Vi phạm mức trung bình/thấp được ghi lại nhưng không làm ca Fail.
+ */
+const PAGES = [
+  ['TC55', 'Trang đăng nhập', '/login'],
+  ['TC56', 'Trang đăng ký', '/register'],
+  ['TC57', 'Trang chủ', '/'],
+  ['TC58', 'Trang danh sách sản phẩm', '/collections/all'],
+  ['TC59', 'Trang giỏ hàng', '/cart'],
+] as const;
+
+test.describe('SC12 - Khả năng truy cập (WCAG 2.1 AA) @SC12', () => {
+  for (const [id, name, path] of PAGES) {
+    test(`${id} - ${name} không có vi phạm truy cập nghiêm trọng`, async ({ page }, info) => {
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      const blocking = result.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
+      const summary = result.violations.map((v) => `${v.id} [${v.impact}] ×${v.nodes.length}`);
+      await info.attach('axe-violations.json', { body: JSON.stringify(result.violations, null, 2), contentType: 'application/json' });
+      actual(`${path}: ${result.violations.length} loại vi phạm (${blocking.length} nghiêm trọng/cao): ${summary.join('; ') || 'không có'}`);
+      expect(blocking.map((v) => `${v.id}: ${v.help} (${v.nodes.length} phần tử)`)).toEqual([]);
+    });
+  }
+});

@@ -1,0 +1,12 @@
+[
+  { "id": "01", "case": "Hợp lệ – họ tên có dấu, mật khẩu đúng 8 ký tự chữ + số", "name": "Nguyễn Thị Lan", "email": "@new", "password": "lanlan12", "status": 201 },
+  { "id": "02", "case": "Họ tên 2 ký tự (biên dưới hợp lệ)", "name": "An", "email": "@new", "password": "abcdefg1", "status": 201 },
+  { "id": "03", "case": "Họ tên 1 ký tự (dưới biên)", "name": "A", "email": "@new", "password": "abcdefg1", "status": 400, "message": "Họ tên phải có ít nhất 2 ký tự" },
+  { "id": "04", "case": "Họ tên chỉ có khoảng trắng", "name": "   ", "email": "@new", "password": "abcdefg1", "status": 400, "message": "Tên không được để trống" },
+  { "id": "05", "case": "Mật khẩu 7 ký tự (dưới biên)", "name": "Trần Văn B", "email": "@new", "password": "abcde12", "status": 400, "message": "Mật khẩu phải có ít nhất 8 ký tự" },
+  { "id": "06", "case": "Mật khẩu chỉ có chữ", "name": "Trần Văn B", "email": "@new", "password": "abcdefgh", "status": 400, "message": "Mật khẩu phải có ít nhất 8 ký tự" },
+  { "id": "07", "case": "Mật khẩu chỉ có số", "name": "Trần Văn B", "email": "@new", "password": "12345678", "status": 400, "message": "Mật khẩu phải có ít nhất 8 ký tự" },
+  { "id": "08", "case": "Mật khẩu có ký tự đặc biệt cho phép (@)", "name": "Lê Thị C", "email": "@new", "password": "Abc@1234", "status": 201 },
+  { "id": "09", "case": "Mật khẩu chứa khoảng trắng (ký tự không cho phép)", "name": "Lê Thị C", "email": "@new", "password": "abc 12345", "status": 400, "message": "Mật khẩu phải có ít nhất 8 ký tự" },
+  { "id": "10", "case": "Email sai định dạng (thiếu tên miền)", "name": "Lê Thị C", "email": "lan.at@", "password": "abcdefg1", "status": 400, "message": "Email không hợp lệ" }
+]
