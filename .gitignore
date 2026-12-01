@@ -35,3 +35,11 @@ logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Local artifacts
+target */
+evidence/
+scratch/
+~$*
+*.tgz
+.local-changes.diff
