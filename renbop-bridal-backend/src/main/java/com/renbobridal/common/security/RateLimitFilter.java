@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -35,23 +36,30 @@ public class RateLimitFilter extends OncePerRequestFilter {
     // Cache bucket theo IP cho Auth API (5 req/min)
     private final Map<String, Bucket> authCache = new ConcurrentHashMap<>();
 
+    // Ngưỡng cấu hình được (mặc định giữ nguyên 100 và 5 yêu cầu/phút); môi trường kiểm thử có thể nới ngưỡng API chung
+    @Value("${app.rate-limit.api-per-minute:100}")
+    private int apiPerMinute = 100;
+
+    // v4: ngưỡng xác thực cũng cấu hình được (mặc định 5/phút như production); chỉ nới ở môi trường kiểm thử chức năng
+    @Value("${app.rate-limit.auth-per-minute:5}")
+    private int authPerMinute = 5;
+
     private Bucket createNewBucket() {
-        Refill refill = Refill.greedy(100, Duration.ofMinutes(1));
-        Bandwidth limit = Bandwidth.classic(100, refill);
+        Refill refill = Refill.greedy(apiPerMinute, Duration.ofMinutes(1));
+        Bandwidth limit = Bandwidth.classic(apiPerMinute, refill);
         return Bucket.builder().addLimit(limit).build();
     }
 
     private Bucket createAuthBucket() {
-        Refill refill = Refill.greedy(5, Duration.ofMinutes(1));
-        Bandwidth limit = Bandwidth.classic(5, refill);
+        Refill refill = Refill.greedy(authPerMinute, Duration.ofMinutes(1));
+        Bandwidth limit = Bandwidth.classic(authPerMinute, refill);
         return Bucket.builder().addLimit(limit).build();
     }
 
     private Bucket resolveBucket(HttpServletRequest request, boolean isAuthApi) {
-        String clientIp = request.getRemoteAddr();
-        String proxyIp = request.getHeader("X-Forwarded-For");
-        String key = proxyIp != null ? proxyIp : clientIp;
-        
+        // Chỉ dùng IP thật của kết nối; X-Forwarded-For do máy khách tự đặt được nên không tin
+        String key = request.getRemoteAddr();
+
         if (isAuthApi) {
             return authCache.computeIfAbsent(key, k -> createAuthBucket());
         }

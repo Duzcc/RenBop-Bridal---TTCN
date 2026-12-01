@@ -29,6 +29,8 @@ public enum ErrorCode {
     PRODUCT_SLUG_EXISTS("Slug sản phẩm đã tồn tại", HttpStatus.CONFLICT),
     CATEGORY_SLUG_EXISTS("Slug danh mục đã tồn tại", HttpStatus.CONFLICT),
     INVALID_ORDER_STATUS("Trạng thái đơn hàng không hợp lệ", HttpStatus.BAD_REQUEST),
+    INVALID_ORDER_STATUS_TRANSITION("Không thể chuyển đơn hàng sang trạng thái này từ trạng thái hiện tại", HttpStatus.BAD_REQUEST),
+    INVALID_RENTAL_START("Ngày nhận đồ không được ở trong quá khứ", HttpStatus.BAD_REQUEST),
     ORDER_CANNOT_BE_CANCELLED("Đơn hàng không thể hủy ở trạng thái hiện tại", HttpStatus.BAD_REQUEST),
     OUT_OF_STOCK("Sản phẩm không còn khả dụng", HttpStatus.BAD_REQUEST),
     CANNOT_DELETE_CATEGORY_WITH_PRODUCTS("Danh mục còn sản phẩm, không thể xóa", HttpStatus.CONFLICT),

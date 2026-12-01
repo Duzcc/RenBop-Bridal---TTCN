@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
+@org.junit.jupiter.api.Tag("manual") // script thao tác CSDL thật, không chạy trong mvn test mặc định
 public class RunSeederTest {
 
     @Autowired

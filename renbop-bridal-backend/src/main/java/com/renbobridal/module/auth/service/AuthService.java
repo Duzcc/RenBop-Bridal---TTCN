@@ -46,13 +46,15 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
+        // BUG-08: chuẩn hoá email (bỏ khoảng trắng, chữ thường) TRƯỚC khi kiểm tra trùng, khớp với cách lưu và đăng nhập
+        String email = request.getEmail().trim().toLowerCase();
+        if (userRepository.existsByEmail(email)) {
             throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
 
         User user = User.builder()
                 .fullName(request.getName())
-                .email(request.getEmail().toLowerCase())
+                .email(email)
                 .password(passwordEncoder.encode(request.getPassword()))
                 .role(User.Role.CUSTOMER)
                 .isVerified(false)

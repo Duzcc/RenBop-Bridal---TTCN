@@ -55,6 +55,7 @@ public class SecurityConfig {
                         
                         // Swagger & Actuator
                         .requestMatchers("/v3/api-docs/**", "/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
 
                         // All other endpoints require authentication
                         .anyRequest().authenticated()

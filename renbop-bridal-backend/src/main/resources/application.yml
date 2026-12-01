@@ -83,6 +83,9 @@ springdoc:
     display-request-duration: true
 
 management:
+  health:
+    mail:
+      enabled: false
   endpoints:
     web:
       exposure:

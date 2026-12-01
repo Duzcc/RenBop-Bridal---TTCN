@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import java.util.Optional;
 
 @SpringBootTest
+@org.junit.jupiter.api.Tag("manual") // script thao tác CSDL thật, không chạy trong mvn test mặc định
 public class UpdateRoleTest {
 
     @Autowired

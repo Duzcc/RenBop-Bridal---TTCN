@@ -11,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.PageRequest;
 
 @SpringBootTest
+@org.junit.jupiter.api.Tag("manual") // script thao tác CSDL thật, không chạy trong mvn test mặc định
 public class DiagnoseErrorTest {
 
     @Autowired private OrderService orderService;

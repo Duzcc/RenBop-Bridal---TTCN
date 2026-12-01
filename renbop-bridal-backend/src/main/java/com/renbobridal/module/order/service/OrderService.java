@@ -16,6 +16,7 @@ import com.renbobridal.module.order.repository.OrderRepository;
 import com.renbobridal.module.order.repository.OrderItemRepository;
 import com.renbobridal.module.order.repository.TailoringOrderRepository;
 import com.renbobridal.module.auth.repository.CustomerMeasurementRepository;
+import com.renbobridal.module.product.entity.Product;
 import com.renbobridal.module.product.entity.ProductItem;
 import com.renbobridal.module.product.repository.ProductItemRepository;
 import com.renbobridal.module.gamification.service.GamificationService;
@@ -85,6 +86,20 @@ public class OrderService {
         BigDecimal totalAmount = BigDecimal.ZERO;
         Set<Long> processedProductItemIds = new HashSet<>();
 
+        // BUG-09: đơn thuê phải có ngày nhận, ngày trả hợp lệ; kiểm tra TRƯỚC khi giữ biến thể sản phẩm
+        if (orderType == Order.OrderType.RENTAL) {
+            for (OrderRequest.ItemRequest itemReq : request.getItems()) {
+                var start = itemReq.getRentalStartDate();
+                var end = itemReq.getRentalEndDate();
+                if (start == null || end == null || !end.isAfter(start)) {
+                    throw new AppException(ErrorCode.INVALID_RETURN_DATE);
+                }
+                if (start.isBefore(java.time.LocalDate.now())) {
+                    throw new AppException(ErrorCode.INVALID_RENTAL_START);
+                }
+            }
+        }
+
         for (OrderRequest.ItemRequest itemReq : request.getItems()) {
             ProductItem productItem = null;
 
@@ -114,7 +129,18 @@ public class OrderService {
                 productItemRepository.save(productItem);
             }
 
-            BigDecimal price = itemReq.getPrice() != null ? itemReq.getPrice() : BigDecimal.ZERO;
+            // Giá lấy từ sản phẩm trong CSDL, không tin giá máy khách gửi lên.
+            // Chỉ dùng giá từ request khi không gắn với sản phẩm cụ thể (vd: may đo theo yêu cầu).
+            BigDecimal price;
+            if (productItem != null) {
+                Product product = productItem.getProduct();
+                price = product.getSalePrice() != null && product.getSalePrice().signum() > 0
+                        ? product.getSalePrice()
+                        : product.getBasePrice();
+                if (price == null) price = BigDecimal.ZERO;
+            } else {
+                price = itemReq.getPrice() != null ? itemReq.getPrice() : BigDecimal.ZERO;
+            }
             totalAmount = totalAmount.add(price);
 
             OrderItem orderItem = OrderItem.builder()
@@ -289,6 +315,10 @@ public class OrderService {
                 .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
 
         Order.Status oldStatus = order.getStatus();
+        // BUG-10: chỉ cho phép chuyển trạng thái theo luồng nghiệp vụ (BR15); COMPLETED, CANCELLED là trạng thái cuối
+        if (oldStatus != newStatus && !ALLOWED_TRANSITIONS.getOrDefault(oldStatus, Set.of()).contains(newStatus)) {
+            throw new AppException(ErrorCode.INVALID_ORDER_STATUS_TRANSITION);
+        }
         if (oldStatus != Order.Status.CANCELLED && newStatus == Order.Status.CANCELLED) {
             restoreItemStatus(order);
         }
@@ -314,6 +344,12 @@ public class OrderService {
     }
 
     // ── Private helpers ──────────────────────────────────────────────────────
+
+    private static final java.util.Map<Order.Status, Set<Order.Status>> ALLOWED_TRANSITIONS = java.util.Map.of(
+            Order.Status.PENDING, Set.of(Order.Status.IN_PROGRESS, Order.Status.CANCELLED),
+            Order.Status.IN_PROGRESS, Set.of(Order.Status.COMPLETED, Order.Status.CANCELLED),
+            Order.Status.COMPLETED, Set.of(),
+            Order.Status.CANCELLED, Set.of());
 
     private void restoreItemStatus(Order order) {
         for (OrderItem item : order.getItems()) {
