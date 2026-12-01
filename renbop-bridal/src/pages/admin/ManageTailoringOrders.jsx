@@ -164,7 +164,9 @@ const ManageTailoringOrders = () => {
         try {
             const res = await apiClient('/fitting-sessions/staff');
             if (res.success) setStaffList(res.data || []);
-        } catch {}
+        } catch {
+            // không tải được danh sách nhân viên: giữ danh sách rỗng, không chặn trang
+        }
     };
 
     const handleFsStaffChange = async (fsId, staffId) => {
@@ -198,7 +200,7 @@ const ManageTailoringOrders = () => {
         try {
             const res = await apiClient('/tailoring-orders');
             if (res.success) setOrders(res.data || []);
-        } catch (err) {
+        } catch {
             showToast('❌ Không thể tải danh sách may đo');
         } finally {
             setLoading(false);

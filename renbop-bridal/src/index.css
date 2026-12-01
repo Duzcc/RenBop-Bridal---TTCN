@@ -12,12 +12,14 @@
   --forest-mid:  #142820;
   --forest-soft: #1C3329;
   --gold:        #BFA06C;
+  --gold-ink:    #86672F; /* vàng đậm cho chữ/nền trên nền sáng – đạt tương phản 4.5:1 (WCAG AA) */
   --gold-light:  #D4BA8A;
   --gold-pale:   #EBD9B4;
   --mist:        #F7F3EE;
   --linen:       #EDE8E0;
   --warm-gray:   #B8AFA4;
   --bark:        #7A6E63;
+  --bark-light:  #A89C90; /* chữ phụ trên nền tối (footer) – tương phản 6.9:1 */
   --silk:        #FDFAF7;
 
   /* Admin tokens — fully aligned with Noir Romantique storefront palette */

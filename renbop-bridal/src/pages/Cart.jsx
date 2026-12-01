@@ -24,9 +24,9 @@ const Cart = () => {
                     className="relative max-w-lg z-10 p-12 glass-light rounded-sm shadow-[0_24px_80px_rgba(13,31,26,0.05)] border border-[var(--gold)]/20"
                 >
                     <div className="w-24 h-24 rounded-full bg-[var(--gold)]/10 flex items-center justify-center mx-auto mb-8 border border-[var(--gold)]/25">
-                        <ShoppingBag size={34} className="text-[var(--gold)]" strokeWidth={1.2} />
+                        <ShoppingBag size={34} className="text-[var(--gold-ink)]" strokeWidth={1.2} />
                     </div>
-                    <span className="font-sans text-[10px] tracking-[0.3em] uppercase text-[var(--gold)] block mb-3 font-bold">
+                    <span className="font-sans text-[10px] tracking-[0.3em] uppercase text-[var(--gold-ink)] block mb-3 font-bold">
                         Renbop Bridal — Atelier
                     </span>
                     <h1 className="font-serif text-3xl md:text-4xl text-[var(--forest)] mb-4 italic">
@@ -78,7 +78,7 @@ const Cart = () => {
                     transition={{ duration: 0.6 }}
                     className="text-center mb-24"
                 >
-                    <span className="font-sans text-[10px] font-bold tracking-[0.25em] text-[var(--gold)] uppercase block mb-3">
+                    <span className="font-sans text-[10px] font-bold tracking-[0.25em] text-[var(--gold-ink)] uppercase block mb-3">
                         Túi Mua Sắm Của Bạn
                     </span>
                     <h1 className="font-serif text-4xl md:text-5xl text-[var(--forest)] italic leading-tight">
@@ -147,7 +147,7 @@ const Cart = () => {
                                                             </span>
                                                         )}
                                                         {item.orderType && (
-                                                            <span className="font-sans text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 border border-[var(--gold)]/40 text-[var(--gold)] bg-[var(--gold)]/5 rounded-sm">
+                                                            <span className="font-sans text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 border border-[var(--gold)]/40 text-[var(--gold-ink)] bg-[var(--gold)]/5 rounded-sm">
                                                                 {orderTypeLabel(item.orderType)}
                                                             </span>
                                                         )}
@@ -232,7 +232,7 @@ const Cart = () => {
                     {/* ── Order Summary Column ── */}
                     <div className="w-full lg:col-span-4">
                         <div className="card-dark p-8 lg:p-10 sticky top-36 shadow-[0_24px_60px_rgba(10,22,18,0.25)] rounded-sm text-white">
-                            <h2 className="font-serif text-2xl text-[var(--gold)] italic mb-8 pb-6 border-b border-[var(--gold)]/20">
+                            <h2 className="font-serif text-2xl text-[var(--gold-ink)] italic mb-8 pb-6 border-b border-[var(--gold)]/20">
                                 Đơn Hàng Của Bạn
                             </h2>
 
@@ -244,7 +244,7 @@ const Cart = () => {
                                             <span className="w-1.5 h-1.5 rounded-full bg-[var(--gold)] shrink-0 animate-pulse" />
                                             <span className="font-sans text-white/70 truncate">
                                                 {item.product?.name || item.name}
-                                                {item.quantity > 1 && <span className="ml-1.5 text-[var(--gold)] font-bold">×{item.quantity}</span>}
+                                                {item.quantity > 1 && <span className="ml-1.5 text-[var(--gold-ink)] font-bold">×{item.quantity}</span>}
                                             </span>
                                         </div>
                                         <span className="font-sans text-white/80 shrink-0 font-medium">
@@ -264,13 +264,13 @@ const Cart = () => {
                             </div>
                             <div className="flex justify-between items-center mb-6">
                                 <span className="font-sans text-sm text-white/50">Giao hàng & bảo hiểm</span>
-                                <span className="font-sans text-xs text-[var(--gold)] italic font-semibold">Tính khi thanh toán</span>
+                                <span className="font-sans text-xs text-[var(--gold-ink)] italic font-semibold">Tính khi thanh toán</span>
                             </div>
 
                             {/* Premium Services Banner */}
                             <div className="bg-[var(--forest-soft)] border border-[var(--gold)]/15 rounded-sm p-5 mb-8 space-y-3">
                                 <div className="flex items-center gap-2">
-                                    <Sparkles size={13} className="text-[var(--gold)]" />
+                                    <Sparkles size={13} className="text-[var(--gold-ink)]" />
                                     <p className="font-serif text-xs text-[var(--gold-light)] italic font-bold">Dịch Vụ Cao Cấp Đi Kèm:</p>
                                 </div>
                                 <ul className="text-[10px] font-sans text-white/60 space-y-1.5 list-disc pl-4 leading-relaxed">
@@ -300,11 +300,11 @@ const Cart = () => {
                             {/* Trust badges */}
                             <div className="mt-8 pt-6 border-t border-[var(--gold)]/10 space-y-4">
                                 <div className="flex items-center gap-3 text-white/40">
-                                    <Lock size={12} className="text-[var(--gold)]" />
+                                    <Lock size={12} className="text-[var(--gold-ink)]" />
                                     <span className="font-sans text-[9px] tracking-widest uppercase font-semibold">Bảo mật SSL 256-Bit</span>
                                 </div>
                                 <div className="flex items-center gap-3 text-white/40">
-                                    <ShieldCheck size={12} className="text-[var(--gold)]" />
+                                    <ShieldCheck size={12} className="text-[var(--gold-ink)]" />
                                     <span className="font-sans text-[9px] tracking-widest uppercase font-semibold">100% Chính hãng Renbop Couture</span>
                                 </div>
                             </div>

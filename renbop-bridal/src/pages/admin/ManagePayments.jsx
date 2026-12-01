@@ -48,7 +48,7 @@ const ManagePayments = () => {
         try {
             const res = await apiClient('/admin/payments');
             if (res.success) setPayments(res.data || []);
-        } catch (err) {
+        } catch {
             showToast('❌ Không thể tải lịch sử giao dịch');
         } finally {
             setLoading(false);

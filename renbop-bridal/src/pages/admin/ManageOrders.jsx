@@ -61,7 +61,7 @@ const ManageOrders = () => {
             const res = await apiClient(query);
             if (res.success) setOrders(res.data?.content || []);
             else setOrders([]);
-        } catch (err) {
+        } catch {
             showToast('❌ Không thể tải danh sách đơn hàng');
         } finally {
             setLoading(false);
@@ -284,7 +284,7 @@ const ManageOrders = () => {
                                         { key: 'IN_PROGRESS', label: 'Đang xử lý', desc: 'Nhân viên cửa hàng đang chuẩn bị váy và phụ kiện' },
                                         { key: 'COMPLETED',   label: 'Hoàn thành', desc: 'Đơn hàng đã giao dịch và hoàn tất thành công' },
                                         { key: 'CANCELLED',   label: 'Đã hủy',     desc: 'Đơn hàng đã bị hủy bỏ khỏi hệ thống' },
-                                    ].map((step, idx) => {
+                                    ].map((step) => {
                                         const statusOrder = ['PENDING', 'IN_PROGRESS', 'COMPLETED'];
                                         const currentIdx = statusOrder.indexOf(selectedOrder.status);
                                         const stepIdx    = statusOrder.indexOf(step.key);

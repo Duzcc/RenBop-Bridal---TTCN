@@ -1,6 +1,5 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiClient } from '../../utils/apiClient';
 import {
     Users, Package, ShoppingBag, DollarSign,
     ArrowUpRight, TrendingUp, ChevronRight, Calendar,
@@ -303,7 +302,7 @@ const AdminOverview = () => {
                     </div>
                     <div className="flex-1 overflow-y-auto pr-2 admin-scroll space-y-5 relative text-left">
                         <div className="absolute left-2 top-2 bottom-2 w-px bg-[rgba(13,31,26,0.06)]" />
-                        {(stats?.upcomingFittingsList || []).map((fit, i) => (
+                        {(stats?.upcomingFittingsList || []).map((fit) => (
                             <div key={fit.id} onClick={() => navigate('/admin/fitting-sessions')} className="relative pl-6 cursor-pointer hover:bg-[#faf6f0]/40 rounded-lg p-1.5 transition-all">
                                 <div className={`absolute left-0 top-1 w-4 h-4 rounded-full border-4 border-white ${
                                     fit.status === 'COMPLETED' ? 'bg-emerald-500 animate-pulse' :

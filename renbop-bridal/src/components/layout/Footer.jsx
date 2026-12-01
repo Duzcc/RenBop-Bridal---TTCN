@@ -29,7 +29,7 @@ const Footer = () => (
                             RENBOP <em className="not-italic" style={{ color: 'var(--gold)', fontStyle: 'italic' }}>bridal</em>
                         </h2>
                     </Link>
-                    <p className="text-sm leading-[1.9] max-w-sm" style={{ color: 'var(--bark)', fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
+                    <p className="text-sm leading-[1.9] max-w-sm" style={{ color: 'var(--bark-light)', fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
                         Định nghĩa nghệ thuật may đo váy cưới cao cấp cho cô dâu hiện đại. Nơi chắp cánh cho những khoảnh khắc hạnh phúc trọn vẹn nhất.
                     </p>
                     <div className="flex gap-3 pt-2">
@@ -40,9 +40,9 @@ const Footer = () => (
                         ].map(s => (
                             <a key={s.label} href={s.href} aria-label={s.label}
                                 className="w-9 h-9 flex items-center justify-center transition-all duration-400"
-                                style={{ border: '1px solid rgba(191,160,108,0.2)', color: 'var(--bark)' }}
+                                style={{ border: '1px solid rgba(191,160,108,0.2)', color: 'var(--bark-light)' }}
                                 onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--gold)'; e.currentTarget.style.color = 'var(--gold)'; }}
-                                onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(191,160,108,0.2)'; e.currentTarget.style.color = 'var(--bark)'; }}
+                                onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(191,160,108,0.2)'; e.currentTarget.style.color = 'var(--bark-light)'; }}
                             >
                                 {s.icon}
                             </a>
@@ -55,7 +55,7 @@ const Footer = () => (
                     <h3 className="font-serif text-xl mb-2" style={{ color: 'var(--mist)', fontFamily: 'EB Garamond, serif', fontWeight: 400 }}>
                         Nhận Bản Tin Từ Atelier
                     </h3>
-                    <p className="text-sm mb-6 leading-relaxed max-w-sm" style={{ color: 'var(--bark)', fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
+                    <p className="text-sm mb-6 leading-relaxed max-w-sm" style={{ color: 'var(--bark-light)', fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
                         Thông tin ra mắt bộ sưu tập mới, ưu đãi đặc biệt và cẩm nang chuẩn bị ngày cưới.
                     </p>
                     <form className="relative max-w-md flex items-center">
@@ -71,9 +71,9 @@ const Footer = () => (
                             onFocus={e => e.currentTarget.style.borderColor = 'var(--gold)'}
                             onBlur={e => e.currentTarget.style.borderColor = 'rgba(191,160,108,0.2)'}
                         />
-                        <button type="button" className="absolute right-0 transition-colors duration-300" style={{ color: 'var(--bark)' }}
+                        <button type="button" aria-label="Đăng ký nhận tin" className="absolute right-0 transition-colors duration-300" style={{ color: 'var(--bark-light)' }}
                             onMouseEnter={e => e.currentTarget.style.color = 'var(--gold)'}
-                            onMouseLeave={e => e.currentTarget.style.color = 'var(--bark)'}
+                            onMouseLeave={e => e.currentTarget.style.color = 'var(--bark-light)'}
                         >
                             <ArrowRight size={18} strokeWidth={1.5} />
                         </button>
@@ -114,11 +114,11 @@ const Footer = () => (
                     <div className="space-y-4 text-sm" style={{ fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
                         <div>
                             <p className="font-medium text-xs mb-1" style={{ color: 'var(--gold-pale)', fontWeight: 500 }}>Hà Nội</p>
-                            <p className="flex items-start gap-2" style={{ color: 'var(--bark)' }}>
+                            <p className="flex items-start gap-2" style={{ color: 'var(--bark-light)' }}>
                                 <MapPin size={13} className="mt-0.5 shrink-0" style={{ color: 'var(--gold)' }} />
                                 99 Trần Hòa, Hoàng Mai, Hà Nội
                             </p>
-                            <p className="flex items-center gap-2 mt-1" style={{ color: 'var(--bark)' }}>
+                            <p className="flex items-center gap-2 mt-1" style={{ color: 'var(--bark-light)' }}>
                                 <Phone size={13} style={{ color: 'var(--gold)' }} />
                                 0378.194.825
                             </p>
@@ -129,16 +129,16 @@ const Footer = () => (
 
             {/* ── Bottom ── */}
             <div className="flex flex-col md:flex-row justify-between items-center pt-8 text-xs gap-4"
-                style={{ borderTop: '1px solid rgba(191,160,108,0.07)', color: 'var(--bark)', fontFamily: 'DM Sans, sans-serif' }}>
+                style={{ borderTop: '1px solid rgba(191,160,108,0.07)', color: 'var(--bark-light)', fontFamily: 'DM Sans, sans-serif' }}>
                 <p>© 2026 Renbop Bridal. Bảo lưu mọi quyền.</p>
                 <div className="flex gap-6">
-                    <a href="#" className="transition-colors duration-300" style={{ color: 'var(--bark)' }}
+                    <a href="#" className="transition-colors duration-300" style={{ color: 'var(--bark-light)' }}
                         onMouseEnter={e => e.currentTarget.style.color = 'var(--gold)'}
-                        onMouseLeave={e => e.currentTarget.style.color = 'var(--bark)'}
+                        onMouseLeave={e => e.currentTarget.style.color = 'var(--bark-light)'}
                     >Chính sách bảo mật</a>
-                    <a href="#" className="transition-colors duration-300" style={{ color: 'var(--bark)' }}
+                    <a href="#" className="transition-colors duration-300" style={{ color: 'var(--bark-light)' }}
                         onMouseEnter={e => e.currentTarget.style.color = 'var(--gold)'}
-                        onMouseLeave={e => e.currentTarget.style.color = 'var(--bark)'}
+                        onMouseLeave={e => e.currentTarget.style.color = 'var(--bark-light)'}
                     >Điều khoản dịch vụ</a>
                 </div>
             </div>
@@ -149,9 +149,9 @@ const Footer = () => (
 const FLink = ({ to, label }) => (
     <li>
         <Link to={to} className="text-sm transition-all duration-300 hover-underline"
-            style={{ color: 'var(--bark)', fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}
+            style={{ color: 'var(--bark-light)', fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}
             onMouseEnter={e => e.currentTarget.style.color = 'var(--gold-pale)'}
-            onMouseLeave={e => e.currentTarget.style.color = 'var(--bark)'}
+            onMouseLeave={e => e.currentTarget.style.color = 'var(--bark-light)'}
         >
             {label}
         </Link>

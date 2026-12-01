@@ -21,7 +21,6 @@ const Register = () => {
     const [isLoading, setIsLoading] = useState(false);
     const [serverError, setServerError] = useState('');
     const [pwStrength, setPwStrength] = useState({ score: 0, label: '', color: '' });
-    const [pwErrors, setPwErrors] = useState([]);
 
     // OTP verification states
     const [step, setStep] = useState('register'); // 'register' | 'verify'
@@ -35,7 +34,6 @@ const Register = () => {
     // Update password strength
     useEffect(() => {
         setPwStrength(getPasswordStrength(form.password));
-        setPwErrors(form.password ? validatePassword(form.password) : []);
     }, [form.password]);
 
     const validate = () => {
@@ -112,7 +110,7 @@ const Register = () => {
                 
                 {/* Brand Philosophy Overlay */}
                 <div className="absolute bottom-20 left-16 right-16 text-white space-y-6">
-                    <span className="font-sans text-[10px] tracking-[0.3em] uppercase text-[var(--gold)] block font-bold">
+                    <span className="font-sans text-[10px] tracking-[0.3em] uppercase text-[var(--gold-ink)] block font-bold">
                         Renbop Bridal — Atelier of Dreams
                     </span>
                     <blockquote className="font-serif text-3xl italic leading-relaxed text-[var(--silk)]/90 max-w-lg">
@@ -145,7 +143,7 @@ const Register = () => {
                 >
                     {/* Header */}
                     <div>
-                        <span className="font-sans text-[9px] font-bold tracking-[0.25em] text-[var(--gold)] uppercase block mb-3">
+                        <span className="font-sans text-[9px] font-bold tracking-[0.25em] text-[var(--gold-ink)] uppercase block mb-3">
                             {step === 'verify' ? 'Kích hoạt tài khoản' : 'Tham Gia Cùng Chúng Tôi'}
                         </span>
                         <h2 className="font-serif text-3xl text-[var(--forest)] leading-tight italic">
@@ -251,7 +249,7 @@ const Register = () => {
                                         />
                                         <button 
                                             type="button" 
-                                            tabIndex={-1} 
+                                            tabIndex={-1} aria-label="Hiện hoặc ẩn mật khẩu" 
                                             onClick={() => setShowPassword(!showPassword)} 
                                             className="text-[var(--forest)]/30 hover:text-[var(--gold)] transition-colors ml-2"
                                         >
@@ -319,7 +317,7 @@ const Register = () => {
                                         />
                                         <button 
                                             type="button" 
-                                            tabIndex={-1} 
+                                            tabIndex={-1} aria-label="Hiện hoặc ẩn mật khẩu" 
                                             onClick={() => setShowConfirm(!showConfirm)} 
                                             className="text-[var(--forest)]/30 hover:text-[var(--gold)] transition-colors ml-2"
                                         >
@@ -359,7 +357,7 @@ const Register = () => {
                             >
                                 <div className="text-center py-2 space-y-4">
                                     <div className="w-12 h-12 bg-[var(--gold)]/10 rounded-full flex items-center justify-center mx-auto border border-[var(--gold)]/20">
-                                        <ShieldCheck size={20} className="text-[var(--gold)]" />
+                                        <ShieldCheck size={20} className="text-[var(--gold-ink)]" />
                                     </div>
                                     <p className="text-xs text-[var(--forest)]/60 font-sans leading-relaxed">
                                         Mã xác thực OTP gồm 6 chữ số đã được gửi đến hòm thư <strong>{form.email}</strong>. Vui lòng nhập mã để kích hoạt tài khoản.
@@ -420,7 +418,7 @@ const Register = () => {
                                 Bạn đã có tài khoản?{' '}
                                 <Link 
                                     to="/login" 
-                                    className="text-[var(--gold)] font-bold hover:underline underline-offset-2 ml-1"
+                                    className="text-[var(--gold-ink)] font-bold hover:underline underline-offset-2 ml-1"
                                 >
                                     Đăng nhập
                                 </Link>

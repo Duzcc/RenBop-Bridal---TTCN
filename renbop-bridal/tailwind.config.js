@@ -24,7 +24,7 @@ export default {
         // ── Legacy aliases (keep so old components don't break) ──
         ivory:        "#F7F3EE",
         charcoal:     "#0D1F1A",
-        champagne:    "#BFA06C",
+        champagne:    "#86672F",      // đậm hơn #BFA06C để chữ/nền đạt tương phản WCAG AA trên nền sáng
         "charcoal-light":   "#1C3329",
         "ivory-dark":       "#EDE8E0",
         "champagne-light":  "#D4BA8A",

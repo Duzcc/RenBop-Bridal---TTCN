@@ -1,41 +1,42 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, lazy, Suspense } from 'react';
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { CartProvider } from './context/CartContext';
 import Layout from './components/layout/Layout';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import AdminRoute from './components/common/AdminRoute';
 import AdminLayout from './components/layout/AdminLayout';
+import OfflineBanner from './components/OfflineBanner';
 
 import Home from './pages/Home';
-import Collection from './pages/Collection';
-import ProductDetail from './pages/ProductDetail';
-import Cart from './pages/Cart';
-import About from './pages/About';
-import Feedback from './pages/Feedback';
-import BlogList from './pages/BlogList';
-import BlogArticle from './pages/BlogArticle';
-import Checkout from './pages/Checkout';
-import PaymentResult from './pages/PaymentResult';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import ForgotPassword from './pages/ForgotPassword';
-import Profile from './pages/Profile';
-import OrderHistory from './pages/OrderHistory';
+// Tối ưu v4: tách mã theo route (code splitting) — trang chủ tải ngay, các trang khác tải khi cần
+const Collection = lazy(() => import('./pages/Collection'));
+const ProductDetail = lazy(() => import('./pages/ProductDetail'));
+const Cart = lazy(() => import('./pages/Cart'));
+const About = lazy(() => import('./pages/About'));
+const Feedback = lazy(() => import('./pages/Feedback'));
+const BlogList = lazy(() => import('./pages/BlogList'));
+const BlogArticle = lazy(() => import('./pages/BlogArticle'));
+const Checkout = lazy(() => import('./pages/Checkout'));
+const PaymentResult = lazy(() => import('./pages/PaymentResult'));
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const Profile = lazy(() => import('./pages/Profile'));
+const OrderHistory = lazy(() => import('./pages/OrderHistory'));
 
 // Admin Pages
-import AdminOverview from './pages/admin/AdminOverview';
-import ManageProducts from './pages/admin/ManageProducts';
-import ManageOrders from './pages/admin/ManageOrders';
-import ManageCustomers from './pages/admin/ManageCustomers';
-import ManageFittingSessions from './pages/admin/ManageFittingSessions';
-import ManageTailoringOrders from './pages/admin/ManageTailoringOrders';
-import ManageReturns from './pages/admin/ManageReturns';
-import ManagePayments from './pages/admin/ManagePayments';
-import ManageCategories from './pages/admin/ManageCategories';
-import ActivityLog from './pages/admin/ActivityLog';
-import Leaderboard from './pages/admin/Leaderboard';
+const AdminOverview = lazy(() => import('./pages/admin/AdminOverview'));
+const ManageProducts = lazy(() => import('./pages/admin/ManageProducts'));
+const ManageOrders = lazy(() => import('./pages/admin/ManageOrders'));
+const ManageCustomers = lazy(() => import('./pages/admin/ManageCustomers'));
+const ManageFittingSessions = lazy(() => import('./pages/admin/ManageFittingSessions'));
+const ManageTailoringOrders = lazy(() => import('./pages/admin/ManageTailoringOrders'));
+const ManageReturns = lazy(() => import('./pages/admin/ManageReturns'));
+const ManagePayments = lazy(() => import('./pages/admin/ManagePayments'));
+const ManageCategories = lazy(() => import('./pages/admin/ManageCategories'));
+const ActivityLog = lazy(() => import('./pages/admin/ActivityLog'));
+const Leaderboard = lazy(() => import('./pages/admin/Leaderboard'));
 
-import OfflineBanner from './components/OfflineBanner';
 
 // Scroll to top on route change
 const ScrollToTop = () => {
@@ -46,11 +47,19 @@ const ScrollToTop = () => {
   return null;
 };
 
+// Khung chờ khi tải mã của một trang (giữ chiều cao để không giật bố cục)
+const PageFallback = () => (
+  <div role="status" aria-live="polite" className="min-h-[60vh] flex items-center justify-center text-sm text-charcoal/70">
+    Đang tải…
+  </div>
+);
+
 const App = () => {
   return (
     <CartProvider>
       <OfflineBanner />
       <ScrollToTop />
+      <Suspense fallback={<PageFallback />}>
           <Routes>
             {/* Standalone routes (No Header/Footer) */}
             <Route path="/checkout" element={<Checkout />} />
@@ -136,6 +145,7 @@ const App = () => {
               </Layout>
             } />
       </Routes>
+      </Suspense>
     </CartProvider>
   );
 };

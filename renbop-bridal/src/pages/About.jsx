@@ -44,7 +44,6 @@ const StatCard = ({ value, suffix, label, delay }) => {
 const About = () => {
     const [formData, setFormData] = useState({ name: '', email: '', phone: '', comment: '' });
     const [submitted, setSubmitted] = useState(false);
-    const [focused, setFocused] = useState('');
 
     const handleSubmit = (e) => {
         e.preventDefault();

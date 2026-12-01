@@ -14,10 +14,6 @@ export const ToastProvider = ({ children }) => {
         }, 3000);
     }, []);
 
-    const removeToast = (id) => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-    };
-
     return (
         <ToastContext.Provider value={{ showToast }}>
             {children}

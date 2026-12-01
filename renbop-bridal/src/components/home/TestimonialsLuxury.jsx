@@ -84,6 +84,7 @@ const TestimonialsLuxury = () => {
                         <div className="absolute bottom-5 left-5 flex gap-3 z-10">
                             <button
                                 onClick={() => go(-1)}
+                                aria-label="Đánh giá trước"
                                 className="w-10 h-10 flex items-center justify-center transition-all duration-300"
                                 style={{ border: '1px solid rgba(191,160,108,0.4)', color: 'var(--gold)' }}
                                 onMouseEnter={e => e.currentTarget.style.background = 'var(--gold)'}
@@ -93,6 +94,7 @@ const TestimonialsLuxury = () => {
                             </button>
                             <button
                                 onClick={() => go(1)}
+                                aria-label="Đánh giá tiếp theo"
                                 className="w-10 h-10 flex items-center justify-center transition-all duration-300"
                                 style={{ border: '1px solid rgba(191,160,108,0.4)', color: 'var(--gold)' }}
                                 onMouseEnter={e => { e.currentTarget.style.background = 'var(--gold)'; e.currentTarget.style.color = 'var(--noir)'; }}
@@ -138,6 +140,7 @@ const TestimonialsLuxury = () => {
                                 <button
                                     key={i}
                                     onClick={() => { setDir(i > cur ? 1 : -1); setCur(i); }}
+                                    aria-label={`Xem đánh giá ${i + 1}`}
                                     className="h-px transition-all duration-500"
                                     style={{ width: i === cur ? '2.5rem' : '1rem', background: i === cur ? 'var(--gold)' : 'rgba(191,160,108,0.2)' }}
                                 />

@@ -486,7 +486,7 @@ const Checkout = () => {
                                     </div>
 
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        {PAYMENT_METHODS.map(({ id, label, desc, icon: Icon, badge, color }) => (
+                                        {PAYMENT_METHODS.map(({ id, label, desc, icon: Icon, badge }) => (
                                             <motion.button
                                                 key={id}
                                                 type="button"

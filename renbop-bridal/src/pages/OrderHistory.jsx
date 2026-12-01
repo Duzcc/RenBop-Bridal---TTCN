@@ -25,7 +25,7 @@ const OrderHistory = () => {
             try {
                 const res = await apiClient('/orders/me');
                 if (res.success) setOrders(res.data?.content || res.data || []);
-            } catch (err) {
+            } catch {
                 setError('Không thể tải lịch sử đơn hàng. Vui lòng thử lại.');
             } finally {
                 setLoading(false);

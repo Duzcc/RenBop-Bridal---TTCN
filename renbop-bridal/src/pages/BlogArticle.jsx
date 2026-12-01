@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Share2, Facebook, Twitter, Linkedin, Heart, Sparkles } from 'lucide-react';
 import { motion, useScroll, useSpring } from 'framer-motion';

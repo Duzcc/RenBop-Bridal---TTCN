@@ -34,13 +34,14 @@ const DateFilter = ({ onFilterChange, className = '' }) => {
                 from = formatDate(today);
                 to = formatDate(today);
                 break;
-            case 'YESTERDAY':
+            case 'YESTERDAY': {
                 const yesterday = new Date(today);
                 yesterday.setDate(today.getDate() - 1);
                 from = formatDate(yesterday);
                 to = formatDate(yesterday);
                 break;
-            case 'THIS_WEEK':
+            }
+            case 'THIS_WEEK': {
                 const startOfWeek = new Date(today);
                 const day = startOfWeek.getDay();
                 const diff = startOfWeek.getDate() - day + (day === 0 ? -6 : 1);
@@ -48,11 +49,13 @@ const DateFilter = ({ onFilterChange, className = '' }) => {
                 from = formatDate(startOfWeek);
                 to = formatDate(today);
                 break;
-            case 'THIS_MONTH':
+            }
+            case 'THIS_MONTH': {
                 const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
                 from = formatDate(startOfMonth);
                 to = formatDate(today);
                 break;
+            }
             case 'ALL':
                 from = '';
                 to = '';

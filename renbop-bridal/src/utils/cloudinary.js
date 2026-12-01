@@ -40,7 +40,9 @@ export const uploadImageToCloudinary = async (file) => {
             try {
                 const err = await response.json();
                 msg = err?.error?.message || msg;
-            } catch (_) {}
+            } catch {
+                // phản hồi lỗi không phải JSON: giữ thông báo mặc định
+            }
             // 400 thường là preset không tồn tại hoặc chưa bật Unsigned
             if (response.status === 400) {
                 msg += '\n→ Kiểm tra Upload Preset có tồn tại và bật "Unsigned" chưa?';

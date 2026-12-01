@@ -104,7 +104,7 @@ const ManageReturns = () => {
         try {
             const res = await apiClient('/returns');
             if (res.success) setReturns(res.data || []);
-        } catch (err) {
+        } catch {
             showToast('❌ Không thể tải danh sách phiếu trả');
         } finally {
             setLoading(false);

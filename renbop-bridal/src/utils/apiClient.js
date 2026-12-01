@@ -103,7 +103,10 @@ export const apiClient = async (endpoint, options = {}, _retry = false) => {
         if (!error.status) {
             // Likely offline or server down
             const method = options.method || 'GET';
-            if (method !== 'GET') {
+            // BUG-12: không xếp hàng ngầm các yêu cầu tạo đơn / thanh toán khi mất mạng – phải báo lỗi để người dùng biết,
+            // tránh việc bấm lại nhiều lần rồi hệ thống tự gửi lại, sinh nhiều đơn trùng khi có mạng trở lại
+            const mustBeOnline = /^\/(orders|payments)(\/|$|\?)/.test(endpoint);
+            if (method !== 'GET' && !mustBeOnline) {
                 try {
                     const { enqueueRequest } = await import('./offlineSync.js');
                     await enqueueRequest(endpoint, options);

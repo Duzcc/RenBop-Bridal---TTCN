@@ -1,4 +1,3 @@
-import { useState, useEffect } from 'react';
 import { useOfflineSync } from '../hooks/useOfflineSync';
 import { WifiOff, RefreshCw } from 'lucide-react';
 

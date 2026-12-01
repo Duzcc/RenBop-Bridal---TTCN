@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
     LayoutDashboard, ShoppingBag, PackageSearch, Users,
@@ -49,8 +49,6 @@ export default function AdminLayout({ children }) {
     const { logout, user } = useAuth();
     const location = useLocation();
     const [mobileOpen, setMobileOpen] = useState(false);
-    const [notifOpen, setNotifOpen] = useState(false);
-    const [searchVal, setSearchVal] = useState('');
     const [paletteOpen, setPaletteOpen] = useState(false);
     const [isOffline, setIsOffline] = useState(!navigator.onLine);
 

@@ -126,7 +126,7 @@ const Login = () => {
                 
                 {/* Brand Philosophy Overlay */}
                 <div className="absolute bottom-20 left-16 right-16 text-white space-y-6">
-                    <span className="font-sans text-[10px] tracking-[0.3em] uppercase text-[var(--gold)] block font-bold">
+                    <span className="font-sans text-[10px] tracking-[0.3em] uppercase text-[var(--gold-ink)] block font-bold">
                         Renbop Bridal — Haute Couture
                     </span>
                     <blockquote className="font-serif text-3xl italic leading-relaxed text-[var(--silk)]/90 max-w-lg">
@@ -159,7 +159,7 @@ const Login = () => {
                 >
                     {/* Header */}
                     <div>
-                        <span className="font-sans text-[9px] font-bold tracking-[0.25em] text-[var(--gold)] uppercase block mb-3">
+                        <span className="font-sans text-[9px] font-bold tracking-[0.25em] text-[var(--gold-ink)] uppercase block mb-3">
                             Thành Viên Độc Quyền
                         </span>
                         <h2 className="font-serif text-3xl md:text-4xl text-[var(--forest)] leading-tight italic">
@@ -260,7 +260,7 @@ const Login = () => {
                                         />
                                         <button 
                                             type="button" 
-                                            tabIndex={-1} 
+                                            tabIndex={-1} aria-label="Hiện hoặc ẩn mật khẩu" 
                                             onClick={() => setShowPassword(!showPassword)} 
                                             className="text-[var(--forest)]/30 hover:text-[var(--gold)] transition-colors ml-2"
                                         >
@@ -274,7 +274,7 @@ const Login = () => {
                                     <div className="flex justify-end pt-1">
                                         <Link 
                                             to="/forgot-password" 
-                                            className="text-[10px] font-sans font-bold text-[var(--gold)] hover:underline uppercase tracking-wider"
+                                            className="text-[10px] font-sans font-bold text-[var(--gold-ink)] hover:underline uppercase tracking-wider"
                                         >
                                             Quên mật khẩu?
                                         </Link>
@@ -306,7 +306,7 @@ const Login = () => {
                             >
                                 <div className="text-center py-2 space-y-4">
                                     <div className="w-12 h-12 bg-[var(--gold)]/10 rounded-full flex items-center justify-center mx-auto border border-[var(--gold)]/20">
-                                        <ShieldCheck size={20} className="text-[var(--gold)]" />
+                                        <ShieldCheck size={20} className="text-[var(--gold-ink)]" />
                                     </div>
                                     <p className="text-xs text-[var(--forest)]/60 font-sans leading-relaxed">
                                         Mã xác thực OTP gồm 6 chữ số đã được gửi đến hòm thư của bạn. Vui lòng nhập mã để hoàn tất đăng nhập.
@@ -367,7 +367,7 @@ const Login = () => {
                                 Bạn chưa có tài khoản?{' '}
                                 <Link 
                                     to="/register" 
-                                    className="text-[var(--gold)] font-bold hover:underline underline-offset-2 ml-1"
+                                    className="text-[var(--gold-ink)] font-bold hover:underline underline-offset-2 ml-1"
                                 >
                                     Đăng ký ngay
                                 </Link>

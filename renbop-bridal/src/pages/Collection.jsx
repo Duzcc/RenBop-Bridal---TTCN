@@ -61,6 +61,9 @@ const Collection = () => {
     const navigate = useNavigate();
     const [filteredProducts, setFilteredProducts] = useState([]);
     const [loading, setLoading] = useState(true);
+    // BUG-11: phân biệt lỗi tải dữ liệu với danh sách rỗng
+    const [loadError, setLoadError] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);
     const [isFilterOpen, setIsFilterOpen] = useState(false);
     const [isSortOpen, setIsSortOpen] = useState(false);
     const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'large'
@@ -91,6 +94,7 @@ const Collection = () => {
     useEffect(() => {
         const fetchProducts = async () => {
             setLoading(true);
+            setLoadError(false);
             try {
                 const params = new URLSearchParams();
                 if (slug && slug !== 'all' && !isPriceRange) {
@@ -125,12 +129,13 @@ const Collection = () => {
             } catch (error) {
                 console.error('Failed to fetch products:', error);
                 setFilteredProducts([]);
+                setLoadError(true);
             } finally {
                 setLoading(false);
             }
         };
         fetchProducts();
-    }, [slug, sortOption, filters, isPriceRange, minPriceLimit, maxPriceLimit]);
+    }, [slug, sortOption, filters, isPriceRange, minPriceLimit, maxPriceLimit, reloadKey]);
 
     const getTitle = () => {
         if (isPriceRange) {
@@ -274,7 +279,7 @@ const Collection = () => {
             <div className="border-b border-champagne/10 bg-white/80 backdrop-blur-md sticky top-[72px] z-30 transition-all duration-300">
                 <div className="container-luxury py-4 flex flex-col md:flex-row items-center justify-between gap-4">
                     {/* Breadcrumbs */}
-                    <nav className="flex items-center gap-2 font-sans text-[9px] tracking-[0.25em] uppercase text-charcoal/40">
+                    <nav aria-label="Đường dẫn" className="flex items-center gap-2 font-sans text-[9px] tracking-[0.25em] uppercase text-charcoal/70">
                         <Link to="/" className="hover:text-champagne transition-colors">Trang chủ</Link>
                         <span>/</span>
                         <Link to="/collections/all" className="hover:text-champagne transition-colors">Bộ sưu tập</Link>
@@ -318,7 +323,7 @@ const Collection = () => {
                     <h2 className="font-serif text-3xl md:text-5xl text-charcoal tracking-tight leading-tight mb-4">
                         {getTitle()}
                     </h2>
-                    <p className="font-sans text-sm text-charcoal/50 leading-relaxed">
+                    <p className="font-sans text-sm text-charcoal/75 leading-relaxed">
                         {getSubtitle()}
                     </p>
                 </div>
@@ -339,14 +344,14 @@ const Collection = () => {
                     <div className="hidden md:flex items-center gap-1 border border-charcoal/10 bg-white/50 p-1 rounded-sm">
                         <button
                             onClick={() => setViewMode('grid')}
-                            className={`p-2 transition-all ${viewMode === 'grid' ? 'bg-charcoal text-[#FAF9F5]' : 'text-charcoal/40 hover:text-charcoal'}`}
+                            className={`p-2 transition-all ${viewMode === 'grid' ? 'bg-charcoal text-[#FAF9F5]' : 'text-charcoal/75 hover:text-charcoal'}`}
                             title="Lưới nhỏ (4 cột)"
                         >
                             <LayoutGrid size={15} />
                         </button>
                         <button
                             onClick={() => setViewMode('large')}
-                            className={`p-2 transition-all ${viewMode === 'large' ? 'bg-charcoal text-[#FAF9F5]' : 'text-charcoal/40 hover:text-charcoal'}`}
+                            className={`p-2 transition-all ${viewMode === 'large' ? 'bg-charcoal text-[#FAF9F5]' : 'text-charcoal/75 hover:text-charcoal'}`}
                             title="Lưới lớn (3 cột)"
                         >
                             <AlignJustify size={15} />
@@ -355,7 +360,7 @@ const Collection = () => {
 
                     {/* Right: Product count & Sort dropdown */}
                     <div className="flex items-center gap-6">
-                        <p className="font-sans text-[11px] text-charcoal/40 tracking-wider">
+                        <p className="font-sans text-[11px] text-charcoal/75 tracking-wider">
                             {loading ? 'Đang chuẩn bị...' : `Tìm thấy ${filteredProducts.length} tuyệt tác`}
                         </p>
 
@@ -404,6 +409,12 @@ const Collection = () => {
                         <div className="w-12 h-12 border-2 border-champagne border-t-transparent rounded-full animate-spin" />
                         <p className="font-sans text-[10px] text-champagne tracking-[0.25em] uppercase">Đang bày trí bộ sưu tập...</p>
                     </div>
+                ) : loadError ? (
+                    <div role="alert" className="flex flex-col items-center justify-center py-36 text-center max-w-md mx-auto">
+                        <h3 className="font-serif text-2xl text-charcoal italic mb-3">Không thể tải danh sách sản phẩm</h3>
+                        <p className="font-sans text-xs text-charcoal/75 mb-8 leading-relaxed">Đã xảy ra lỗi khi kết nối tới máy chủ. Vui lòng thử lại sau ít phút.</p>
+                        <button onClick={() => setReloadKey((k) => k + 1)} className="btn-primary px-8 py-3 uppercase tracking-[0.2em] text-[11px] font-bold">Thử lại</button>
+                    </div>
                 ) : filteredProducts.length > 0 ? (
                     <motion.div
                         initial={{ opacity: 0 }}
@@ -443,7 +454,7 @@ const Collection = () => {
                         <h3 className="font-serif text-2xl text-charcoal italic mb-3">
                             Chưa có thiết kế phù hợp
                         </h3>
-                        <p className="font-sans text-xs text-charcoal/40 mb-8 leading-relaxed">
+                        <p className="font-sans text-xs text-charcoal/75 mb-8 leading-relaxed">
                             Chúng tôi hiện chưa có chiếc váy cưới nào phù hợp hoàn toàn với bộ lọc của bạn. Hãy thử thiết lập lại hoặc kết nối trực tiếp với nhà mốt.
                         </p>
                         <button
@@ -464,7 +475,7 @@ const Collection = () => {
                         <h2 className="font-serif text-3xl md:text-5xl text-charcoal tracking-tight">
                             Những Nàng Thơ Của Renbop
                         </h2>
-                        <p className="font-sans text-xs text-charcoal/45 mt-3 leading-relaxed">
+                        <p className="font-sans text-xs text-charcoal/75 mt-3 leading-relaxed">
                             Trải nghiệm thực tế lộng lẫy đầy hạnh phúc của các cô dâu trong trang phục váy cưới độc bản được thiết kế và may đo bởi Renbop Bridal.
                         </p>
                     </div>
@@ -511,7 +522,7 @@ const Collection = () => {
                         <h2 className="font-serif text-3xl md:text-5xl text-charcoal mb-4 max-w-xl mx-auto leading-tight">
                             Khởi Đầu Hành Trình May Đo Giấc Mơ Của Riêng Bạn
                         </h2>
-                        <p className="font-sans text-xs text-charcoal/45 mb-10 max-w-md mx-auto leading-relaxed">
+                        <p className="font-sans text-xs text-charcoal/75 mb-10 max-w-md mx-auto leading-relaxed">
                             Liên hệ đặt lịch hẹn trực tiếp tại showroom. Các chuyên viên thiết kế của Renbop sẽ đồng hành cùng bạn hiện thực hóa mẫu váy cưới hoàn mỹ nhất.
                         </p>
                         <div className="flex flex-col sm:flex-row justify-center items-center gap-4">

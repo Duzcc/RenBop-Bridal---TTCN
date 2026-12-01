@@ -184,7 +184,7 @@ const HomeAppointmentBooking = () => {
                                             <div>
                                                 <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1.5 block font-bold font-sans">Chọn Showroom *</label>
                                                 <div className="relative">
-                                                    <select
+                                                    <select aria-label="Chọn Showroom"
                                                         value={form.showroom}
                                                         onChange={(e) => setForm({ ...form, showroom: e.target.value })}
                                                         className="w-full p-3 border border-gray-200 text-sm focus:border-champagne focus:outline-none bg-white font-sans text-charcoal appearance-none rounded-lg cursor-pointer"
@@ -197,7 +197,7 @@ const HomeAppointmentBooking = () => {
                                             <div>
                                                 <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1.5 block font-bold font-sans">Dịch vụ quan tâm *</label>
                                                 <div className="relative">
-                                                    <select
+                                                    <select aria-label="Dịch vụ quan tâm"
                                                         value={form.service}
                                                         onChange={(e) => setForm({ ...form, service: e.target.value })}
                                                         className="w-full p-3 border border-gray-200 text-sm focus:border-champagne focus:outline-none bg-white font-sans text-charcoal appearance-none rounded-lg cursor-pointer"
@@ -216,7 +216,7 @@ const HomeAppointmentBooking = () => {
                                             <div>
                                                 <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1.5 block font-bold font-sans">Ngân sách dự kiến</label>
                                                 <div className="relative">
-                                                    <select
+                                                    <select aria-label="Ngân sách dự kiến"
                                                         value={form.budget}
                                                         onChange={(e) => setForm({ ...form, budget: e.target.value })}
                                                         className="w-full p-3 border border-gray-200 text-sm focus:border-champagne focus:outline-none bg-white font-sans text-charcoal appearance-none rounded-lg cursor-pointer"
@@ -232,7 +232,7 @@ const HomeAppointmentBooking = () => {
                                             <div>
                                                 <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1.5 block font-bold font-sans">Dáng váy yêu thích</label>
                                                 <div className="relative">
-                                                    <select
+                                                    <select aria-label="Dáng váy yêu thích"
                                                         value={form.silhouette}
                                                         onChange={(e) => setForm({ ...form, silhouette: e.target.value })}
                                                         className="w-full p-3 border border-gray-200 text-sm focus:border-champagne focus:outline-none bg-white font-sans text-charcoal appearance-none rounded-lg cursor-pointer"
@@ -253,7 +253,7 @@ const HomeAppointmentBooking = () => {
                                                 <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1 block font-bold font-sans">Ngày đặt lịch *</label>
                                                 <div className="relative">
                                                     <input
-                                                        type="date"
+                                                        type="date" aria-label="Ngày đặt lịch"
                                                         required
                                                         value={form.date}
                                                         onChange={(e) => setForm({ ...form, date: e.target.value })}
@@ -264,7 +264,7 @@ const HomeAppointmentBooking = () => {
                                             <div>
                                                 <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1 block font-bold font-sans">Giờ đặt lịch *</label>
                                                 <div className="relative">
-                                                    <select
+                                                    <select aria-label="Giờ đặt lịch"
                                                         required
                                                         value={form.time}
                                                         onChange={(e) => setForm({ ...form, time: e.target.value })}

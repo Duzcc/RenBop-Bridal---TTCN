@@ -206,7 +206,7 @@ const Header = () => {
                             <div className="scale-90 hover:text-gold transition-colors cursor-pointer">
                                 <UserMenu />
                             </div>
-                            <Link to="/cart" className="relative hover:text-gold transition-colors">
+                            <Link to="/cart" aria-label="Giỏ hàng" className="relative hover:text-gold transition-colors">
                                 <ShoppingBag size={17} strokeWidth={1.6} />
                                 {totalItems > 0 && (
                                     <span className="absolute -top-1.5 -right-1.5 bg-gold text-noir text-[7px] w-3.5 h-3.5 rounded-full flex items-center justify-center font-bold font-sans">

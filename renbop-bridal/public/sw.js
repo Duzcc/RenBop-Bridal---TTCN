@@ -57,6 +57,9 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
+    // Cross-origin assets (fonts, CDN images) are left to the browser
+    if (new URL(event.request.url).origin !== self.location.origin) return;
+
     // Handle static assets (Stale-while-revalidate pattern)
     event.respondWith(
         caches.match(event.request).then((cachedResponse) => {
@@ -69,6 +72,8 @@ self.addEventListener('fetch', (event) => {
                 }
                 return networkResponse;
             }).catch((err) => {
+                // Background revalidation failed: nobody awaits this promise, so don't throw
+                if (cachedResponse) return cachedResponse;
                 // Return offline page if navigation fails
                 if (event.request.mode === 'navigate') {
                     return caches.match(OFFLINE_URL);

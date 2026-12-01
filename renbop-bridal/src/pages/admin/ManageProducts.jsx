@@ -64,7 +64,7 @@ const ManageProducts = () => {
         try {
             const res = await apiClient('/products?size=200');
             if (res.success) setProducts(res.data?.content || []);
-        } catch (error) { showToast('❌ Lỗi tải sản phẩm'); }
+        } catch { showToast('❌ Lỗi tải sản phẩm'); }
         finally { setLoading(false); }
     };
 
@@ -106,7 +106,7 @@ const ManageProducts = () => {
                 setProducts(prev => prev.filter(p => p.id !== id));
                 showToast('✅ Đã xóa sản phẩm');
             }
-        } catch (error) { showToast('❌ Lỗi khi xóa sản phẩm'); }
+        } catch { showToast('❌ Lỗi khi xóa sản phẩm'); }
     };
 
     const handleFileChange = (e) => {
@@ -180,7 +180,7 @@ const ManageProducts = () => {
                 setEditingSku(null);
                 showToast('✅ Đã lưu biến thể (SKU)');
             }
-        } catch (error) { showToast('❌ Lỗi khi lưu SKU'); }
+        } catch { showToast('❌ Lỗi khi lưu SKU'); }
     };
 
     const handleDeleteSku = async (id) => {
@@ -194,7 +194,7 @@ const ManageProducts = () => {
                 }
                 showToast('✅ Đã xóa SKU');
             }
-        } catch (error) { showToast('❌ Lỗi khi xóa SKU'); }
+        } catch { showToast('❌ Lỗi khi xóa SKU'); }
     };
 
     useEffect(() => {

@@ -40,7 +40,8 @@ export const AuthProvider = ({ children }) => {
                 _clearSession();
             }
         } catch (error) {
-            console.error('Session expired or error:', error);
+            // 401 just means there is no session to restore (not logged in / cookie expired)
+            if (error.status !== 401) console.error('Failed to restore session:', error);
             _clearSession();
         } finally {
             setLoading(false);
