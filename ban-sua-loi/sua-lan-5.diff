@@ -1,0 +1,166 @@
+diff -ruN a/renbop-bridal-backend/src/main/java/com/renbobridal/common/service/EmailService.java b/renbop-bridal-backend/src/main/java/com/renbobridal/common/service/EmailService.java
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/common/service/EmailService.java	2026-12-02 12:37:43.614148142 +0700
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/common/service/EmailService.java	2026-12-02 12:37:43.638642568 +0700
+@@ -5,11 +5,8 @@
+ import lombok.RequiredArgsConstructor;
+ import lombok.extern.slf4j.Slf4j;
+ import org.springframework.beans.factory.annotation.Value;
+-import org.springframework.mail.javamail.JavaMailSender;
+-import org.springframework.mail.javamail.MimeMessageHelper;
+ import org.springframework.stereotype.Service;
+ 
+-import jakarta.mail.internet.MimeMessage;
+ import java.text.NumberFormat;
+ import java.util.Locale;
+ 
+@@ -18,10 +15,7 @@
+ @Slf4j
+ public class EmailService {
+ 
+-    private final JavaMailSender javaMailSender;
+-
+-    @Value("${spring.mail.username}")
+-    private String fromEmail;
++    private final MailDispatcher mailDispatcher;
+ 
+     @Value("${app.frontend.url}")
+     private String frontendUrl;
+@@ -137,18 +131,8 @@
+     }
+ 
+     private void sendHtmlEmail(String to, String subject, String htmlBody) {
+-        try {
+-            MimeMessage message = javaMailSender.createMimeMessage();
+-            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+-            helper.setFrom(fromEmail, "Renbo Bridal");
+-            helper.setTo(to);
+-            helper.setSubject(subject);
+-            helper.setText(htmlBody, true); // true = isHtml
+-            javaMailSender.send(message);
+-            log.info("[EMAIL] Sent '{}' to {}", subject, to);
+-        } catch (Exception e) {
+-            log.error("[EMAIL] Failed to send '{}' to {}: {}", subject, to, e.getMessage());
+-        }
++        // PERF-02: nội dung đã dựng xong trong giao dịch hiện tại; việc gửi chạy nền, không chặn yêu cầu HTTP
++        mailDispatcher.send(to, subject, htmlBody);
+     }
+ 
+     /**
+diff -ruN a/renbop-bridal-backend/src/main/java/com/renbobridal/common/service/MailDispatcher.java b/renbop-bridal-backend/src/main/java/com/renbobridal/common/service/MailDispatcher.java
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/common/service/MailDispatcher.java	1970-01-01 08:00:00.000000000 +0800
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/common/service/MailDispatcher.java	2026-12-02 12:37:43.638796215 +0700
+@@ -0,0 +1,43 @@
++package com.renbobridal.common.service;
++
++import lombok.RequiredArgsConstructor;
++import lombok.extern.slf4j.Slf4j;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.mail.javamail.JavaMailSender;
++import org.springframework.mail.javamail.MimeMessageHelper;
++import org.springframework.scheduling.annotation.Async;
++import org.springframework.stereotype.Component;
++
++import jakarta.mail.internet.MimeMessage;
++
++/**
++ * PERF-02: nhận nội dung email đã dựng sẵn (chuỗi) và gửi trên luồng "mail-".
++ * Tách khỏi EmailService để lời gọi đi qua proxy của Spring (@Async không áp dụng khi gọi nội bộ)
++ * và để không truy cập entity JPA ngoài giao dịch.
++ */
++@Component
++@RequiredArgsConstructor
++@Slf4j
++public class MailDispatcher {
++
++    private final JavaMailSender javaMailSender;
++
++    @Value("${spring.mail.username}")
++    private String fromEmail;
++
++    @Async("mailExecutor")
++    public void send(String to, String subject, String htmlBody) {
++        try {
++            MimeMessage message = javaMailSender.createMimeMessage();
++            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
++            helper.setFrom(fromEmail, "Renbo Bridal");
++            helper.setTo(to);
++            helper.setSubject(subject);
++            helper.setText(htmlBody, true); // true = isHtml
++            javaMailSender.send(message);
++            log.info("[EMAIL] Sent '{}' to {}", subject, to);
++        } catch (Exception e) {
++            log.error("[EMAIL] Failed to send '{}' to {}: {}", subject, to, e.getMessage());
++        }
++    }
++}
+diff -ruN a/renbop-bridal-backend/src/main/java/com/renbobridal/config/AsyncConfig.java b/renbop-bridal-backend/src/main/java/com/renbobridal/config/AsyncConfig.java
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/config/AsyncConfig.java	1970-01-01 08:00:00.000000000 +0800
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/config/AsyncConfig.java	2026-12-02 12:37:43.618993361 +0700
+@@ -0,0 +1,29 @@
++package com.renbobridal.config;
++
++import org.springframework.context.annotation.Bean;
++import org.springframework.context.annotation.Configuration;
++import org.springframework.scheduling.annotation.EnableAsync;
++import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
++
++/**
++ * PERF-02: gửi email (OTP đăng ký, OTP 2FA, đặt lại mật khẩu, thông báo đơn hàng) chạy nền
++ * trên một nhóm luồng riêng, để yêu cầu HTTP không phải chờ máy chủ SMTP trả lời.
++ * Trước đây @Async ở module email không có tác dụng vì thiếu @EnableAsync.
++ */
++@Configuration
++@EnableAsync
++public class AsyncConfig {
++
++    @Bean(name = "mailExecutor")
++    public ThreadPoolTaskExecutor mailExecutor() {
++        ThreadPoolTaskExecutor ex = new ThreadPoolTaskExecutor();
++        ex.setCorePoolSize(2);
++        ex.setMaxPoolSize(4);
++        ex.setQueueCapacity(500);
++        ex.setThreadNamePrefix("mail-");
++        ex.setWaitForTasksToCompleteOnShutdown(true);
++        ex.setAwaitTerminationSeconds(10);
++        ex.initialize();
++        return ex;
++    }
++}
+diff -ruN a/renbop-bridal-backend/src/test/java/com/renbobridal/common/service/EmailServiceAsyncTest.java b/renbop-bridal-backend/src/test/java/com/renbobridal/common/service/EmailServiceAsyncTest.java
+--- a/renbop-bridal-backend/src/test/java/com/renbobridal/common/service/EmailServiceAsyncTest.java	1970-01-01 08:00:00.000000000 +0800
++++ b/renbop-bridal-backend/src/test/java/com/renbobridal/common/service/EmailServiceAsyncTest.java	2026-12-02 12:37:43.653412404 +0700
+@@ -0,0 +1,34 @@
++package com.renbobridal.common.service;
++
++import com.renbobridal.config.AsyncConfig;
++import org.junit.jupiter.api.Test;
++import org.springframework.scheduling.annotation.Async;
++import org.springframework.scheduling.annotation.EnableAsync;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.mockito.ArgumentMatchers.contains;
++import static org.mockito.ArgumentMatchers.eq;
++import static org.mockito.Mockito.mock;
++import static org.mockito.Mockito.verify;
++
++/** PERF-02: gửi email không được chặn yêu cầu HTTP. */
++class EmailServiceAsyncTest {
++
++    @Test
++    void sendCustomEmail_DelegatesToAsyncDispatcher_PERF02() {
++        MailDispatcher dispatcher = mock(MailDispatcher.class);
++        EmailService service = new EmailService(dispatcher);
++
++        service.sendCustomEmail("a@rbridal.test", "Mã xác nhận 2FA", "Mã xác nhận 2FA - Renbo Bridal", "<p>123456</p>");
++
++        verify(dispatcher).send(eq("a@rbridal.test"), eq("Mã xác nhận 2FA - Renbo Bridal"), contains("123456"));
++    }
++
++    @Test
++    void dispatcher_RunsOnMailExecutor_AndAsyncIsEnabled_PERF02() throws Exception {
++        Async async = MailDispatcher.class.getMethod("send", String.class, String.class, String.class).getAnnotation(Async.class);
++        assertThat(async).isNotNull();
++        assertThat(async.value()).isEqualTo("mailExecutor");
++        assertThat(AsyncConfig.class.isAnnotationPresent(EnableAsync.class)).isTrue();
++    }
++}

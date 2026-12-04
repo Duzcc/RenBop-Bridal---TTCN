@@ -29,7 +29,7 @@ Renbo Bridal là một hệ thống toàn diện dành cho việc quản lý và
 4. Mở ứng dụng Docker Desktop lên và chờ cho đến khi icon Docker (hình con cá voi) chuyển sang màu xanh lá báo hiệu Docker Engine đã chạy.
 5. Mở Terminal / Command Prompt và gõ lệnh `docker -v` để kiểm tra. Nếu hiện ra phiên bản (ví dụ: `Docker version 24.x.x`) là bạn đã cài đặt thành công!
 
-> **💡 Lời khuyên:** Cài đặt Docker là cách dễ nhất. Tuy nhiên, nếu máy tính của bạn không đủ cấu hình chạy Docker, bạn vẫn có thể cài đặt trực tiếp **PostgreSQL** (chạy ở port `5433`, tạo database `renbop_bridal`, user `renbop`, mật khẩu `password`) và **Redis** (chạy ở port `6379`) thủ công.
+> **💡 Lời khuyên:** Cài đặt Docker là cách dễ nhất. Tuy nhiên, nếu máy tính của bạn không đủ cấu hình chạy Docker, bạn vẫn có thể cài đặt trực tiếp **PostgreSQL** (chạy ở port `5433`, tạo database `renbop_bridal`, user `renbop`, mật khẩu `renbop123`) và **Redis** (chạy ở port `6379`) thủ công.
 
 ---
 
@@ -40,10 +40,10 @@ Renbo Bridal là một hệ thống toàn diện dành cho việc quản lý và
 Nếu bạn tự chạy code và đã có Docker, hãy mở Terminal, di chuyển vào thư mục backend và chạy:
 ```bash
 cd renbop-bridal-backend
-docker-compose up -d
+docker-compose up -d postgres redis
 ```
-Lệnh này sẽ khởi tạo 2 container:
-- `renbop_postgres`: Chạy ở port `5433` (User: `renbop`, DB: `renbop_bridal`)
+Lệnh này khởi tạo 2 container cơ sở dữ liệu (tệp docker-compose.yml còn dịch vụ thứ 3 là `backend`; chạy `docker-compose up -d` sẽ dựng cả 3, khi đó không cần bước 4):
+- `renbop_postgres`: Chạy ở port `5433` (User: `renbop`, Mật khẩu: `renbop123`, DB: `renbop_bridal`)
 - `renbop_redis`: Chạy ở port `6379`
 
 ### 4. Cấu hình & Chạy Backend (Spring Boot)
@@ -89,10 +89,10 @@ Sau khi hệ thống chạy lên, Database đã được nạp sẵn các tài k
 - **Email:** `admin@renbop.com`
 - **Mật khẩu:** `Admin2026!`
 - **Bảo mật:** Đã bật 2FA. Mã OTP sẽ được gửi về email khai báo trong file `.env` (ví dụ: `vduc31100@gmail.com`).
-- **Phân quyền:** Tự động điều hướng vào Dashboard Admin sau khi đăng nhập.
+- **Phân quyền:** Sau khi nhập mã OTP gửi qua email (bắt buộc với tài khoản quản trị), hệ thống điều hướng vào Dashboard Admin.
 
 **Tài khoản Khách Hàng VIP (Customer)**
-- **Email:** `vip.khachhang1...` đến `vip.khachhang5...` (Bạn có thể xem email chính xác trong Database bảng `users` hoặc tạo tài khoản mới ngay trên giao diện).
+- **Email:** `customer1@rbridal.vn` đến `customer15@rbridal.vn` (hoặc tạo tài khoản mới ngay trên giao diện).
 - **Mật khẩu mặc định:** `123456`
 
 ---

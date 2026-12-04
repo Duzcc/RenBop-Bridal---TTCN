@@ -1,0 +1,788 @@
+{
+ "info": {
+  "_postman_id": "87f20001-fee0-4a49-87c5-9215fe3aa1ba",
+  "name": "Renbop Bridal – Kiểm thử API thủ công",
+  "description": "17 yêu cầu kiểm thử thủ công bằng Postman (đợt 6). Chạy theo thứ tự bằng Collection Runner. Backend: http://localhost:8080, cấu hình ngưỡng nới (relaxed).",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "item": [
+  {
+   "name": "1. Công khai – sản phẩm, danh mục",
+   "item": [
+    {
+     "name": "PM01 – Danh sách sản phẩm (phân trang)",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/products?page=0&size=5",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "products"
+       ],
+       "query": [
+        {
+         "key": "page",
+         "value": "0"
+        },
+        {
+         "key": "size",
+         "value": "5"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const b = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+         "pm.test('Thời gian phản hồi < 1000 ms', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+         "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+         "pm.test('success = true, có danh sách content', () => { pm.expect(b.success).to.eql(true); pm.expect(b.data.content).to.be.an('array').that.is.not.empty; });",
+         "pm.test('size = 5 → tối đa 5 phần tử', () => pm.expect(b.data.content.length).to.be.at.most(5));",
+         "pm.collectionVariables.set('productId', b.data.content[0].id);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PM02 – Chi tiết sản phẩm",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/products/{{productId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "products",
+        "{{productId}}"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const b = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+         "pm.test('Thời gian phản hồi < 1000 ms', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+         "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+         "pm.test('Đúng sản phẩm, có tên và giá', () => { pm.expect(b.data.id).to.eql(Number(pm.collectionVariables.get('productId'))); pm.expect(b.data.name).to.be.a('string'); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PM03 – Sản phẩm không tồn tại",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/products/999999",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "products",
+        "999999"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const b = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+         "pm.test('Thời gian phản hồi < 1000 ms', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+         "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+         "pm.test('success = false', () => pm.expect(b.success).to.eql(false));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PM04 – Danh sách danh mục",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/categories",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "categories"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const b = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+         "pm.test('Thời gian phản hồi < 1000 ms', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+         "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+         "pm.test('Có ít nhất 1 danh mục', () => pm.expect(b.data).to.be.an('array').that.is.not.empty);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "2. Đăng ký (BR01, BR02, BR20)",
+   "item": [
+    {
+     "name": "PM05 – Đăng ký hợp lệ",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/auth/register",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "auth",
+        "register"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\"name\": \"Thủ Công Postman\", \"email\": \"{{newEmail}}\", \"password\": \"Bridal12\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set('newEmail', 'pm' + Date.now() + '@rbridal.test');"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const b = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+         "pm.test('Thời gian phản hồi < 1000 ms', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+         "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+         "pm.test('success = true', () => pm.expect(b.success).to.eql(true));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PM06 – Đăng ký trùng email",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/auth/register",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "auth",
+        "register"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\"name\": \"Thủ Công Postman\", \"email\": \"{{newEmail}}\", \"password\": \"Bridal12\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const b = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+         "pm.test('Thời gian phản hồi < 1000 ms', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+         "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+         "pm.test('Thông điệp: Email này đã được đăng ký', () => pm.expect(b.message || '').to.include('Email này đã được đăng ký'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PM07 – Mật khẩu 7 ký tự (biên dưới)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/auth/register",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "auth",
+        "register"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\"name\": \"Biên Mật Khẩu\", \"email\": \"pm7{{$timestamp}}@rbridal.test\", \"password\": \"Bridal1\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const b = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+         "pm.test('Thời gian phản hồi < 1000 ms', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+         "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+         "pm.test('Thông điệp: Mật khẩu', () => pm.expect(b.message || '').to.include('Mật khẩu'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PM08 – Mật khẩu không có chữ số",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/auth/register",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "auth",
+        "register"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\"name\": \"Biên Mật Khẩu\", \"email\": \"pmx{{$timestamp}}@rbridal.test\", \"password\": \"Bridalabc\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const b = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+         "pm.test('Thời gian phản hồi < 1000 ms', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+         "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+         "pm.test('Thông điệp: Mật khẩu', () => pm.expect(b.message || '').to.include('Mật khẩu'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PM09 – Email sai định dạng",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/auth/register",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "auth",
+        "register"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\"name\": \"Sai Email\", \"email\": \"khong-phai-email\", \"password\": \"Bridal12\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const b = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+         "pm.test('Thời gian phản hồi < 1000 ms', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+         "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "3. Đăng nhập, phân quyền (BR04, BR06, BR21, BR22)",
+   "item": [
+    {
+     "name": "PM10 – Đăng nhập khách hàng",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/auth/login",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "auth",
+        "login"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\": \"customer1@rbridal.vn\", \"password\": \"123456\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const b = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+         "pm.test('Thời gian phản hồi < 1000 ms', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+         "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+         "pm.test('Có accessToken, vai trò CUSTOMER', () => { pm.expect(b.data.accessToken).to.be.a('string'); pm.expect(b.data.user.role).to.eql('CUSTOMER'); });",
+         "pm.collectionVariables.set('customerToken', b.data.accessToken);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PM11 – Sai mật khẩu",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/auth/login",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "auth",
+        "login"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\": \"customer5@rbridal.vn\", \"password\": \"SaiMatKhau1\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const b = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+         "pm.test('Thời gian phản hồi < 1000 ms', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+         "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+         "pm.test('Thông điệp: Email hoặc mật khẩu không đúng', () => pm.expect(b.message || '').to.include('Email hoặc mật khẩu không đúng'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PM12 – Thông tin tài khoản có token",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{customerToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/auth/me",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "auth",
+        "me"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const b = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+         "pm.test('Thời gian phản hồi < 1000 ms', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+         "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+         "pm.test('Email khớp tài khoản đăng nhập', () => pm.expect(b.data.email).to.eql('customer1@rbridal.vn'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PM13 – Thông tin tài khoản không token",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/auth/me",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "auth",
+        "me"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const b = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+         "pm.test('Thời gian phản hồi < 1000 ms', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+         "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PM14 – Khách hàng gọi API quản trị",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{customerToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/admin/users",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "admin",
+        "users"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const b = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+         "pm.test('Thời gian phản hồi < 1000 ms', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+         "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PM15 – Đơn hàng của tôi",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{customerToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/orders/me",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "orders",
+        "me"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const b = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+         "pm.test('Thời gian phản hồi < 1000 ms', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+         "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+         "pm.test('success = true', () => pm.expect(b.success).to.eql(true));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PM16 – Quản trị đăng nhập bước 1 (yêu cầu OTP)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/auth/login",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "auth",
+        "login"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\": \"admin@renbop.com\", \"password\": \"Admin2026!\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const b = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+         "pm.test('Thời gian phản hồi < 1000 ms', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+         "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+         "pm.test('requires2Fa = true, chưa có accessToken', () => { pm.expect(b.data.requires2Fa).to.eql(true); pm.expect(b.data.accessToken).to.be.oneOf([null, undefined]); });",
+         "pm.collectionVariables.set('tempToken', b.data.tempToken);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PM17 – Nhập sai OTP",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/auth/2fa/verify",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "auth",
+        "2fa",
+        "verify"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\"tempToken\": \"{{tempToken}}\", \"code\": \"000000\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const b = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+         "pm.test('Thời gian phản hồi < 1000 ms', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+         "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+         "pm.test('Thông điệp: Mã xác thực không đúng', () => pm.expect(b.message || '').to.include('Mã xác thực không đúng'));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "variable": [
+  {
+   "key": "baseUrl",
+   "value": "http://localhost:8080"
+  },
+  {
+   "key": "productId",
+   "value": "1"
+  },
+  {
+   "key": "newEmail",
+   "value": ""
+  },
+  {
+   "key": "customerToken",
+   "value": ""
+  },
+  {
+   "key": "tempToken",
+   "value": ""
+  }
+ ]
+}

@@ -1,0 +1,135 @@
+diff -ruN a/renbop-bridal-backend/src/main/java/com/renbobridal/common/exception/GlobalExceptionHandler.java b/renbop-bridal-backend/src/main/java/com/renbobridal/common/exception/GlobalExceptionHandler.java
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/common/exception/GlobalExceptionHandler.java	2026-12-04 08:16:23.369342406 +0700
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/common/exception/GlobalExceptionHandler.java	2026-12-04 08:16:23.373260287 +0700
+@@ -14,6 +14,9 @@
+ import org.springframework.http.converter.HttpMessageNotReadableException;
+ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+ import org.springframework.web.bind.MissingRequestHeaderException;
++import org.springframework.web.HttpMediaTypeNotSupportedException;
++import org.springframework.web.HttpRequestMethodNotSupportedException;
++import org.springframework.web.bind.MissingServletRequestParameterException;
+ 
+ import java.util.stream.Collectors;
+ 
+@@ -86,6 +89,38 @@
+                 .body(ApiResponse.error("Thiếu header bắt buộc: " + ex.getHeaderName(), "MISSING_HEADER"));
+     }
+ 
++    /**
++     * Sửa lần 9: gọi sai phương thức HTTP (ví dụ GET vào API chỉ nhận POST) trước đây rơi xuống
++     * handleGeneric → 500 "Lỗi hệ thống" kèm stack trace trong log. Đúng chuẩn HTTP là 405 kèm header Allow.
++     */
++    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
++    public ResponseEntity<ApiResponse<Void>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
++        log.warn("[MethodNotAllowed] {} không được hỗ trợ, cho phép: {}", ex.getMethod(), ex.getSupportedHttpMethods());
++        ResponseEntity.BodyBuilder b = ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED);
++        if (ex.getSupportedHttpMethods() != null && !ex.getSupportedHttpMethods().isEmpty()) {
++            b.allow(ex.getSupportedHttpMethods().toArray(new org.springframework.http.HttpMethod[0]));
++        }
++        return b.body(ApiResponse.error("Phương thức " + ex.getMethod() + " không được hỗ trợ cho API này.", "METHOD_NOT_ALLOWED"));
++    }
++
++    /** Sửa lần 9: thiếu tham số bắt buộc trên URL (ví dụ ?orderId=) → 400 thay vì 500. */
++    @ExceptionHandler(MissingServletRequestParameterException.class)
++    public ResponseEntity<ApiResponse<Void>> handleMissingParameter(MissingServletRequestParameterException ex) {
++        log.warn("[MissingParameter] {}", ex.getParameterName());
++        return ResponseEntity
++                .status(HttpStatus.BAD_REQUEST)
++                .body(ApiResponse.error("Thiếu tham số bắt buộc: " + ex.getParameterName(), "MISSING_PARAMETER"));
++    }
++
++    /** Sửa lần 9: gửi sai Content-Type (ví dụ text/plain vào API nhận JSON) → 415 thay vì 500. */
++    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
++    public ResponseEntity<ApiResponse<Void>> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException ex) {
++        log.warn("[UnsupportedMediaType] {}", ex.getContentType());
++        return ResponseEntity
++                .status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
++                .body(ApiResponse.error("Định dạng nội dung " + ex.getContentType() + " không được hỗ trợ, hãy gửi application/json.", "UNSUPPORTED_MEDIA_TYPE"));
++    }
++
+     @ExceptionHandler(Exception.class)
+     public ResponseEntity<ApiResponse<Void>> handleGeneric(Exception ex) {
+         log.error("[UnhandledException] {}: {}", ex.getClass().getSimpleName(), ex.getMessage(), ex);
+diff -ruN a/renbop-bridal-backend/src/test/java/com/renbobridal/common/exception/GlobalExceptionHandlerTest.java b/renbop-bridal-backend/src/test/java/com/renbobridal/common/exception/GlobalExceptionHandlerTest.java
+--- a/renbop-bridal-backend/src/test/java/com/renbobridal/common/exception/GlobalExceptionHandlerTest.java	1970-01-01 08:00:00.000000000 +0800
++++ b/renbop-bridal-backend/src/test/java/com/renbobridal/common/exception/GlobalExceptionHandlerTest.java	2026-12-04 08:16:23.371178401 +0700
+@@ -0,0 +1,79 @@
++package com.renbobridal.common.exception;
++
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.test.web.servlet.MockMvc;
++import org.springframework.test.web.servlet.setup.MockMvcBuilders;
++import org.springframework.web.bind.annotation.*;
++
++import java.util.Map;
++
++import static org.hamcrest.Matchers.containsString;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
++
++/** Sửa lần 9 – lỗi phía máy khách phải trả mã 4xx đúng chuẩn, không rơi xuống 500. */
++class GlobalExceptionHandlerTest {
++
++    @RestController
++    @RequestMapping("/demo")
++    static class DemoController {
++        @PostMapping("/payments")
++        Map<String, String> create(@RequestParam Long orderId, @RequestBody Map<String, Object> body) {
++            return Map.of("ok", "true");
++        }
++
++        @GetMapping("/boom")
++        String boom() {
++            throw new IllegalStateException("lỗi thật bên trong");
++        }
++    }
++
++    MockMvc mvc;
++
++    @BeforeEach
++    void setUp() {
++        mvc = MockMvcBuilders.standaloneSetup(new DemoController())
++                .setControllerAdvice(new GlobalExceptionHandler())
++                .build();
++    }
++
++    @Test
++    @DisplayName("GET vào API chỉ nhận POST → 405, header Allow: POST, mã METHOD_NOT_ALLOWED")
++    void wrongMethod_returns405() throws Exception {
++        mvc.perform(get("/demo/payments").param("orderId", "1"))
++                .andExpect(status().isMethodNotAllowed())
++                .andExpect(header().string("Allow", containsString("POST")))
++                .andExpect(jsonPath("$.success").value(false))
++                .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"))
++                .andExpect(jsonPath("$.message").value(containsString("GET")));
++    }
++
++    @Test
++    @DisplayName("Thiếu tham số bắt buộc orderId → 400 MISSING_PARAMETER")
++    void missingParameter_returns400() throws Exception {
++        mvc.perform(post("/demo/payments").contentType(MediaType.APPLICATION_JSON).content("{}"))
++                .andExpect(status().isBadRequest())
++                .andExpect(jsonPath("$.code").value("MISSING_PARAMETER"))
++                .andExpect(jsonPath("$.message").value(containsString("orderId")));
++    }
++
++    @Test
++    @DisplayName("Gửi text/plain vào API nhận JSON → 415 UNSUPPORTED_MEDIA_TYPE")
++    void wrongContentType_returns415() throws Exception {
++        mvc.perform(post("/demo/payments").param("orderId", "1").contentType(MediaType.TEXT_PLAIN).content("x"))
++                .andExpect(status().isUnsupportedMediaType())
++                .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
++    }
++
++    @Test
++    @DisplayName("Lỗi thật bên trong máy chủ vẫn trả 500 INTERNAL_ERROR, không lộ chi tiết")
++    void realServerError_stillReturns500() throws Exception {
++        mvc.perform(get("/demo/boom"))
++                .andExpect(status().isInternalServerError())
++                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
++                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.not(containsString("lỗi thật bên trong"))));
++    }
++}

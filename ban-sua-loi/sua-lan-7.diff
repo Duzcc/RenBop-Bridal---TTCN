@@ -1,0 +1,53 @@
+diff -ruN a/renbop-bridal/src/components/home/FeaturedCollectionsLuxury.jsx b/renbop-bridal/src/components/home/FeaturedCollectionsLuxury.jsx
+--- a/renbop-bridal/src/components/home/FeaturedCollectionsLuxury.jsx	2026-12-03 10:04:51.674023998 +0700
++++ b/renbop-bridal/src/components/home/FeaturedCollectionsLuxury.jsx	2026-12-03 10:04:51.675310785 +0700
+@@ -56,12 +56,12 @@
+                     style={{ borderBottom: '1px solid rgba(13,31,26,0.08)' }}
+                 >
+                     <div>
+-                        <span className="cinzel block text-[10px] tracking-[0.3em] uppercase mb-4" style={{ color: 'var(--gold-deep)' }}>
++                        <span className="cinzel block text-[10px] tracking-[0.3em] uppercase mb-4" style={{ color: 'var(--gold-ink)' }}>
+                             Tuyển Chọn Độc Quyền
+                         </span>
+                         <h2 className="font-serif leading-tight" style={{ color: 'var(--forest)', fontFamily: 'EB Garamond, serif', fontWeight: 400 }}>
+                             Khám Phá<br />
+-                            <em style={{ color: 'var(--gold-deep)', fontStyle: 'italic' }}>Bộ Sưu Tập Váy Cưới</em>
++                            <em style={{ color: 'var(--gold-ink)', fontStyle: 'italic' }}>Bộ Sưu Tập Váy Cưới</em>
+                         </h2>
+                     </div>
+                     <p className="max-w-xs text-sm leading-relaxed mt-4 md:mt-0 md:text-right" style={{ color: 'var(--bark)', fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
+diff -ruN a/renbop-bridal/src/components/layout/AnnouncementBar.jsx b/renbop-bridal/src/components/layout/AnnouncementBar.jsx
+--- a/renbop-bridal/src/components/layout/AnnouncementBar.jsx	2026-12-03 10:04:51.660750564 +0700
++++ b/renbop-bridal/src/components/layout/AnnouncementBar.jsx	2026-12-03 10:04:51.661988848 +0700
+@@ -7,7 +7,7 @@
+         <div className="bg-[var(--gold-ink)] text-white py-2 px-4 text-center relative overflow-hidden z-50">
+             <Link
+                 to="/pages/about"
+-                className="text-xs md:text-sm tracking-widest font-sans font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2 uppercase"
++                className="text-xs md:text-sm tracking-widest font-sans font-semibold hover:underline underline-offset-4 flex items-center justify-center gap-2 uppercase"
+             >
+                 <span>✨ ĐẶT LỊCH HẸN NGAY - TRẢI NGHIỆM KHÔNG GIAN VÁY CƯỚI THIẾT KẾ CAO CẤP</span>
+                 <ArrowRight size={14} />
+diff -ruN a/renbop-bridal/src/components/product/ProductCard.jsx b/renbop-bridal/src/components/product/ProductCard.jsx
+--- a/renbop-bridal/src/components/product/ProductCard.jsx	2026-12-03 10:04:51.667168801 +0700
++++ b/renbop-bridal/src/components/product/ProductCard.jsx	2026-12-03 10:04:51.668470796 +0700
+@@ -122,7 +122,7 @@
+                 )}
+ 
+                 <div className="mt-2.5 flex items-center justify-center gap-2.5">
+-                    <span className="font-sans text-sm text-[var(--gold-deep)] font-semibold tracking-wide">
++                    <span className="font-sans text-sm text-[var(--gold-ink)] font-semibold tracking-wide">
+                         {formatVND(displayPrice)}
+                     </span>
+                     {originalPrice && (
+diff -ruN a/renbop-bridal/src/index.css b/renbop-bridal/src/index.css
+--- a/renbop-bridal/src/index.css	2026-12-03 10:04:51.653954063 +0700
++++ b/renbop-bridal/src/index.css	2026-12-03 10:04:51.655280343 +0700
+@@ -19,7 +19,6 @@
+   --linen:       #EDE8E0;
+   --warm-gray:   #B8AFA4;
+   --bark:        #766A5F; /* BUG-15: 4,76:1 trên nền ngà (trước #7A6E63 = 4,49:1) */
+-  --gold-deep:   #86693A; /* BUG-15: chữ vàng trên nền sáng – tương phản ≥ 4,6:1 */
+   --bark-light:  #A89C90; /* chữ phụ trên nền tối (footer) – tương phản 6.9:1 */
+   --silk:        #FDFAF7;
+ 

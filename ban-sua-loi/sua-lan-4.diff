@@ -1,0 +1,359 @@
+diff --git a/README.md b/README.md
+index fc11042..6df1ea0 100644
+--- a/README.md
++++ b/README.md
+@@ -29,7 +29,7 @@ Renbo Bridal là một hệ thống toàn diện dành cho việc quản lý và
+ 4. Mở ứng dụng Docker Desktop lên và chờ cho đến khi icon Docker (hình con cá voi) chuyển sang màu xanh lá báo hiệu Docker Engine đã chạy.
+ 5. Mở Terminal / Command Prompt và gõ lệnh `docker -v` để kiểm tra. Nếu hiện ra phiên bản (ví dụ: `Docker version 24.x.x`) là bạn đã cài đặt thành công!
+ 
+-> **💡 Lời khuyên:** Cài đặt Docker là cách dễ nhất. Tuy nhiên, nếu máy tính của bạn không đủ cấu hình chạy Docker, bạn vẫn có thể cài đặt trực tiếp **PostgreSQL** (chạy ở port `5433`, tạo database `renbop_bridal`, user `renbop`, mật khẩu `password`) và **Redis** (chạy ở port `6379`) thủ công.
++> **💡 Lời khuyên:** Cài đặt Docker là cách dễ nhất. Tuy nhiên, nếu máy tính của bạn không đủ cấu hình chạy Docker, bạn vẫn có thể cài đặt trực tiếp **PostgreSQL** (chạy ở port `5433`, tạo database `renbop_bridal`, user `renbop`, mật khẩu `renbop123`) và **Redis** (chạy ở port `6379`) thủ công.
+ 
+ ---
+ 
+@@ -40,10 +40,10 @@ Renbo Bridal là một hệ thống toàn diện dành cho việc quản lý và
+ Nếu bạn tự chạy code và đã có Docker, hãy mở Terminal, di chuyển vào thư mục backend và chạy:
+ ```bash
+ cd renbop-bridal-backend
+-docker-compose up -d
++docker-compose up -d postgres redis
+ ```
+-Lệnh này sẽ khởi tạo 2 container:
+-- `renbop_postgres`: Chạy ở port `5433` (User: `renbop`, DB: `renbop_bridal`)
++Lệnh này khởi tạo 2 container cơ sở dữ liệu (tệp docker-compose.yml còn dịch vụ thứ 3 là `backend`; chạy `docker-compose up -d` sẽ dựng cả 3, khi đó không cần bước 4):
++- `renbop_postgres`: Chạy ở port `5433` (User: `renbop`, Mật khẩu: `renbop123`, DB: `renbop_bridal`)
+ - `renbop_redis`: Chạy ở port `6379`
+ 
+ ### 4. Cấu hình & Chạy Backend (Spring Boot)
+@@ -89,10 +89,10 @@ Sau khi hệ thống chạy lên, Database đã được nạp sẵn các tài k
+ - **Email:** `admin@renbop.com`
+ - **Mật khẩu:** `Admin2026!`
+ - **Bảo mật:** Đã bật 2FA. Mã OTP sẽ được gửi về email khai báo trong file `.env` (ví dụ: `vduc31100@gmail.com`).
+-- **Phân quyền:** Tự động điều hướng vào Dashboard Admin sau khi đăng nhập.
++- **Phân quyền:** Sau khi nhập mã OTP gửi qua email (bắt buộc với tài khoản quản trị), hệ thống điều hướng vào Dashboard Admin.
+ 
+ **Tài khoản Khách Hàng VIP (Customer)**
+-- **Email:** `vip.khachhang1...` đến `vip.khachhang5...` (Bạn có thể xem email chính xác trong Database bảng `users` hoặc tạo tài khoản mới ngay trên giao diện).
++- **Email:** `customer1@rbridal.vn` đến `customer15@rbridal.vn` (hoặc tạo tài khoản mới ngay trên giao diện).
+ - **Mật khẩu mặc định:** `123456`
+ 
+ ---
+diff --git a/renbop-bridal/eslint.config.js b/renbop-bridal/eslint.config.js
+index 1316119..f4cb4da 100644
+--- a/renbop-bridal/eslint.config.js
++++ b/renbop-bridal/eslint.config.js
+@@ -7,6 +7,8 @@ import { defineConfig, globalIgnores } from 'eslint/config'
+ 
+ export default defineConfig([
+   globalIgnores(['dist', 'dev-dist']),
++  // script Node (CommonJS) ở thư mục gốc, không chạy trên trình duyệt
++  { files: ['fix_modals.js'], languageOptions: { globals: globals.node, sourceType: 'commonjs' } },
+   {
+     files: ['**/*.{js,jsx}'],
+     extends: [
+diff --git a/renbop-bridal-e2e/fixtures/global-setup.ts b/renbop-bridal-e2e/fixtures/global-setup.ts
+index 32992a3..d712b19 100644
+--- a/renbop-bridal-e2e/fixtures/global-setup.ts
++++ b/renbop-bridal-e2e/fixtures/global-setup.ts
+@@ -43,6 +43,13 @@ export default async function globalSetup() {
+   }
+   await ctx.dispose();
+ 
++  // v5 (TC79, BR22): ghi lại trạng thái tài khoản do bản dựng tự tạo, TRƯỚC khi global-setup chỉnh sửa
++  const seedRows = await query('SELECT email, role, is_verified FROM users WHERE email = ANY($1)',
++    [[ACCOUNTS.admin.email, ACCOUNTS.staff.email, ACCOUNTS.customer.email]]);
++  fs.mkdirSync(path.resolve(__dirname, '..', 'results'), { recursive: true });
++  fs.writeFileSync(path.resolve(__dirname, '..', 'results', 'seed-check.json'),
++    JSON.stringify({ checkedAt: new Date().toISOString(), rows: seedRows }, null, 2));
++
+   // Tài khoản admin
+   const admin = await query('SELECT id FROM users WHERE email = $1', [ACCOUNTS.admin.email]);
+   if (admin.length === 0) {
+diff --git a/renbop-bridal/src/pages/Register.jsx b/renbop-bridal/src/pages/Register.jsx
+index 0923b1c..b65c250 100644
+--- a/renbop-bridal/src/pages/Register.jsx
++++ b/renbop-bridal/src/pages/Register.jsx
+@@ -42,7 +42,7 @@ const Register = () => {
+         if (!form.email) errs.email = 'Vui lòng nhập email';
+         else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = 'Email không hợp lệ';
+         if (!form.password) errs.password = 'Vui lòng nhập mật khẩu';
+-        else if (validatePassword(form.password).length > 0) errs.password = 'Mật khẩu chưa đủ mạnh';
++        else if (validatePassword(form.password).length > 0) errs.password = validatePassword(form.password).join('. ');
+         if (!form.confirmPassword) errs.confirmPassword = 'Vui lòng xác nhận mật khẩu';
+         else if (form.password !== form.confirmPassword) errs.confirmPassword = 'Mật khẩu không khớp';
+         setErrors(errs);
+diff --git a/renbop-bridal/src/utils/authUtils.js b/renbop-bridal/src/utils/authUtils.js
+index d74bfee..2f46759 100644
+--- a/renbop-bridal/src/utils/authUtils.js
++++ b/renbop-bridal/src/utils/authUtils.js
+@@ -34,12 +34,13 @@ export const validateEmail = (email) => {
+     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+ };
+ 
++// BUG-05: dùng đúng quy tắc của API (RegisterRequest @Pattern, BR02) – ≥ 8 ký tự, có chữ cái và chữ số,
++// ký tự đặc biệt chỉ gồm @$!%*#?&. Độ mạnh (chữ hoa, ký tự đặc biệt) chỉ là gợi ý ở thanh đo, không chặn đăng ký.
++export const PASSWORD_RULE_MESSAGE = 'Mật khẩu phải có ít nhất 8 ký tự, bao gồm chữ cái và số';
+ export const validatePassword = (password) => {
+     const errors = [];
+-    if (password.length < 8) errors.push('Ít nhất 8 ký tự');
+-    if (!/[A-Z]/.test(password)) errors.push('Có ít nhất 1 chữ hoa');
+-    if (!/[0-9]/.test(password)) errors.push('Có ít nhất 1 chữ số');
+-    if (!/[^A-Za-z0-9]/.test(password)) errors.push('Có ít nhất 1 ký tự đặc biệt (!@#$%...)');
++    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) errors.push(PASSWORD_RULE_MESSAGE);
++    if (/[^A-Za-z0-9@$!%*#?&]/.test(password)) errors.push('Mật khẩu chỉ được chứa chữ cái, chữ số và các ký tự @$!%*#?&');
+     return errors;
+ };
+ 
+diff --git a/renbop-bridal-e2e/tests/api/sc02-seed-admin.api.spec.ts b/renbop-bridal-e2e/tests/api/sc02-seed-admin.api.spec.ts
+new file mode 100644
+index 0000000..4acd00b
+--- /dev/null
++++ b/renbop-bridal-e2e/tests/api/sc02-seed-admin.api.spec.ts
+@@ -0,0 +1,34 @@
++import { test, expect } from '@playwright/test';
++import fs from 'fs';
++import path from 'path';
++import { actual } from '../../fixtures/actual';
++import { authHeaders, paceAuthCalls } from '../../fixtures/api';
++import { ACCOUNTS } from '../../fixtures/env';
++
++/**
++ * SC02 – Tài khoản quản trị của bản dựng mới (BR22, phát hiện từ BUG-03).
++ * README hứa hẹn tài khoản admin@renbop.com / Admin2026! có sẵn sau khi hệ thống chạy lên.
++ * global-setup ghi lại trạng thái tài khoản do backend tự tạo vào results/seed-check.json TRƯỚC khi
++ * chỉnh sửa dữ liệu; ca này đối chiếu trạng thái đó. Có ý nghĩa đầy đủ khi chạy trên CSDL tạo mới.
++ */
++test.describe('SC02 - Tài khoản quản trị của bản dựng mới @SC02', () => {
++  test('TC79 - Bản dựng mới có sẵn tài khoản quản trị đã xác thực theo README', async ({ request }) => {
++    const seed = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', '..', 'results', 'seed-check.json'), 'utf8'));
++    const row = (email: string) => seed.rows.find((r: any) => r.email === email);
++    const admin = row(ACCOUNTS.admin.email), staff = row(ACCOUNTS.staff.email), cust = row(ACCOUNTS.customer.email);
++    actual(`Trước global-setup: admin ${admin ? `có, role=${admin.role}, is_verified=${admin.is_verified}` : 'KHÔNG có'}; `
++      + `staff is_verified=${staff?.is_verified}; customer1 is_verified=${cust?.is_verified}`);
++    expect(admin, 'Bản dựng mới phải tự tạo admin@renbop.com').toBeTruthy();
++    expect(admin.role).toBe('ADMIN');
++    expect(admin.is_verified, 'Tài khoản quản trị do hệ thống tạo phải ở trạng thái đã xác thực').toBe(true);
++    expect(staff?.is_verified).toBe(true);
++    expect(cust?.is_verified).toBe(true);
++    // Đăng nhập bằng thông tin ghi trong README → sang bước OTP (BR06), không bị chặn ở bước xác thực email
++    await paceAuthCalls();
++    const r = await request.post('/api/auth/login', { data: ACCOUNTS.admin, headers: await authHeaders() });
++    const body = await r.json();
++    expect(r.status()).toBe(200);
++    expect(body.data?.requires2Fa).toBe(true);
++    expect(body.data?.accessToken).toBeFalsy();
++  });
++});
+diff --git a/renbop-bridal-e2e/tests/api/sc02-auth.api.spec.ts b/renbop-bridal-e2e/tests/api/sc02-auth.api.spec.ts
+index dcc5349..dcf5076 100644
+--- a/renbop-bridal-e2e/tests/api/sc02-auth.api.spec.ts
++++ b/renbop-bridal-e2e/tests/api/sc02-auth.api.spec.ts
+@@ -81,6 +81,7 @@ test.describe('SC02 - Đăng nhập (API) @SC02', () => {
+ 
+   // ── Bổ sung ở bản cải tiến v2 ───────────────────────────────────────────
+   test('TC42 - OTP đúng nhưng đã hết hạn (quá 5 phút)', async ({ request }) => {
++    await paceAuthCalls();
+     const login = await request.post('/api/auth/login', { data: ACCOUNTS.admin, headers: await authHeaders() });
+     const tempToken = (await login.json()).data.tempToken;
+     const otp = await getOtp(ACCOUNTS.admin.email);
+@@ -90,7 +91,7 @@ test.describe('SC02 - Đăng nhập (API) @SC02', () => {
+     const body = await v.json();
+     actual(`OTP đúng (${otp.length} chữ số) nhưng hết hạn → HTTP ${v.status()} "${body.message}"; accessToken: ${body.data?.accessToken ? 'có' : 'không'}`);
+     expect(v.status()).toBe(401);
+-    expect(body.message).toBe('Token không hợp lệ hoặc đã hết hạn');
++    expect(body.message).toBe('Mã xác thực đã hết hạn, vui lòng đăng nhập lại'); // v5: BR21
+     expect(body.data?.accessToken).toBeFalsy();
+   });
+ });
+diff --git a/renbop-bridal-backend/src/main/java/com/renbobridal/common/exception/ErrorCode.java b/renbop-bridal-backend/src/main/java/com/renbobridal/common/exception/ErrorCode.java
+index 76c36a7..515f254 100644
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/common/exception/ErrorCode.java
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/common/exception/ErrorCode.java
+@@ -12,6 +12,9 @@ public enum ErrorCode {
+     EMAIL_ALREADY_EXISTS("Email này đã được đăng ký", HttpStatus.CONFLICT),
+     INVALID_CREDENTIALS("Email hoặc mật khẩu không đúng", HttpStatus.UNAUTHORIZED),
+     INVALID_TOKEN("Token không hợp lệ hoặc đã hết hạn", HttpStatus.UNAUTHORIZED),
++    // BUG-06: thông điệp riêng cho mã OTP (trước đây dùng chung thông điệp sai mật khẩu / token)
++    INVALID_OTP("Mã xác thực không đúng", HttpStatus.UNAUTHORIZED),
++    OTP_EXPIRED("Mã xác thực đã hết hạn, vui lòng đăng nhập lại", HttpStatus.UNAUTHORIZED),
+     UNAUTHORIZED("Bạn chưa đăng nhập", HttpStatus.UNAUTHORIZED),
+     FORBIDDEN("Bạn không có quyền thực hiện thao tác này", HttpStatus.FORBIDDEN),
+     ACCOUNT_LOCKED("Tài khoản đã bị khóa do nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau 15 phút", HttpStatus.FORBIDDEN),
+diff --git a/renbop-bridal-backend/src/main/java/com/renbobridal/config/DatabaseSeeder.java b/renbop-bridal-backend/src/main/java/com/renbobridal/config/DatabaseSeeder.java
+index 96ff654..e364f35 100644
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/config/DatabaseSeeder.java
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/config/DatabaseSeeder.java
+@@ -133,11 +133,25 @@ public class DatabaseSeeder implements CommandLineRunner {
+                     .fullName(fullName)
+                     .phone("09" + String.format("%08d", rand.nextInt(100000000)))
+                     .role(User.Role.CUSTOMER)
++                    .isVerified(true) // BUG-03: tài khoản do hệ thống tạo đã xác thực sẵn
+                     .build();
+             customers.add(userRepository.save(customer));
+         }
+         log.info("[SEEDER] Khởi tạo 15 khách hàng giả lập thành công.");
+ 
++        // BUG-03: tài khoản quản trị mà README công bố (admin@renbop.com / Admin2026!), đã xác thực, 2FA theo BR06
++        if (userRepository.findByEmail("admin@renbop.com").isEmpty()) {
++            userRepository.save(User.builder()
++                    .email("admin@renbop.com")
++                    .password(passwordEncoder.encode("Admin2026!"))
++                    .fullName("Quản Trị Viên")
++                    .phone("0901000001")
++                    .role(User.Role.ADMIN)
++                    .isVerified(true)
++                    .build());
++            log.info("[SEEDER] Đã tạo tài khoản quản trị admin@renbop.com.");
++        }
++
+         // ══ 5. Tạo 5 danh mục sản phẩm cố định ─────────────────────
+         Category catVayCuoi   = findOrCreateCategory("Váy Cưới",           "vay-cuoi",          "Bộ sưu tập váy cưới cao cấp nhập khẩu");
+         Category catAoDaiCuoi = findOrCreateCategory("Áo Dài Cưới",        "ao-dai-cuoi",       "Áo dài cưới truyền thống & cách tân lụa tơ tằm");
+@@ -411,6 +425,7 @@ public class DatabaseSeeder implements CommandLineRunner {
+                     .password(passwordEncoder.encode("Staff@123"))
+                     .fullName(fullName)
+                     .role(User.Role.STAFF)
++                    .isVerified(true) // BUG-03
+                     .build();
+             return userRepository.save(staff);
+         });
+diff --git a/renbop-bridal-backend/src/test/java/com/renbobridal/module/auth/service/AuthServiceTest.java b/renbop-bridal-backend/src/test/java/com/renbobridal/module/auth/service/AuthServiceTest.java
+index 0729bf2..253e611 100644
+--- a/renbop-bridal-backend/src/test/java/com/renbobridal/module/auth/service/AuthServiceTest.java
++++ b/renbop-bridal-backend/src/test/java/com/renbobridal/module/auth/service/AuthServiceTest.java
+@@ -208,4 +208,35 @@ class AuthServiceTest {
+ 
+         assertEquals("access", res.getAccessToken());
+     }
++
++    // ── v5 (sửa lần 4): thông điệp riêng cho OTP – BUG-06, BR21 ───────────────────────
++
++    private User adminWithOtp(String code, java.time.Instant expiry) {
++        User u = User.builder().id(3L).email("admin@renbop.com").password("enc").role(User.Role.ADMIN).isVerified(true).build();
++        u.setTwoFactorCode(code); u.setTwoFactorExpiry(expiry);
++        return u;
++    }
++
++    @Test
++    void verify2Fa_WrongCode_ReturnsInvalidOtp_BUG06() {
++        com.renbobridal.module.auth.dto.Verify2FaRequest req = new com.renbobridal.module.auth.dto.Verify2FaRequest();
++        req.setTempToken("temp"); req.setCode("000000");
++        when(jwtUtil.isTempToken("temp")).thenReturn(true);
++        when(jwtUtil.getUserIdFromToken("temp")).thenReturn(3L);
++        when(userRepository.findById(3L)).thenReturn(Optional.of(adminWithOtp("123456", java.time.Instant.now().plusSeconds(120))));
++        AppException ex = assertThrows(AppException.class, () -> authService.verify2Fa(req));
++        assertEquals(ErrorCode.INVALID_OTP, ex.getErrorCode());
++        assertEquals("Mã xác thực không đúng", ex.getErrorCode().getMessage());
++    }
++
++    @Test
++    void verify2Fa_ExpiredCode_ReturnsOtpExpired_BUG06() {
++        com.renbobridal.module.auth.dto.Verify2FaRequest req = new com.renbobridal.module.auth.dto.Verify2FaRequest();
++        req.setTempToken("temp"); req.setCode("123456");
++        when(jwtUtil.isTempToken("temp")).thenReturn(true);
++        when(jwtUtil.getUserIdFromToken("temp")).thenReturn(3L);
++        when(userRepository.findById(3L)).thenReturn(Optional.of(adminWithOtp("123456", java.time.Instant.now().minusSeconds(60))));
++        AppException ex = assertThrows(AppException.class, () -> authService.verify2Fa(req));
++        assertEquals(ErrorCode.OTP_EXPIRED, ex.getErrorCode());
++    }
+ }
+diff --git a/renbop-bridal-backend/src/main/java/com/renbobridal/module/auth/service/AuthService.java b/renbop-bridal-backend/src/main/java/com/renbobridal/module/auth/service/AuthService.java
+index 6d96e35..33f4d70 100644
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/module/auth/service/AuthService.java
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/module/auth/service/AuthService.java
+@@ -163,11 +163,11 @@ public class AuthService {
+                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+ 
+         if (user.getTwoFactorExpiry() == null || Instant.now().isAfter(user.getTwoFactorExpiry())) {
+-            throw new AppException(ErrorCode.INVALID_TOKEN); // or OTP_EXPIRED
++            throw new AppException(ErrorCode.OTP_EXPIRED);
+         }
+ 
+         if (!request.getCode().equals(user.getTwoFactorCode())) {
+-            throw new AppException(ErrorCode.INVALID_CREDENTIALS);
++            throw new AppException(ErrorCode.INVALID_OTP);
+         }
+ 
+         // OTP valid, clear it and return full token
+diff --git a/renbop-bridal-e2e/tests/e2e/sc01-password-rule.spec.ts b/renbop-bridal-e2e/tests/e2e/sc01-password-rule.spec.ts
+new file mode 100644
+index 0000000..6c18d34
+--- /dev/null
++++ b/renbop-bridal-e2e/tests/e2e/sc01-password-rule.spec.ts
+@@ -0,0 +1,43 @@
++import { test, expect } from '@playwright/test';
++import { actual } from '../../fixtures/actual';
++import { RegisterPage } from '../../pages/RegisterPage';
++import { paceAuthCalls } from '../../fixtures/api';
++import { findUser } from '../../fixtures/db';
++
++/**
++ * SC01 – Giao diện và API áp cùng một quy tắc mật khẩu (BR02, BR20; phát hiện từ BUG-05).
++ * BR02: ≥ 8 ký tự, có ít nhất một chữ cái và một chữ số, ký tự đặc biệt chỉ gồm @$!%*#?&.
++ * Phân vùng: (1) hợp lệ theo BR02 nhưng không có chữ hoa/ký tự đặc biệt; (2) "trông mạnh" nhưng chứa ký tự ngoài tập cho phép.
++ */
++test.describe('SC01 - Quy tắc mật khẩu thống nhất @SC01', () => {
++  test('TC80 - Giao diện chấp nhận và từ chối mật khẩu đúng theo quy tắc của API', async ({ page }) => {
++    const reg = new RegisterPage(page);
++    // (1) "camdao2026": hợp lệ theo BR02 → giao diện phải gửi đăng ký, API tạo tài khoản, sang bước nhập mã
++    const email1 = `matkhau.hople+${Date.now()}@rbridal.test`;
++    await reg.goto();
++    await reg.fill({ name: 'Cẩm Đào', email: email1, password: 'camdao2026', confirm: 'camdao2026' });
++    await paceAuthCalls();
++    const sent1 = page.waitForResponse((r) => r.url().includes('/api/auth/register') && r.request().method() === 'POST', { timeout: 8000 }).catch(() => null);
++    await reg.submit.click();
++    const res1 = await sent1;
++    const otp1 = res1 ? await reg.otp.waitFor({ timeout: 5000 }).then(() => true).catch(() => false) : false;
++    const u1 = res1 ? await findUser(email1) : null;
++    // (2) "Bridal^2026": ký tự ^ không thuộc tập cho phép → giao diện phải chặn ngay, không gửi yêu cầu
++    const email2 = `matkhau.kytu+${Date.now()}@rbridal.test`;
++    await reg.goto();
++    await reg.fill({ name: 'Cẩm Đào', email: email2, password: 'Bridal^2026', confirm: 'Bridal^2026' });
++    let sent2 = 0;
++    page.on('request', (rq) => { if (rq.url().includes('/api/auth/register') && rq.method() === 'POST') sent2++; });
++    await reg.submit.click();
++    await page.waitForTimeout(1500);
++    const msg2 = await page.locator('p.text-red-500, p.text-red-600').allInnerTexts();
++    actual(`(1) camdao2026: ${res1 ? `gửi đăng ký → HTTP ${res1.status()},  ô nhập mã: ${otp1 ? 'hiện' : 'không hiện'}, users có bản ghi: ${u1 ? 'có' : 'không'}` : 'giao diện KHÔNG gửi yêu cầu'}; `
++      + `(2) Bridal^2026: số yêu cầu đăng ký gửi đi = ${sent2}; thông báo: "${msg2.join(' | ')}"`);
++    expect(res1, '(1) Giao diện phải gửi yêu cầu đăng ký cho mật khẩu hợp lệ theo BR02').not.toBeNull();
++    expect(res1!.status()).toBe(201);
++    expect(otp1, '(1) Chuyển sang bước nhập mã xác thực').toBe(true);
++    expect(u1, '(1) Tài khoản được tạo').toBeTruthy();
++    expect(sent2, '(2) Không được gửi yêu cầu đăng ký với mật khẩu sai quy tắc').toBe(0);
++    expect(msg2.join(' '), '(2) Thông báo nêu đúng quy tắc mật khẩu').toMatch(/Mật khẩu/);
++  });
++});
+diff --git a/renbop-bridal-e2e/tests/e2e/sc02-login.spec.ts b/renbop-bridal-e2e/tests/e2e/sc02-login.spec.ts
+index fc19486..26ccdd4 100644
+--- a/renbop-bridal-e2e/tests/e2e/sc02-login.spec.ts
++++ b/renbop-bridal-e2e/tests/e2e/sc02-login.spec.ts
+@@ -5,6 +5,7 @@ import { ACCOUNTS, ENV } from '../../fixtures/env';
+ import { paceAuthCalls, authHeaders } from '../../fixtures/api';
+ import { getOtp } from '../../fixtures/db';
+ import { clearLoginKeys, getKey } from '../../fixtures/redis';
++const OTP_WRONG = 'Mã xác thực không đúng';
+ 
+ /** SC02 – Đăng nhập, xác thực 2 lớp và đăng xuất (giao diện) */
+ test.describe('SC02 - Đăng nhập @SC02', () => {
+@@ -99,14 +100,17 @@ test.describe('SC02 - Đăng nhập @SC02', () => {
+     const wrong = real === '000000' ? '111111' : '000000';
+     const verify = await login.submitOtp(wrong);
+ 
+-    expect(verify.status()).toBeGreaterThanOrEqual(400);
+-    expect(verify.status()).toBeLessThan(500);
++    const vbody = await verify.json().catch(() => ({}));
++    // v5 (BR21, BUG-06): thông điệp phải nói đúng lỗi OTP, không phải lỗi mật khẩu
++    expect(verify.status()).toBe(401);
++    expect(vbody.message).toBe(OTP_WRONG);
++    await expect(page.getByText(OTP_WRONG)).toBeVisible();
+     await expect(login.otp).toBeVisible();
+     await expect(page).not.toHaveURL(/\/admin/);
+     // Không có phiên: /auth/refresh không có cookie hợp lệ
+     const refresh = await page.request.post(`${ENV.apiUrl}/api/auth/refresh`);
+     expect(refresh.status()).toBe(401);
+-    actual(`OTP sai → HTTP ${verify.status()}; vẫn ở màn OTP; /api/auth/refresh → HTTP ${refresh.status()} (không có phiên)`);
++    actual(`OTP sai → HTTP ${verify.status()} "${vbody.message}"; giao diện hiển thị thông điệp này, vẫn ở màn OTP; /api/auth/refresh → HTTP ${refresh.status()} (không có phiên)`);
+   });
+ 
+   test('TC15 - Đăng xuất', async ({ page }) => {

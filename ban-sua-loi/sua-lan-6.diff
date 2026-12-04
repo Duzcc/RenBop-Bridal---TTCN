@@ -1,0 +1,167 @@
+diff -ruN a/renbop-bridal/src/components/home/BrandPhilosophy.jsx b/renbop-bridal/src/components/home/BrandPhilosophy.jsx
+--- a/renbop-bridal/src/components/home/BrandPhilosophy.jsx	2026-12-03 08:54:26.521627885 +0700
++++ b/renbop-bridal/src/components/home/BrandPhilosophy.jsx	2026-12-03 08:54:26.523040126 +0700
+@@ -88,7 +88,7 @@
+                                 <div className="cinzel text-[8px] tracking-[0.2em] uppercase mb-1" style={{ color: 'var(--gold-pale)' }}>
+                                     {s.label}
+                                 </div>
+-                                <div className="text-[10px] hidden sm:block" style={{ color: 'var(--bark)', fontFamily: 'DM Sans, sans-serif' }}>
++                                <div className="text-[10px] hidden sm:block" style={{ color: 'var(--bark-light)', fontFamily: 'DM Sans, sans-serif' }}>
+                                     {s.desc}
+                                 </div>
+                             </div>
+diff -ruN a/renbop-bridal/src/components/home/FeaturedCollectionsLuxury.jsx b/renbop-bridal/src/components/home/FeaturedCollectionsLuxury.jsx
+--- a/renbop-bridal/src/components/home/FeaturedCollectionsLuxury.jsx	2026-12-03 08:54:26.514777005 +0700
++++ b/renbop-bridal/src/components/home/FeaturedCollectionsLuxury.jsx	2026-12-03 08:54:26.516210218 +0700
+@@ -56,12 +56,12 @@
+                     style={{ borderBottom: '1px solid rgba(13,31,26,0.08)' }}
+                 >
+                     <div>
+-                        <span className="cinzel block text-[10px] tracking-[0.3em] uppercase mb-4" style={{ color: 'var(--gold)' }}>
++                        <span className="cinzel block text-[10px] tracking-[0.3em] uppercase mb-4" style={{ color: 'var(--gold-deep)' }}>
+                             Tuyển Chọn Độc Quyền
+                         </span>
+                         <h2 className="font-serif leading-tight" style={{ color: 'var(--forest)', fontFamily: 'EB Garamond, serif', fontWeight: 400 }}>
+                             Khám Phá<br />
+-                            <em style={{ color: 'var(--gold)', fontStyle: 'italic' }}>Bộ Sưu Tập Váy Cưới</em>
++                            <em style={{ color: 'var(--gold-deep)', fontStyle: 'italic' }}>Bộ Sưu Tập Váy Cưới</em>
+                         </h2>
+                     </div>
+                     <p className="max-w-xs text-sm leading-relaxed mt-4 md:mt-0 md:text-right" style={{ color: 'var(--bark)', fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
+diff -ruN a/renbop-bridal/src/components/home/HomeAppointmentBooking.jsx b/renbop-bridal/src/components/home/HomeAppointmentBooking.jsx
+--- a/renbop-bridal/src/components/home/HomeAppointmentBooking.jsx	2026-12-03 08:54:26.501054111 +0700
++++ b/renbop-bridal/src/components/home/HomeAppointmentBooking.jsx	2026-12-03 08:54:26.502452532 +0700
+@@ -182,7 +182,7 @@
+                                         {/* Row 2: Location and Service */}
+                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                             <div>
+-                                                <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1.5 block font-bold font-sans">Chọn Showroom *</label>
++                                                <label className="text-[10px] text-gray-500 uppercase tracking-widest mb-1.5 block font-bold font-sans">Chọn Showroom *</label>
+                                                 <div className="relative">
+                                                     <select aria-label="Chọn Showroom"
+                                                         value={form.showroom}
+@@ -195,7 +195,7 @@
+                                                 </div>
+                                             </div>
+                                             <div>
+-                                                <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1.5 block font-bold font-sans">Dịch vụ quan tâm *</label>
++                                                <label className="text-[10px] text-gray-500 uppercase tracking-widest mb-1.5 block font-bold font-sans">Dịch vụ quan tâm *</label>
+                                                 <div className="relative">
+                                                     <select aria-label="Dịch vụ quan tâm"
+                                                         value={form.service}
+@@ -214,7 +214,7 @@
+                                         {/* Row 3: Budget and Silhouette */}
+                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                             <div>
+-                                                <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1.5 block font-bold font-sans">Ngân sách dự kiến</label>
++                                                <label className="text-[10px] text-gray-500 uppercase tracking-widest mb-1.5 block font-bold font-sans">Ngân sách dự kiến</label>
+                                                 <div className="relative">
+                                                     <select aria-label="Ngân sách dự kiến"
+                                                         value={form.budget}
+@@ -230,7 +230,7 @@
+                                                 </div>
+                                             </div>
+                                             <div>
+-                                                <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1.5 block font-bold font-sans">Dáng váy yêu thích</label>
++                                                <label className="text-[10px] text-gray-500 uppercase tracking-widest mb-1.5 block font-bold font-sans">Dáng váy yêu thích</label>
+                                                 <div className="relative">
+                                                     <select aria-label="Dáng váy yêu thích"
+                                                         value={form.silhouette}
+@@ -250,7 +250,7 @@
+                                         {/* Row 4: Date and Time */}
+                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                             <div>
+-                                                <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1 block font-bold font-sans">Ngày đặt lịch *</label>
++                                                <label className="text-[10px] text-gray-500 uppercase tracking-widest mb-1 block font-bold font-sans">Ngày đặt lịch *</label>
+                                                 <div className="relative">
+                                                     <input
+                                                         type="date" aria-label="Ngày đặt lịch"
+@@ -262,7 +262,7 @@
+                                                 </div>
+                                             </div>
+                                             <div>
+-                                                <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1 block font-bold font-sans">Giờ đặt lịch *</label>
++                                                <label className="text-[10px] text-gray-500 uppercase tracking-widest mb-1 block font-bold font-sans">Giờ đặt lịch *</label>
+                                                 <div className="relative">
+                                                     <select aria-label="Giờ đặt lịch"
+                                                         required
+@@ -282,7 +282,7 @@
+ 
+                                         {/* Textarea Notes */}
+                                         <div>
+-                                            <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1 block font-bold font-sans">Yêu cầu hay lưu ý riêng (nếu có)</label>
++                                            <label className="text-[10px] text-gray-500 uppercase tracking-widest mb-1 block font-bold font-sans">Yêu cầu hay lưu ý riêng (nếu có)</label>
+                                             <textarea
+                                                 rows="3"
+                                                 value={form.notes}
+diff -ruN a/renbop-bridal/src/components/home/TestimonialsLuxury.jsx b/renbop-bridal/src/components/home/TestimonialsLuxury.jsx
+--- a/renbop-bridal/src/components/home/TestimonialsLuxury.jsx	2026-12-03 08:54:26.528794359 +0700
++++ b/renbop-bridal/src/components/home/TestimonialsLuxury.jsx	2026-12-03 08:54:26.530850571 +0700
+@@ -127,7 +127,7 @@
+                                     <p className="font-sans font-semibold text-sm tracking-widest uppercase" style={{ color: 'var(--gold-pale)' }}>
+                                         {t.author}
+                                     </p>
+-                                    <p className="text-xs mt-1" style={{ color: 'var(--bark)', fontFamily: 'DM Sans, sans-serif' }}>
++                                    <p className="text-xs mt-1" style={{ color: 'var(--bark-light)', fontFamily: 'DM Sans, sans-serif' }}>
+                                         {t.role} · <em style={{ color: 'var(--gold)', fontStyle: 'italic' }}>{t.dress}</em>
+                                     </p>
+                                 </div>
+diff -ruN a/renbop-bridal/src/components/product/ProductCard.jsx b/renbop-bridal/src/components/product/ProductCard.jsx
+--- a/renbop-bridal/src/components/product/ProductCard.jsx	2026-12-03 08:54:26.507945130 +0700
++++ b/renbop-bridal/src/components/product/ProductCard.jsx	2026-12-03 08:54:26.509246391 +0700
+@@ -122,7 +122,7 @@
+                 )}
+ 
+                 <div className="mt-2.5 flex items-center justify-center gap-2.5">
+-                    <span className="font-sans text-sm text-[var(--gold)] font-semibold tracking-wide">
++                    <span className="font-sans text-sm text-[var(--gold-deep)] font-semibold tracking-wide">
+                         {formatVND(displayPrice)}
+                     </span>
+                     {originalPrice && (
+diff -ruN a/renbop-bridal/src/index.css b/renbop-bridal/src/index.css
+--- a/renbop-bridal/src/index.css	2026-12-03 08:54:26.494276672 +0700
++++ b/renbop-bridal/src/index.css	2026-12-03 08:54:26.495602846 +0700
+@@ -18,7 +18,8 @@
+   --mist:        #F7F3EE;
+   --linen:       #EDE8E0;
+   --warm-gray:   #B8AFA4;
+-  --bark:        #7A6E63;
++  --bark:        #766A5F; /* BUG-15: 4,76:1 trên nền ngà (trước #7A6E63 = 4,49:1) */
++  --gold-deep:   #86693A; /* BUG-15: chữ vàng trên nền sáng – tương phản ≥ 4,6:1 */
+   --bark-light:  #A89C90; /* chữ phụ trên nền tối (footer) – tương phản 6.9:1 */
+   --silk:        #FDFAF7;
+ 
+diff -ruN a/renbop-bridal-e2e/playwright.config.ts b/renbop-bridal-e2e/playwright.config.ts
+--- a/renbop-bridal-e2e/playwright.config.ts	2026-12-03 08:54:26.686881156 +0700
++++ b/renbop-bridal-e2e/playwright.config.ts	2026-12-03 08:54:26.691666501 +0700
+@@ -73,6 +73,10 @@
+     actionTimeout: 15_000,
+     // DEMO_SLOWMO=400: chạy chậm từng thao tác khi trình diễn (scripts/demo.sh)
+     launchOptions: { slowMo: Number(process.env.DEMO_SLOWMO || 0) },
++    // KB-03: Service Worker chế độ dev của vite-plugin-pwa (devOptions.enabled) cài lại precache mỗi lần tải trang
++    // và đón các điều hướng → page.goto đôi khi bị huỷ (net::ERR_ABORTED), và page.route không chặn được yêu cầu
++    // do Service Worker xử lý. Service Worker không thuộc phạm vi kiểm thử nên chặn cho mọi ca.
++    serviceWorkers: 'block',
+   },
+   projects: [
+     { name: 'setup', testMatch: /auth\.setup\.ts/, testDir: './fixtures' },
+diff -ruN a/renbop-bridal-e2e/tests/e2e/sc12-a11y.spec.ts b/renbop-bridal-e2e/tests/e2e/sc12-a11y.spec.ts
+--- a/renbop-bridal-e2e/tests/e2e/sc12-a11y.spec.ts	2026-12-03 08:54:26.693522230 +0700
++++ b/renbop-bridal-e2e/tests/e2e/sc12-a11y.spec.ts	2026-12-03 08:54:26.695162404 +0700
+@@ -19,6 +19,16 @@
+     test(`${id} - ${name} không có vi phạm truy cập nghiêm trọng`, async ({ page }, info) => {
+       await page.goto(path);
+       await page.waitForLoadState('networkidle');
++      // KB-04: các khối có hiệu ứng "hiện dần khi cuộn tới" có opacity 0 cho tới khi vào màn hình, axe-core bỏ qua
++      // phần tử vô hình → cuộn qua toàn trang để mọi khối hiện ra rồi mới quét (trước đây TC57 bỏ sót BUG-15).
++      await page.evaluate(async () => {
++        for (let y = 0; y < document.body.scrollHeight; y += 300) {
++          window.scrollTo(0, y);
++          await new Promise((r) => setTimeout(r, 120));
++        }
++        window.scrollTo(0, 0);
++      });
++      await page.waitForTimeout(800); // chờ hiệu ứng chuyển tiếp kết thúc
+       const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+       const blocking = result.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
+       const summary = result.violations.map((v) => `${v.id} [${v.impact}] ×${v.nodes.length}`);

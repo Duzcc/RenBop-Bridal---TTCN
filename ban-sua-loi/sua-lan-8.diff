@@ -1,0 +1,781 @@
+diff -ruN a/renbop-bridal-backend/src/main/java/com/renbobridal/config/SecurityConfig.java b/renbop-bridal-backend/src/main/java/com/renbobridal/config/SecurityConfig.java
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/config/SecurityConfig.java	2026-12-04 01:10:10.785522010 +0700
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/config/SecurityConfig.java	2026-12-04 01:10:10.807513765 +0700
+@@ -52,6 +52,8 @@
+                         .requestMatchers(HttpMethod.GET, "/api/blogs/**").permitAll()
+                         .requestMatchers(HttpMethod.GET, "/api/feedback/**").permitAll()
+                         .requestMatchers(HttpMethod.POST, "/api/feedback").permitAll()
++                        // Sửa lần 8: VNPay chuyển trình duyệt về / gọi IPN không kèm token – xác thực bằng chữ ký HMAC
++                        .requestMatchers(HttpMethod.GET, "/api/payments/vnpay-return", "/api/payments/vnpay-ipn").permitAll()
+                         
+                         // Swagger & Actuator
+                         .requestMatchers("/v3/api-docs/**", "/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+diff -ruN a/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/config/VNPayConfig.java b/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/config/VNPayConfig.java
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/config/VNPayConfig.java	2026-12-04 01:10:10.797314300 +0700
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/config/VNPayConfig.java	2026-12-04 01:10:10.809188806 +0700
+@@ -18,4 +18,8 @@
+ 
+     @Value("${vnpay.return-url:http://localhost:8080/api/payments/vnpay-return}")
+     private String vnpReturnUrl;
++
++    /** Trang kết quả thanh toán của frontend (sửa lần 8: không viết cứng localhost:5173). */
++    @Value("${app.frontend.url:http://localhost:5173}")
++    private String frontendUrl;
+ }
+diff -ruN a/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/controller/PaymentController.java b/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/controller/PaymentController.java
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/controller/PaymentController.java	2026-12-04 01:10:10.797760953 +0700
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/controller/PaymentController.java	2026-12-04 01:10:10.809237305 +0700
+@@ -1,9 +1,9 @@
+ package com.renbobridal.module.payment.controller;
+ 
+ import com.renbobridal.common.response.ApiResponse;
+-import com.renbobridal.module.order.entity.Order;
+-import com.renbobridal.module.order.service.OrderService;
+-import com.renbobridal.module.payment.service.VNPayService;
++import com.renbobridal.module.payment.config.VNPayConfig;
++import com.renbobridal.module.payment.service.VNPayPaymentService;
++import com.renbobridal.module.payment.service.VNPayPaymentService.Outcome;
+ import io.swagger.v3.oas.annotations.Operation;
+ import io.swagger.v3.oas.annotations.tags.Tag;
+ import jakarta.servlet.http.HttpServletRequest;
+@@ -11,10 +11,12 @@
+ import lombok.extern.slf4j.Slf4j;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.http.ResponseEntity;
++import org.springframework.security.core.annotation.AuthenticationPrincipal;
+ import org.springframework.web.bind.annotation.*;
+ 
+ import java.net.URI;
+ import java.util.HashMap;
++import java.util.LinkedHashMap;
+ import java.util.Map;
+ 
+ @RestController
+@@ -24,54 +26,75 @@
+ @Tag(name = "Payment", description = "Endpoints for payment processing")
+ public class PaymentController {
+ 
+-    private final VNPayService vnPayService;
+-    private final OrderService orderService;
++    private final VNPayPaymentService vnPayPaymentService;
++    private final VNPayConfig vnPayConfig;
+ 
++    /**
++     * Sửa lần 8: số tiền lấy từ đơn hàng trong CSDL. Tham số amount cũ vẫn được nhận để frontend
++     * hiện tại không lỗi, nhưng bị bỏ qua.
++     */
+     @PostMapping("/vnpay/create-url")
+     @Operation(summary = "Create VNPay Payment URL")
+     public ResponseEntity<ApiResponse<String>> createPaymentUrl(
+             @RequestParam Long orderId,
+-            @RequestParam long amount,
++            @RequestParam(required = false) Long amount,
++            @AuthenticationPrincipal Long userId,
+             HttpServletRequest request) {
+-        
+-        String ipAddress = request.getRemoteAddr();
+-        String paymentUrl = vnPayService.createPaymentUrl(orderId, amount, ipAddress);
+-        
++        String paymentUrl = vnPayPaymentService.createPaymentUrl(orderId, userId, request.getRemoteAddr());
+         return ResponseEntity.ok(ApiResponse.ok("URL generated", paymentUrl));
+     }
+ 
++    /** Trình duyệt được VNPay chuyển về (không có token) – luôn chuyển tiếp về trang kết quả của frontend. */
+     @GetMapping("/vnpay-return")
+     @Operation(summary = "VNPay Return URL callback")
+     public ResponseEntity<Void> vnpayReturn(HttpServletRequest request) {
+-        Map<String, String> fields = new HashMap<>();
+-        for (Map.Entry<String, String[]> entry : request.getParameterMap().entrySet()) {
+-            fields.put(entry.getKey(), entry.getValue()[0]);
++        String target;
++        try {
++            VNPayPaymentService.Result r = vnPayPaymentService.handleResult(params(request));
++            StringBuilder q = new StringBuilder("success=").append(r.paid() && r.outcome() != Outcome.ORDER_NOT_PAYABLE);
++            if (r.orderId() != null) q.append("&orderId=").append(r.orderId());
++            if (r.outcome() != Outcome.SUCCESS && r.outcome() != Outcome.ALREADY_CONFIRMED) {
++                q.append("&reason=").append(r.outcome().name().toLowerCase());
++            } else if (r.outcome() == Outcome.ALREADY_CONFIRMED && !r.paid()) {
++                q.append("&reason=already_processed");
++            }
++            target = q.toString();
++        } catch (Exception e) {
++            log.error("[VNPAY] Lỗi xử lý Return URL", e);
++            target = "success=false&reason=error";
+         }
++        return ResponseEntity.status(HttpStatus.FOUND)
++                .location(URI.create(vnPayConfig.getFrontendUrl() + "/payment-result?" + target))
++                .build();
++    }
+ 
+-        String vnp_ResponseCode = fields.get("vnp_ResponseCode");
+-        String vnp_TxnRef = fields.get("vnp_TxnRef");
+-        
+-        if (vnPayService.verifySignature(fields)) {
+-            if ("00".equals(vnp_ResponseCode)) {
+-                // Payment success
+-                Long orderId = Long.parseLong(vnp_TxnRef);
+-                log.info("Payment success for order {}", orderId);
+-                orderService.updateOrderStatus(orderId, Order.Status.IN_PROGRESS);
+-                return ResponseEntity.status(HttpStatus.FOUND)
+-                        .location(URI.create("http://localhost:5173/payment-result?success=true&orderId=" + orderId))
+-                        .build();
+-            } else {
+-                // Payment failed
+-                log.warn("Payment failed for order {}", vnp_TxnRef);
+-                return ResponseEntity.status(HttpStatus.FOUND)
+-                        .location(URI.create("http://localhost:5173/payment-result?success=false&orderId=" + vnp_TxnRef))
+-                        .build();
++    /** IPN: máy chủ VNPay gọi trực tiếp – nguồn cập nhật tin cậy kể cả khi khách đóng trình duyệt. */
++    @GetMapping("/vnpay-ipn")
++    @Operation(summary = "VNPay IPN (server-to-server)")
++    public Map<String, String> vnpayIpn(HttpServletRequest request) {
++        String code, msg;
++        try {
++            switch (vnPayPaymentService.handleResult(params(request)).outcome()) {
++                case SUCCESS, FAILED, ORDER_NOT_PAYABLE -> { code = "00"; msg = "Confirm Success"; }
++                case ALREADY_CONFIRMED -> { code = "02"; msg = "Order already confirmed"; }
++                case NOT_FOUND -> { code = "01"; msg = "Order not found"; }
++                case INVALID_AMOUNT -> { code = "04"; msg = "Invalid amount"; }
++                case INVALID_SIGNATURE -> { code = "97"; msg = "Invalid signature"; }
++                default -> { code = "99"; msg = "Unknown error"; }
+             }
+-        } else {
+-            log.error("Invalid VNPay signature for order {}", vnp_TxnRef);
+-            return ResponseEntity.status(HttpStatus.FOUND)
+-                    .location(URI.create("http://localhost:5173/payment-result?success=false&reason=invalid_signature"))
+-                    .build();
++        } catch (Exception e) {
++            log.error("[VNPAY] Lỗi xử lý IPN", e);
++            code = "99"; msg = "Unknown error";
+         }
++        Map<String, String> body = new LinkedHashMap<>();
++        body.put("RspCode", code);
++        body.put("Message", msg);
++        return body;
++    }
++
++    private static Map<String, String> params(HttpServletRequest request) {
++        Map<String, String> fields = new HashMap<>();
++        request.getParameterMap().forEach((k, v) -> fields.put(k, v[0]));
++        return fields;
+     }
+ }
+diff -ruN a/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/entity/Payment.java b/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/entity/Payment.java
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/entity/Payment.java	2026-12-04 01:10:10.797436306 +0700
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/entity/Payment.java	2026-12-04 01:10:10.809207400 +0700
+@@ -53,6 +53,7 @@
+         CASH,           // Tiền mặt
+         BANK_TRANSFER,  // Chuyển khoản
+         MOMO,           // Ví MoMo
++        VN_PAY,         // Cổng VNPay (sửa lần 8)
+         CREDIT_CARD     // Thẻ tín dụng
+     }
+ 
+diff -ruN a/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/repository/PaymentRepository.java b/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/repository/PaymentRepository.java
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/repository/PaymentRepository.java	2026-12-04 01:10:10.797107599 +0700
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/repository/PaymentRepository.java	2026-12-04 01:10:10.809167852 +0700
+@@ -15,4 +15,9 @@
+     Optional<Payment> findTopByOrderIdOrderByCreatedAtDesc(Long orderId);
+ 
+     boolean existsByOrderIdAndStatus(Long orderId, Payment.Status status);
++
++    /** Sửa lần 8: khoá bản ghi khi xử lý kết quả VNPay để Return URL và IPN không xử lý trùng. */
++    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
++    @org.springframework.data.jpa.repository.Query("select p from Payment p join fetch p.order o join fetch o.customer where p.id = :id")
++    Optional<Payment> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") Long id);
+ }
+diff -ruN a/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/service/PaymentService.java b/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/service/PaymentService.java
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/service/PaymentService.java	2026-12-04 01:10:10.797974060 +0700
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/service/PaymentService.java	2026-12-04 01:10:10.809258894 +0700
+@@ -153,7 +153,10 @@
+ 
+     private Payment.PaymentMethod parseMethod(String method) {
+         try {
+-            return Payment.PaymentMethod.valueOf(method.toUpperCase());
++            Payment.PaymentMethod m = Payment.PaymentMethod.valueOf(method.toUpperCase());
++            // Sửa lần 8: VNPay chỉ đi qua cổng thật (/api/payments/vnpay/create-url), không qua luồng giả lập này
++            if (m == Payment.PaymentMethod.VN_PAY) throw new AppException(ErrorCode.INVALID_PAYMENT_METHOD);
++            return m;
+         } catch (IllegalArgumentException e) {
+             throw new AppException(ErrorCode.INVALID_PAYMENT_METHOD);
+         }
+@@ -180,6 +183,7 @@
+                     .instruction("Thanh toán tiền mặt tại cửa hàng. Số tiền: " +
+                                  order.getTotalAmount().toPlainString() + " VNĐ.")
+                     .build();
++            case VN_PAY -> throw new AppException(ErrorCode.INVALID_PAYMENT_METHOD);
+         };
+     }
+ 
+diff -ruN a/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/service/VNPayPaymentService.java b/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/service/VNPayPaymentService.java
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/service/VNPayPaymentService.java	1970-01-01 08:00:00.000000000 +0800
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/service/VNPayPaymentService.java	2026-12-04 01:10:10.809283889 +0700
+@@ -0,0 +1,138 @@
++package com.renbobridal.module.payment.service;
++
++import com.renbobridal.common.exception.AppException;
++import com.renbobridal.common.exception.ErrorCode;
++import com.renbobridal.common.service.EmailService;
++import com.renbobridal.module.order.entity.Order;
++import com.renbobridal.module.order.repository.OrderRepository;
++import com.renbobridal.module.payment.entity.Payment;
++import com.renbobridal.module.payment.repository.PaymentRepository;
++import lombok.RequiredArgsConstructor;
++import lombok.extern.slf4j.Slf4j;
++import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
++
++import java.math.BigDecimal;
++import java.util.Map;
++
++/**
++ * Nghiệp vụ thanh toán VNPay (sửa lần 8).
++ * <ul>
++ *   <li>Số tiền lấy từ đơn hàng trong CSDL; chỉ chủ đơn, đơn PENDING mới được tạo thanh toán.</li>
++ *   <li>Mỗi lần thanh toán là một bản ghi Payment (VN_PAY); vnp_TxnRef = id bản ghi nên luôn duy nhất.</li>
++ *   <li>Kết quả (Return URL hoặc IPN) chỉ được xử lý một lần; đối chiếu chữ ký và số tiền trước khi cập nhật đơn.</li>
++ * </ul>
++ */
++@Service
++@RequiredArgsConstructor
++@Slf4j
++public class VNPayPaymentService {
++
++    public enum Outcome {
++        SUCCESS,            // thanh toán thành công, đơn chuyển IN_PROGRESS
++        ALREADY_CONFIRMED,  // kết quả này đã xử lý trước đó (gọi lặp)
++        FAILED,             // khách huỷ hoặc ngân hàng từ chối
++        INVALID_SIGNATURE,
++        NOT_FOUND,
++        INVALID_AMOUNT,
++        ORDER_NOT_PAYABLE   // tiền đã nhận nhưng đơn không còn PENDING (ví dụ đã huỷ) → cần hoàn tiền
++    }
++
++    public record Result(Outcome outcome, Long orderId, boolean paid) {}
++
++    private final VNPayService vnPayService;
++    private final PaymentRepository paymentRepository;
++    private final OrderRepository orderRepository;
++    private final EmailService emailService;
++
++    @Transactional
++    public String createPaymentUrl(Long orderId, Long userId, String ipAddress) {
++        Order order = orderRepository.findById(orderId)
++                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
++        if (userId == null || !order.getCustomer().getId().equals(userId)) {
++            throw new AppException(ErrorCode.FORBIDDEN);
++        }
++        if (order.getStatus() != Order.Status.PENDING) {
++            throw new AppException(ErrorCode.ORDER_NOT_PAYABLE);
++        }
++        if (paymentRepository.existsByOrderIdAndStatus(orderId, Payment.Status.COMPLETED)) {
++            throw new AppException(ErrorCode.PAYMENT_ALREADY_COMPLETED);
++        }
++        BigDecimal total = order.getTotalAmount();
++        if (total == null || total.signum() <= 0) {
++            throw new AppException(ErrorCode.ORDER_NOT_PAYABLE);
++        }
++        long amountVnd = total.setScale(0, java.math.RoundingMode.UNNECESSARY).longValueExact();
++
++        Payment payment = paymentRepository.save(Payment.builder()
++                .order(order)
++                .paymentMethod(Payment.PaymentMethod.VN_PAY)
++                .status(Payment.Status.PENDING)
++                .amount(total)
++                .build());
++        log.info("[VNPAY] Tạo thanh toán paymentId={} orderId={} amount={}", payment.getId(), orderId, amountVnd);
++        return vnPayService.createPaymentUrl(String.valueOf(payment.getId()),
++                "Thanh toan don hang " + orderId, amountVnd, ipAddress);
++    }
++
++    /** Xử lý kết quả VNPay gửi về (dùng chung cho Return URL và IPN). */
++    @Transactional
++    public Result handleResult(Map<String, String> params) {
++        if (!vnPayService.verifySignature(params)) {
++            log.warn("[VNPAY] Sai chữ ký, txnRef={}", params.get("vnp_TxnRef"));
++            return new Result(Outcome.INVALID_SIGNATURE, null, false);
++        }
++        Long paymentId;
++        long paidAmount;
++        try {
++            paymentId = Long.parseLong(params.get("vnp_TxnRef"));
++            paidAmount = Long.parseLong(params.get("vnp_Amount"));
++        } catch (NumberFormatException | NullPointerException e) {
++            return new Result(Outcome.NOT_FOUND, null, false);
++        }
++        Payment payment = paymentRepository.findByIdForUpdate(paymentId).orElse(null);
++        if (payment == null || payment.getPaymentMethod() != Payment.PaymentMethod.VN_PAY) {
++            return new Result(Outcome.NOT_FOUND, null, false);
++        }
++        Order order = payment.getOrder();
++
++        long expected = payment.getAmount().movePointRight(2).longValueExact();
++        if (paidAmount != expected) {
++            log.error("[VNPAY] Sai số tiền paymentId={} nhận={} cần={}", paymentId, paidAmount, expected);
++            return new Result(Outcome.INVALID_AMOUNT, order.getId(), false);
++        }
++        if (payment.getStatus() != Payment.Status.PENDING) {
++            // Đã xử lý trước đó: chỉ báo "đã thanh toán" khi tiền đã nhận VÀ đơn thực sự được ghi nhận (không bị huỷ)
++            boolean paidForOrder = payment.getStatus() == Payment.Status.COMPLETED && order.getStatus() != Order.Status.CANCELLED;
++            return new Result(Outcome.ALREADY_CONFIRMED, order.getId(), paidForOrder);
++        }
++
++        boolean success = "00".equals(params.get("vnp_ResponseCode"))
++                && (params.get("vnp_TransactionStatus") == null || "00".equals(params.get("vnp_TransactionStatus")));
++        if (!success) {
++            payment.setStatus(Payment.Status.FAILED);
++            paymentRepository.save(payment);
++            log.warn("[VNPAY] Thanh toán không thành công paymentId={} code={}", paymentId, params.get("vnp_ResponseCode"));
++            return new Result(Outcome.FAILED, order.getId(), false);
++        }
++
++        payment.setStatus(Payment.Status.COMPLETED);
++        payment.setTransactionId(params.get("vnp_TransactionNo"));
++        paymentRepository.save(payment);
++
++        if (order.getStatus() != Order.Status.PENDING) {
++            // Tiền đã trừ nhưng đơn đã huỷ/đã xử lý: giữ nguyên đơn, ghi lại để quản trị hoàn tiền
++            log.error("[VNPAY] Đã nhận tiền cho đơn {} ở trạng thái {} – cần hoàn tiền paymentId={}", order.getId(), order.getStatus(), paymentId);
++            return new Result(Outcome.ORDER_NOT_PAYABLE, order.getId(), true);
++        }
++        order.setStatus(Order.Status.IN_PROGRESS);
++        orderRepository.save(order);
++        log.info("[VNPAY] Thành công paymentId={} orderId={} vnpTxn={}", paymentId, order.getId(), payment.getTransactionId());
++        try {
++            emailService.sendOrderConfirmationEmail(order.getCustomer().getEmail(), order, payment.getTransactionId());
++        } catch (Exception e) {
++            log.warn("[EMAIL] Không gửi được email xác nhận đơn {}: {}", order.getId(), e.getMessage());
++        }
++        return new Result(Outcome.SUCCESS, order.getId(), true);
++    }
++}
+diff -ruN a/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/service/VNPayService.java b/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/service/VNPayService.java
+--- a/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/service/VNPayService.java	2026-12-04 01:10:10.797853968 +0700
++++ b/renbop-bridal-backend/src/main/java/com/renbobridal/module/payment/service/VNPayService.java	2026-12-04 01:10:10.809272803 +0700
+@@ -9,111 +9,99 @@
+ import javax.crypto.spec.SecretKeySpec;
+ import java.net.URLEncoder;
+ import java.nio.charset.StandardCharsets;
++import java.security.MessageDigest;
+ import java.text.SimpleDateFormat;
+ import java.util.*;
+ 
++/**
++ * Tạo URL thanh toán và kiểm tra chữ ký VNPay (API 2.1.0).
++ * Lớp này chỉ lo phần ký số; nghiệp vụ đơn hàng nằm ở {@link VNPayPaymentService}.
++ */
+ @Service
+ @RequiredArgsConstructor
+ @Slf4j
+ public class VNPayService {
+ 
+-    private final VNPayConfig vnPayConfig;
++    /** Sửa lần 8: VNPay hiểu vnp_CreateDate/vnp_ExpireDate theo giờ Việt Nam (GMT+7). */
++    static final TimeZone VN_TIME = TimeZone.getTimeZone("Asia/Ho_Chi_Minh");
+ 
+-    public String createPaymentUrl(Long orderId, long amount, String ipAddress) {
+-        String vnp_Version = "2.1.0";
+-        String vnp_Command = "pay";
+-        String vnp_OrderInfo = "Thanh toan don hang " + orderId;
+-        String vnp_TxnRef = String.valueOf(orderId);
+-        String vnp_IpAddr = ipAddress;
+-        String vnp_TmnCode = vnPayConfig.getVnpTmnCode();
++    private final VNPayConfig vnPayConfig;
+ 
++    /**
++     * @param txnRef      mã giao dịch phía cửa hàng – duy nhất cho mỗi lần thanh toán
++     * @param orderInfo   nội dung thanh toán (không dấu)
++     * @param amountVnd   số tiền (đồng) – lấy từ đơn hàng trong CSDL, không lấy từ máy khách
++     */
++    public String createPaymentUrl(String txnRef, String orderInfo, long amountVnd, String ipAddress) {
+         Map<String, String> vnp_Params = new HashMap<>();
+-        vnp_Params.put("vnp_Version", vnp_Version);
+-        vnp_Params.put("vnp_Command", vnp_Command);
+-        vnp_Params.put("vnp_TmnCode", vnp_TmnCode);
+-        vnp_Params.put("vnp_Amount", String.valueOf(amount * 100)); // VNPAY requires amount * 100
++        vnp_Params.put("vnp_Version", "2.1.0");
++        vnp_Params.put("vnp_Command", "pay");
++        vnp_Params.put("vnp_TmnCode", vnPayConfig.getVnpTmnCode());
++        vnp_Params.put("vnp_Amount", String.valueOf(amountVnd * 100)); // VNPay yêu cầu số tiền × 100
+         vnp_Params.put("vnp_CurrCode", "VND");
+-        vnp_Params.put("vnp_TxnRef", vnp_TxnRef);
+-        vnp_Params.put("vnp_OrderInfo", vnp_OrderInfo);
++        vnp_Params.put("vnp_TxnRef", txnRef);
++        vnp_Params.put("vnp_OrderInfo", orderInfo);
+         vnp_Params.put("vnp_OrderType", "other");
+         vnp_Params.put("vnp_Locale", "vn");
+         vnp_Params.put("vnp_ReturnUrl", vnPayConfig.getVnpReturnUrl());
+-        vnp_Params.put("vnp_IpAddr", vnp_IpAddr);
++        vnp_Params.put("vnp_IpAddr", ipAddress);
+ 
+-        Calendar cld = Calendar.getInstance(TimeZone.getTimeZone("Etc/GMT+7"));
++        // Trước sửa lần 8: Calendar "Etc/GMT+7" (thực chất là GMT−7) và SimpleDateFormat theo múi giờ của JVM
++        // → trên máy chủ để UTC, thời điểm tạo/hết hạn lệch 7 giờ.
++        Calendar cld = Calendar.getInstance(VN_TIME);
+         SimpleDateFormat formatter = new SimpleDateFormat("yyyyMMddHHmmss");
+-        String vnp_CreateDate = formatter.format(cld.getTime());
+-        vnp_Params.put("vnp_CreateDate", vnp_CreateDate);
+-
++        formatter.setTimeZone(VN_TIME);
++        vnp_Params.put("vnp_CreateDate", formatter.format(cld.getTime()));
+         cld.add(Calendar.MINUTE, 15);
+-        String vnp_ExpireDate = formatter.format(cld.getTime());
+-        vnp_Params.put("vnp_ExpireDate", vnp_ExpireDate);
+-
+-        List<String> fieldNames = new ArrayList<>(vnp_Params.keySet());
+-        Collections.sort(fieldNames);
+-        StringBuilder hashData = new StringBuilder();
+-        StringBuilder query = new StringBuilder();
++        vnp_Params.put("vnp_ExpireDate", formatter.format(cld.getTime()));
+ 
+         try {
+-            for (String fieldName : fieldNames) {
+-                String fieldValue = vnp_Params.get(fieldName);
+-                if (fieldValue != null && fieldValue.length() > 0) {
+-                    hashData.append(fieldName).append("=").append(URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII.toString()));
+-                    query.append(URLEncoder.encode(fieldName, StandardCharsets.US_ASCII.toString()))
+-                         .append("=")
+-                         .append(URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII.toString()));
+-
+-                    if (!fieldName.equals(fieldNames.get(fieldNames.size() - 1))) {
+-                        query.append("&");
+-                        hashData.append("&");
+-                    }
+-                }
+-            }
+-            String queryUrl = query.toString();
+-            String vnp_SecureHash = hmacSHA512(vnPayConfig.getVnpHashSecret(), hashData.toString());
+-            queryUrl += "&vnp_SecureHash=" + vnp_SecureHash;
+-            return vnPayConfig.getVnpPayUrl() + "?" + queryUrl;
++            String query = buildQuery(vnp_Params, true);
++            String hashData = buildQuery(vnp_Params, false);
++            return vnPayConfig.getVnpPayUrl() + "?" + query + "&vnp_SecureHash=" + hmacSHA512(vnPayConfig.getVnpHashSecret(), hashData);
+         } catch (Exception e) {
+             log.error("Failed to generate VNPay URL", e);
+-            throw new RuntimeException("Failed to generate VNPay URL", e);
++            throw new IllegalStateException("Failed to generate VNPay URL", e);
+         }
+     }
+ 
+-    public boolean verifySignature(Map<String, String> params) {
+-        String vnp_SecureHash = params.get("vnp_SecureHash");
++    /** Kiểm tra vnp_SecureHash. Không sửa map của người gọi. */
++    public boolean verifySignature(Map<String, String> input) {
++        Map<String, String> params = new HashMap<>(input);
++        String received = params.remove("vnp_SecureHash");
+         params.remove("vnp_SecureHashType");
+-        params.remove("vnp_SecureHash");
+-
+-        List<String> fieldNames = new ArrayList<>(params.keySet());
+-        Collections.sort(fieldNames);
+-        StringBuilder hashData = new StringBuilder();
+-
++        if (received == null || received.isBlank()) return false;
+         try {
+-            for (String fieldName : fieldNames) {
+-                String fieldValue = params.get(fieldName);
+-                if (fieldValue != null && fieldValue.length() > 0) {
+-                    hashData.append(fieldName).append("=").append(URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII.toString()));
+-                    if (!fieldName.equals(fieldNames.get(fieldNames.size() - 1))) {
+-                        hashData.append("&");
+-                    }
+-                }
+-            }
+-            String signValue = hmacSHA512(vnPayConfig.getVnpHashSecret(), hashData.toString());
+-            return signValue.equals(vnp_SecureHash);
++            String expected = hmacSHA512(vnPayConfig.getVnpHashSecret(), buildQuery(params, false));
++            return MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII),
++                    received.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.US_ASCII));
+         } catch (Exception e) {
+             log.error("Error verifying VNPay signature", e);
+             return false;
+         }
+     }
+ 
++    /** Ghép tham số theo thứ tự tên tăng dần, bỏ giá trị rỗng (đúng quy tắc ký của VNPay 2.1.0). */
++    private static String buildQuery(Map<String, String> params, boolean encodeName) throws Exception {
++        List<String> names = new ArrayList<>(params.keySet());
++        Collections.sort(names);
++        StringJoiner sj = new StringJoiner("&");
++        for (String name : names) {
++            String value = params.get(name);
++            if (value == null || value.isEmpty()) continue;
++            String n = encodeName ? URLEncoder.encode(name, StandardCharsets.US_ASCII.toString()) : name;
++            sj.add(n + "=" + URLEncoder.encode(value, StandardCharsets.US_ASCII.toString()));
++        }
++        return sj.toString();
++    }
++
+     private String hmacSHA512(String key, String data) throws Exception {
+         if (key == null || data == null) {
+             throw new IllegalArgumentException("Key and data cannot be null");
+         }
+         Mac hmac512 = Mac.getInstance("HmacSHA512");
+-        SecretKeySpec secretKey = new SecretKeySpec(key.getBytes(), "HmacSHA512");
+-        hmac512.init(secretKey);
+-        byte[] result = hmac512.doFinal(data.getBytes());
++        hmac512.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA512"));
++        byte[] result = hmac512.doFinal(data.getBytes(StandardCharsets.UTF_8));
+         StringBuilder sb = new StringBuilder(2 * result.length);
+         for (byte b : result) {
+             sb.append(String.format("%02x", b & 0xff));
+diff -ruN a/renbop-bridal-backend/src/test/java/com/renbobridal/module/payment/service/VNPayPaymentServiceTest.java b/renbop-bridal-backend/src/test/java/com/renbobridal/module/payment/service/VNPayPaymentServiceTest.java
+--- a/renbop-bridal-backend/src/test/java/com/renbobridal/module/payment/service/VNPayPaymentServiceTest.java	1970-01-01 08:00:00.000000000 +0800
++++ b/renbop-bridal-backend/src/test/java/com/renbobridal/module/payment/service/VNPayPaymentServiceTest.java	2026-12-04 01:10:10.806214148 +0700
+@@ -0,0 +1,207 @@
++package com.renbobridal.module.payment.service;
++
++import com.renbobridal.common.exception.AppException;
++import com.renbobridal.common.exception.ErrorCode;
++import com.renbobridal.common.service.EmailService;
++import com.renbobridal.module.auth.entity.User;
++import com.renbobridal.module.order.entity.Order;
++import com.renbobridal.module.order.repository.OrderRepository;
++import com.renbobridal.module.payment.config.VNPayConfig;
++import com.renbobridal.module.payment.entity.Payment;
++import com.renbobridal.module.payment.repository.PaymentRepository;
++import com.renbobridal.module.payment.service.VNPayPaymentService.Outcome;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.extension.ExtendWith;
++import org.mockito.ArgumentCaptor;
++import org.mockito.Mock;
++import org.mockito.junit.jupiter.MockitoExtension;
++import org.mockito.junit.jupiter.MockitoSettings;
++import org.mockito.quality.Strictness;
++
++import java.math.BigDecimal;
++import java.net.URI;
++import java.net.URLDecoder;
++import java.nio.charset.StandardCharsets;
++import java.util.HashMap;
++import java.util.Map;
++import java.util.Optional;
++
++import static org.junit.jupiter.api.Assertions.*;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.Mockito.*;
++
++/** Sửa lần 8 – thanh toán VNPay: số tiền, quyền sở hữu, đối chiếu kết quả, xử lý một lần. */
++@ExtendWith(MockitoExtension.class)
++@MockitoSettings(strictness = Strictness.LENIENT)
++class VNPayPaymentServiceTest {
++
++    @Mock VNPayConfig config;
++    @Mock PaymentRepository paymentRepository;
++    @Mock OrderRepository orderRepository;
++    @Mock EmailService emailService;
++
++    VNPayService vnPayService;
++    VNPayPaymentService service;
++    Order order;
++    Payment payment;
++
++    @BeforeEach
++    void setUp() {
++        when(config.getVnpHashSecret()).thenReturn("SECRET-TEST-8");
++        when(config.getVnpTmnCode()).thenReturn("TESTTMN");
++        when(config.getVnpPayUrl()).thenReturn("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html");
++        when(config.getVnpReturnUrl()).thenReturn("http://localhost:8080/api/payments/vnpay-return");
++        vnPayService = new VNPayService(config);
++        service = new VNPayPaymentService(vnPayService, paymentRepository, orderRepository, emailService);
++
++        User customer = User.builder().id(7L).email("khach@test.vn").build();
++        order = Order.builder().id(48L).customer(customer).status(Order.Status.PENDING).totalAmount(new BigDecimal("5000000.00")).build();
++        payment = Payment.builder().id(301L).order(order).paymentMethod(Payment.PaymentMethod.VN_PAY)
++                .status(Payment.Status.PENDING).amount(order.getTotalAmount()).build();
++        when(orderRepository.findById(48L)).thenReturn(Optional.of(order));
++        when(paymentRepository.findByIdForUpdate(301L)).thenReturn(Optional.of(payment));
++        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> {
++            Payment p = inv.getArgument(0);
++            if (p.getId() == null) p.setId(301L);
++            return p;
++        });
++    }
++
++    /** Lời gọi kết quả có chữ ký hợp lệ – như VNPay gửi về. */
++    private Map<String, String> signedCallback(String txnRef, long amountTimes100, String responseCode) {
++        String url = vnPayService.createPaymentUrl(txnRef, "Thanh toan don hang 48", amountTimes100 / 100, "127.0.0.1");
++        Map<String, String> p = new HashMap<>();
++        for (String kv : URI.create(url).getRawQuery().split("&")) {
++            String[] a = kv.split("=", 2);
++            p.put(a[0], URLDecoder.decode(a[1], StandardCharsets.US_ASCII));
++        }
++        p.remove("vnp_SecureHash");
++        p.put("vnp_ResponseCode", responseCode);
++        p.put("vnp_TransactionStatus", responseCode);
++        p.put("vnp_TransactionNo", "14000001");
++        // ký lại sau khi thêm các trường kết quả, như VNPay ký phản hồi
++        p.put("vnp_SecureHash", sign(p));
++        return p;
++    }
++
++    private String sign(Map<String, String> p) {
++        try {
++            var m = VNPayService.class.getDeclaredMethod("hmacSHA512", String.class, String.class);
++            m.setAccessible(true);
++            var sorted = new java.util.TreeMap<>(p);
++            StringBuilder sb = new StringBuilder();
++            for (var e : sorted.entrySet()) {
++                if (sb.length() > 0) sb.append('&');
++                sb.append(e.getKey()).append('=').append(java.net.URLEncoder.encode(e.getValue(), StandardCharsets.US_ASCII));
++            }
++            return (String) m.invoke(vnPayService, "SECRET-TEST-8", sb.toString());
++        } catch (Exception e) { throw new RuntimeException(e); }
++    }
++
++    @Test
++    @DisplayName("Tạo URL: số tiền lấy từ đơn trong CSDL, vnp_TxnRef = mã bản ghi thanh toán")
++    void createUrl_usesOrderTotal() {
++        String url = service.createPaymentUrl(48L, 7L, "127.0.0.1");
++        assertTrue(url.contains("vnp_Amount=500000000"), url);
++        assertTrue(url.contains("vnp_TxnRef=301"), url);
++        ArgumentCaptor<Payment> c = ArgumentCaptor.forClass(Payment.class);
++        verify(paymentRepository).save(c.capture());
++        assertEquals(Payment.PaymentMethod.VN_PAY, c.getValue().getPaymentMethod());
++        assertEquals(0, new BigDecimal("5000000").compareTo(c.getValue().getAmount()));
++    }
++
++    @Test
++    @DisplayName("Tạo URL cho đơn của người khác → 403")
++    void createUrl_notOwner_forbidden() {
++        AppException ex = assertThrows(AppException.class, () -> service.createPaymentUrl(48L, 99L, "127.0.0.1"));
++        assertEquals(ErrorCode.FORBIDDEN, ex.getErrorCode());
++        verify(paymentRepository, never()).save(any());
++    }
++
++    @Test
++    @DisplayName("Tạo URL cho đơn không còn PENDING → không cho thanh toán")
++    void createUrl_cancelledOrder_rejected() {
++        order.setStatus(Order.Status.CANCELLED);
++        AppException ex = assertThrows(AppException.class, () -> service.createPaymentUrl(48L, 7L, "127.0.0.1"));
++        assertEquals(ErrorCode.ORDER_NOT_PAYABLE, ex.getErrorCode());
++    }
++
++    @Test
++    @DisplayName("Kết quả thành công, đúng số tiền → đơn IN_PROGRESS, thanh toán COMPLETED")
++    void result_success_updatesOrder() {
++        var r = service.handleResult(signedCallback("301", 500000000L, "00"));
++        assertEquals(Outcome.SUCCESS, r.outcome());
++        assertEquals(Order.Status.IN_PROGRESS, order.getStatus());
++        assertEquals(Payment.Status.COMPLETED, payment.getStatus());
++        assertEquals("14000001", payment.getTransactionId());
++    }
++
++    @Test
++    @DisplayName("Số tiền thanh toán khác tổng đơn (1.000 đ cho đơn 5 triệu) → không cập nhật đơn")
++    void result_wrongAmount_rejected() {
++        var r = service.handleResult(signedCallback("301", 100000L, "00"));
++        assertEquals(Outcome.INVALID_AMOUNT, r.outcome());
++        assertEquals(Order.Status.PENDING, order.getStatus());
++        assertEquals(Payment.Status.PENDING, payment.getStatus());
++    }
++
++    @Test
++    @DisplayName("Sai chữ ký → từ chối")
++    void result_badSignature_rejected() {
++        Map<String, String> p = signedCallback("301", 500000000L, "00");
++        p.put("vnp_SecureHash", "ab" + p.get("vnp_SecureHash").substring(2));
++        assertEquals(Outcome.INVALID_SIGNATURE, service.handleResult(p).outcome());
++        assertEquals(Order.Status.PENDING, order.getStatus());
++    }
++
++    @Test
++    @DisplayName("Gửi lại cùng kết quả (Return URL + IPN) → chỉ xử lý một lần")
++    void result_replay_processedOnce() {
++        Map<String, String> p = signedCallback("301", 500000000L, "00");
++        assertEquals(Outcome.SUCCESS, service.handleResult(p).outcome());
++        var second = service.handleResult(p);
++        assertEquals(Outcome.ALREADY_CONFIRMED, second.outcome());
++        assertTrue(second.paid());
++        verify(orderRepository, times(1)).save(order);
++        verify(emailService, times(1)).sendOrderConfirmationEmail(any(), any(), any());
++    }
++
++    @Test
++    @DisplayName("Đã nhận tiền nhưng đơn đã huỷ → giữ nguyên CANCELLED, báo cần hoàn tiền")
++    void result_cancelledOrder_keepsStatus() {
++        order.setStatus(Order.Status.CANCELLED);
++        var r = service.handleResult(signedCallback("301", 500000000L, "00"));
++        assertEquals(Outcome.ORDER_NOT_PAYABLE, r.outcome());
++        assertEquals(Order.Status.CANCELLED, order.getStatus());
++        assertEquals(Payment.Status.COMPLETED, payment.getStatus());
++    }
++
++    @Test
++    @DisplayName("Đơn đã huỷ: IPN xử lý trước, Return URL đến sau vẫn không báo thanh toán thành công")
++    void result_cancelledOrder_replayNotReportedAsPaid() {
++        order.setStatus(Order.Status.CANCELLED);
++        Map<String, String> p = signedCallback("301", 500000000L, "00");
++        service.handleResult(p);
++        var second = service.handleResult(p);
++        assertEquals(Outcome.ALREADY_CONFIRMED, second.outcome());
++        assertFalse(second.paid());
++    }
++
++    @Test
++    @DisplayName("Khách huỷ giao dịch (mã 24) → thanh toán FAILED, đơn vẫn PENDING")
++    void result_userCancelled_failed() {
++        var r = service.handleResult(signedCallback("301", 500000000L, "24"));
++        assertEquals(Outcome.FAILED, r.outcome());
++        assertEquals(Payment.Status.FAILED, payment.getStatus());
++        assertEquals(Order.Status.PENDING, order.getStatus());
++    }
++
++    @Test
++    @DisplayName("Mã giao dịch không tồn tại → NOT_FOUND")
++    void result_unknownTxn_notFound() {
++        when(paymentRepository.findByIdForUpdate(999L)).thenReturn(Optional.empty());
++        assertEquals(Outcome.NOT_FOUND, service.handleResult(signedCallback("999", 500000000L, "00")).outcome());
++    }
++}
+diff -ruN a/renbop-bridal-backend/src/test/java/com/renbobridal/module/payment/service/VNPayServiceTest.java b/renbop-bridal-backend/src/test/java/com/renbobridal/module/payment/service/VNPayServiceTest.java
+--- a/renbop-bridal-backend/src/test/java/com/renbobridal/module/payment/service/VNPayServiceTest.java	2026-12-04 01:10:10.782857108 +0700
++++ b/renbop-bridal-backend/src/test/java/com/renbobridal/module/payment/service/VNPayServiceTest.java	2026-12-04 01:10:10.806192480 +0700
+@@ -12,6 +12,7 @@
+ import java.nio.charset.StandardCharsets;
+ import java.util.HashMap;
+ import java.util.Map;
++import java.util.TimeZone;
+ 
+ import static org.junit.jupiter.api.Assertions.*;
+ import static org.mockito.Mockito.when;
+@@ -70,4 +71,37 @@
+         // Assert
+         assertFalse(result, "Signature should be invalid");
+     }
++
++    @Test
++    void createPaymentUrl_UsesVietnamTime_EvenWhenJvmIsUtc() {
++        // Sửa lần 8: trước đây vnp_CreateDate theo múi giờ JVM → lệch 7 giờ trên máy chủ UTC
++        when(vnPayConfig.getVnpTmnCode()).thenReturn("TESTTMN");
++        when(vnPayConfig.getVnpPayUrl()).thenReturn("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html");
++        when(vnPayConfig.getVnpReturnUrl()).thenReturn("http://localhost:8080/api/payments/vnpay-return");
++        TimeZone old = TimeZone.getDefault();
++        try {
++            TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
++            String url = vnPayService.createPaymentUrl("301", "Thanh toan don hang 48", 5_000_000L, "127.0.0.1");
++            String created = url.replaceAll(".*vnp_CreateDate=(\\d{14}).*", "$1");
++            java.time.LocalDateTime vnNow = java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
++            java.time.LocalDateTime got = java.time.LocalDateTime.parse(created, java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
++            assertTrue(Math.abs(java.time.Duration.between(got, vnNow).toMinutes()) < 2, "vnp_CreateDate phải theo giờ Việt Nam: " + created);
++            assertTrue(url.contains("vnp_Amount=500000000"));
++        } finally {
++            TimeZone.setDefault(old);
++        }
++    }
++
++    @Test
++    void verifySignature_DoesNotModifyCallerMap_AndAcceptsUppercaseHash() throws Exception {
++        Map<String, String> params = new HashMap<>();
++        params.put("vnp_Amount", "1000000");
++        params.put("vnp_TxnRef", "301");
++        java.lang.reflect.Method h = VNPayService.class.getDeclaredMethod("hmacSHA512", String.class, String.class);
++        h.setAccessible(true);
++        String hash = (String) h.invoke(vnPayService, "SECRETKEY1234567890", "vnp_Amount=1000000&vnp_TxnRef=301");
++        params.put("vnp_SecureHash", hash.toUpperCase());
++        assertTrue(vnPayService.verifySignature(params));
++        assertTrue(params.containsKey("vnp_SecureHash"), "Không được xoá khoá trong map của người gọi");
++    }
+ }

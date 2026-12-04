@@ -10,14 +10,13 @@ Báo cáo `BaoCao_BTL_KiemThu_RenbopBridal.docx` (181 trang) đã đủ nội du
 
 | Tìm | Thay bằng | Số chỗ | Vị trí |
 |---|---|---|---|
-| `[Họ tên giảng viên]` | Họ tên giảng viên | 2 | Bìa chính, bìa phụ |
+| `[Họ tên giảng viên]` | Họ tên giảng viên (vd. ThS. …) | 2 | Bìa chính (bảng thông tin), bìa phụ |
 | `[Mã lớp học phần]` | Mã lớp học phần | 1 | Bìa chính |
-| `Nhóm [số nhóm]` | Ví dụ: Nhóm 5 | 1 | Bìa chính |
-| `[Họ tên]`, `[Lớp]`, `[MSV]` | Thông tin của từng người | 4 dòng | Bìa phụ (bảng sinh viên) |
-| `[MSV]`, `[Họ tên]` | Thông tin của từng người | 4 dòng | Bảng "Mức độ đóng góp" |
+| `[Số nhóm]` | Số nhóm, ví dụ 05 | 1 | Bìa chính |
+| `[Họ tên]`, `[MSV]` | Thông tin của từng người | 4 dòng mỗi bảng | Bìa phụ (bảng sinh viên), bảng "Mức độ đóng góp" (cuối phần nội dung, trước Tài liệu tham khảo) |
 | `[Thành viên 1]` … `[Thành viên 4]` | Họ tên | Mỗi tên 2 chỗ | Bảng 2.1.6 Phân công, Bảng phân công trình bày |
 
-Thứ tự thành viên 1–4 phải **giống nhau ở cả 3 bảng**: bìa phụ, mức độ đóng góp, phân công.
+Thứ tự thành viên 1–4 phải **giống nhau ở mọi bảng**: bìa phụ, mức độ đóng góp, phân công. Nếu cần ghi thời gian khác, sửa dòng "Hà Nội – 12/2026" ở bìa chính.
 
 ### A2. Kiểm tra lại phân công và % đóng góp
 
@@ -80,11 +79,14 @@ Gửi cho mình là đủ: mình sẽ phân tích ca Fail (lỗi hệ thống ha
 
 ## C. Nên làm: chạy CI trên GitHub Actions
 
-Tệp workflow đã đặt sẵn ở `.github/workflows/playwright-e2e.yml`. Mỗi lần push, nó tự chạy JUnit, ESLint và 78 ca Playwright (bộ v4).
+Tệp workflow nằm ở `ban-sua-loi/playwright-e2e.yml`. Mình không ghi được vào thư mục `.github` (thư mục được bảo vệ), nên bạn cần tự chép nó sang. Sau đó mỗi lần push, workflow tự chạy JUnit, ESLint và 78 ca Playwright (bộ v4).
 
 ```bash
 cd ~/Desktop/TTCN
-git push origin main          # hoặc tên nhánh chính của nhóm
+mkdir -p .github/workflows && cp ban-sua-loi/playwright-e2e.yml .github/workflows/
+cd renbop-bridal && npm install && cd ..        # cập nhật package-lock.json (CI dùng npm ci)
+git add -A && git commit -m "CI: JUnit + ESLint + Playwright v4"
+git push origin main                            # kho: github.com/Duzcc/RenBop-Bridal---TTCN
 ```
 
 Rồi mở tab **Actions** của kho trên GitHub.
