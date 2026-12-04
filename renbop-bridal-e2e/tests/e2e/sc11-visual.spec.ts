@@ -12,6 +12,8 @@ test.describe('SC11 - Hồi quy giao diện bằng ảnh chụp @SC11', () => {
   test('TC52 - Giao diện trang đăng nhập không đổi so với ảnh chuẩn', async ({ page }) => {
     await page.goto('/login');
     await page.locator('#login-submit').waitFor();
+    // Chỉ dùng khi trình diễn (scripts/demo.sh, phần TV3): cố ý làm hỏng phông chữ toàn trang (mô phỏng lỗi tải phông) để thấy so sánh ảnh bắt được thay đổi giao diện
+    if (process.env.DEMO_BREAK_UI) await page.addStyleTag({ content: '*{font-family:"Courier New",monospace !important}' });
     await expect(page).toHaveScreenshot('login.png', { fullPage: true, maxDiffPixelRatio: 0.01 });
     actual('Ảnh chụp toàn trang /login khớp ảnh chuẩn (lệch ≤ 1% điểm ảnh)');
   });

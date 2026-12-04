@@ -5,6 +5,7 @@ import { ACCOUNTS, ENV } from '../../fixtures/env';
 import { paceAuthCalls, authHeaders } from '../../fixtures/api';
 import { getOtp } from '../../fixtures/db';
 import { clearLoginKeys, getKey } from '../../fixtures/redis';
+const OTP_WRONG = 'Mã xác thực không đúng';
 
 /** SC02 – Đăng nhập, xác thực 2 lớp và đăng xuất (giao diện) */
 test.describe('SC02 - Đăng nhập @SC02', () => {
@@ -99,14 +100,17 @@ test.describe('SC02 - Đăng nhập @SC02', () => {
     const wrong = real === '000000' ? '111111' : '000000';
     const verify = await login.submitOtp(wrong);
 
-    expect(verify.status()).toBeGreaterThanOrEqual(400);
-    expect(verify.status()).toBeLessThan(500);
+    const vbody = await verify.json().catch(() => ({}));
+    // v5 (BR21, BUG-06): thông điệp phải nói đúng lỗi OTP, không phải lỗi mật khẩu
+    expect(verify.status()).toBe(401);
+    expect(vbody.message).toBe(OTP_WRONG);
+    await expect(page.getByText(OTP_WRONG)).toBeVisible();
     await expect(login.otp).toBeVisible();
     await expect(page).not.toHaveURL(/\/admin/);
     // Không có phiên: /auth/refresh không có cookie hợp lệ
     const refresh = await page.request.post(`${ENV.apiUrl}/api/auth/refresh`);
     expect(refresh.status()).toBe(401);
-    actual(`OTP sai → HTTP ${verify.status()}; vẫn ở màn OTP; /api/auth/refresh → HTTP ${refresh.status()} (không có phiên)`);
+    actual(`OTP sai → HTTP ${verify.status()} "${vbody.message}"; giao diện hiển thị thông điệp này, vẫn ở màn OTP; /api/auth/refresh → HTTP ${refresh.status()} (không có phiên)`);
   });
 
   test('TC15 - Đăng xuất', async ({ page }) => {

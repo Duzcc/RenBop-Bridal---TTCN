@@ -61,6 +61,32 @@ Lần đầu, 3 ca so sánh ảnh (TC52–TC54) báo thiếu ảnh chuẩn cho d
 `CHROME=1 npx playwright test sc11 --project=e2e-chrome --update-snapshots` rồi chạy lại.
 Nhóm API (`--project=api`) không dùng trình duyệt nên không đổi.
 
+### 3.0b. Trang tổng hợp kết quả (bảng + biểu đồ) cho báo cáo
+
+Sau mỗi lần chạy:
+
+```bash
+npm run dashboard
+```
+
+Lệnh tạo `results/dashboard.html` (mở bằng trình duyệt) và các ảnh `results/charts/*.png` để chèn Word:
+01 tổng quan, 02 theo kịch bản, 03 theo trình duyệt, 04 ca chạy lâu nhất, 05 bảng thống kê, 06 nhận xét, 07 chi tiết.
+Thêm nhãn môi trường: `node scripts/dashboard.mjs --png --env "macOS · Google Chrome" --title "Lượt 9"`.
+
+### 3.0c. Allure Report (biểu đồ, phân loại lỗi, lịch sử xu hướng)
+
+Cần Java (dùng chung JDK 21 của backend). Sau khi `npm install`:
+
+```bash
+npm run test:fast              # hoặc npm test / npm run test:chrome – kết quả Allure ghi vào allure-results/
+npm run test:rate-limit        # (tuỳ chọn) gộp thêm 2 ca @rate-limit vào cùng báo cáo
+npm run allure:report          # sinh allure-report/ (giữ lịch sử để vẽ xu hướng qua các lần chạy)
+npm run allure:open            # mở báo cáo trên trình duyệt
+```
+
+Trang Categories phân loại lỗi theo đề bài: lỗi môi trường – Blocked, ảnh khác ảnh chuẩn, vi phạm truy cập,
+Fail, Broken, Not run. Một tệp duy nhất để gửi kèm: `node scripts/allure-report.mjs --single` → `allure-report-single/index.html`.
+
 ### 3.1. Chạy nhanh (v4) – khoảng 2–3 phút thay vì khoảng 12 phút
 
 Phần lớn thời gian của `npx playwright test` là **chờ hạn mức 5 lần đăng nhập/phút** (backend chỉ tính theo IP thật).
@@ -80,6 +106,16 @@ npm run test:rate-limit
 Biến môi trường: `RATE_PROFILE=relaxed`, `EVIDENCE=failures`, `WORKERS=n` (không khuyến nghị >1: các ca dùng chung tài khoản khách hàng nên giỏ hàng bị ghi chồng).
 
 Sau mỗi lần chạy, sao chép `playwright-report/`, `test-results/`, `results/` vào `evidence/run-<ngày>-<lần>/` để lưu minh chứng.
+
+### 3.2. Script chạy một lệnh (macOS)
+
+| Lệnh | Việc làm | Minh chứng |
+|---|---|---|
+| `bash scripts/run-mac.sh` | Tải đủ tệp từ iCloud, cài gói + trình duyệt, build backend, chạy 4 lượt: Chromium + API, Google Chrome, Firefox + WebKit, nhóm `@rate-limit`; dashboard + Allure (20–30 phút) | `../evidence/run-11-macos/` |
+| `bash scripts/thu-cong.sh [nhãn]` | Build và khởi động backend (ngưỡng nới) để chạy bộ Postman `../kiem-thu-thu-cong/Renbop_API_thu_cong.postman_collection.json`; chạy kế hoạch tải JMeter `Renbop_tai_API.jmx` (cần lệnh `jmeter`) | `../evidence/thu-cong-postman-jmeter/` |
+| `bash scripts/demo.sh` | Trình diễn: khởi động hệ thống, chạy có giao diện 5 ca TC01, TC20, TC32–TC34 (chậm 0,4 s/thao tác), chạy 37 ca API, mở báo cáo HTML; dừng chờ Enter giữa các phần | `../evidence/demo/` |
+
+Cần trước: Node.js ≥ 20 (`nvm use 22`), Java 21, PostgreSQL và Redis đang chạy. Biến `DEMO_SLOWMO=<ms>` làm chậm từng thao tác cho mọi lệnh `npx playwright test`.
 
 ## 4. Bộ test tự làm gì trước khi chạy (`fixtures/global-setup.ts`)
 

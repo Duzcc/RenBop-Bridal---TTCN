@@ -1,3 +1,4 @@
+import os from 'node:os';
 import { defineConfig, devices } from '@playwright/test';
 import 'dotenv/config';
 
@@ -38,6 +39,28 @@ export default defineConfig({
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
     ['junit', { outputFile: 'results/junit.xml' }],
     ['json', { outputFile: 'results/results.json' }],
+    // Allure Report: biểu đồ, nhóm theo kịch bản, dòng thời gian, lịch sử xu hướng (xem README mục 3.0c)
+    ['allure-playwright', {
+      resultsDir: 'allure-results',
+      detail: true,          // ghi từng bước thao tác Playwright vào báo cáo
+      suiteTitle: true,
+      environmentInfo: {
+        'Hệ điều hành': `${os.type()} ${os.release()} (${os.arch()})`,
+        'Node.js': process.version,
+        'Hệ thống cần kiểm thử': `${BASE_URL} · API ${API_URL}`,
+        'Cấu hình tần suất': relaxed ? 'relaxed (ngưỡng nới, bỏ nhóm @rate-limit)' : 'production (5 đăng nhập/phút)',
+        'Trình duyệt E2E': process.env.CHROME === '1' ? 'Google Chrome (channel chrome)' : process.env.CROSS_BROWSER === '1' ? 'Firefox, WebKit' : 'Chromium (Playwright)',
+      },
+      // Phân loại lỗi theo hướng dẫn BTL: tách lỗi môi trường (Blocked) khỏi lỗi kết quả (Fail)
+      categories: [
+        { name: 'Lỗi môi trường – Blocked', messageRegex: '[\\s\\S]*(tsconfig|ECANCELED|ECONNREFUSED|ERR_CONNECTION_REFUSED|Backend chưa sẵn sàng|Executable doesn.t exist)[\\s\\S]*', matchedStatuses: ['failed', 'broken'] },
+        { name: 'Ảnh giao diện khác ảnh chuẩn', messageRegex: '[\\s\\S]*(Screenshot comparison failed|toHaveScreenshot)[\\s\\S]*', matchedStatuses: ['failed'] },
+        { name: 'Vi phạm khả năng truy cập (axe-core)', messageRegex: '[\\s\\S]*(vi phạm|violations)[\\s\\S]*', matchedStatuses: ['failed'] },
+        { name: 'Kết quả thực tế khác mong đợi – Fail', matchedStatuses: ['failed'] },
+        { name: 'Lỗi bất ngờ trong kịch bản – Broken', matchedStatuses: ['broken'] },
+        { name: 'Không chạy – Not run', matchedStatuses: ['skipped'] },
+      ],
+    }],
   ],
   use: {
     baseURL: BASE_URL,
@@ -48,6 +71,12 @@ export default defineConfig({
     screenshot: evidenceAll ? 'on' : 'only-on-failure',
     video: 'retain-on-failure',
     actionTimeout: 15_000,
+    // DEMO_SLOWMO=400: chạy chậm từng thao tác khi trình diễn (scripts/demo.sh)
+    launchOptions: { slowMo: Number(process.env.DEMO_SLOWMO || 0) },
+    // KB-03: Service Worker chế độ dev của vite-plugin-pwa (devOptions.enabled) cài lại precache mỗi lần tải trang
+    // và đón các điều hướng → page.goto đôi khi bị huỷ (net::ERR_ABORTED), và page.route không chặn được yêu cầu
+    // do Service Worker xử lý. Service Worker không thuộc phạm vi kiểm thử nên chặn cho mọi ca.
+    serviceWorkers: 'block',
   },
   projects: [
     { name: 'setup', testMatch: /auth\.setup\.ts/, testDir: './fixtures' },

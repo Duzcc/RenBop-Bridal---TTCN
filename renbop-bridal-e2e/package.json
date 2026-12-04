@@ -8,12 +8,15 @@
     "test:api": "playwright test --project=api",
     "test:ui": "playwright test --project=e2e-chromium",
     "test:fast": "cross-env RATE_PROFILE=relaxed EVIDENCE=failures playwright test",
-    "test:rate-limit": "playwright test --grep @rate-limit",
+    "test:rate-limit": "cross-env KEEP_ALLURE=1 playwright test --grep @rate-limit",
     "test:chrome": "cross-env CHROME=1 playwright test --project=e2e-chrome",
     "test:chrome:headed": "cross-env CHROME=1 playwright test --project=e2e-chrome --headed",
     "test:cross": "cross-env CROSS_BROWSER=1 playwright test --project=e2e-firefox --project=e2e-webkit",
     "report": "playwright show-report",
-    "summary": "node scripts/summary.mjs"
+    "summary": "node scripts/summary.mjs",
+    "dashboard": "node scripts/dashboard.mjs --png",
+    "allure:report": "node scripts/allure-report.mjs",
+    "allure:open": "allure open allure-report"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",
@@ -22,6 +25,8 @@
     "@types/pg": "^8.11.10",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
+    "allure-commandline": "^2.46.2",
+    "allure-playwright": "^3.15.0",
     "bcryptjs": "^2.4.3",
     "cross-env": "^7.0.3",
     "dotenv": "^17.2.0",

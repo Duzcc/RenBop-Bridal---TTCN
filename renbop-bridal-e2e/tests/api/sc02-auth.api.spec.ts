@@ -81,6 +81,7 @@ test.describe('SC02 - Đăng nhập (API) @SC02', () => {
 
   // ── Bổ sung ở bản cải tiến v2 ───────────────────────────────────────────
   test('TC42 - OTP đúng nhưng đã hết hạn (quá 5 phút)', async ({ request }) => {
+    await paceAuthCalls();
     const login = await request.post('/api/auth/login', { data: ACCOUNTS.admin, headers: await authHeaders() });
     const tempToken = (await login.json()).data.tempToken;
     const otp = await getOtp(ACCOUNTS.admin.email);
@@ -90,7 +91,7 @@ test.describe('SC02 - Đăng nhập (API) @SC02', () => {
     const body = await v.json();
     actual(`OTP đúng (${otp.length} chữ số) nhưng hết hạn → HTTP ${v.status()} "${body.message}"; accessToken: ${body.data?.accessToken ? 'có' : 'không'}`);
     expect(v.status()).toBe(401);
-    expect(body.message).toBe('Token không hợp lệ hoặc đã hết hạn');
+    expect(body.message).toBe('Mã xác thực đã hết hạn, vui lòng đăng nhập lại'); // v5: BR21
     expect(body.data?.accessToken).toBeFalsy();
   });
 });

@@ -14,6 +14,12 @@ import { clearLoginKeys } from './redis';
  *  4. Xoá khoá Redis login_* để không còn tài khoản bị khoá từ lần chạy trước.
  */
 export default async function globalSetup() {
+  // Allure: mỗi lần chạy bắt đầu với thư mục kết quả sạch (giữ lịch sử xu hướng);
+  // KEEP_ALLURE=1 để gộp nhiều lần chạy vào một báo cáo (vd. test:fast rồi test:rate-limit)
+  const allureDir = path.resolve(__dirname, '..', 'allure-results');
+  if (process.env.KEEP_ALLURE !== '1' && fs.existsSync(allureDir)) {
+    for (const f of fs.readdirSync(allureDir)) if (f !== 'history') fs.rmSync(path.join(allureDir, f), { recursive: true, force: true });
+  }
   const ctx = await request.newContext();
   // Chỉ cần backend phản hồi HTTP. Ở bản gốc, /actuator/health yêu cầu đăng nhập (401) và báo DOWN (503)
   // khi chưa cấu hình SMTP, nên không bắt buộc phải là 200.
@@ -36,6 +42,13 @@ export default async function globalSetup() {
     console.log('[global-setup] Chế độ chạy nhanh: backend đã nới ngưỡng tần suất.');
   }
   await ctx.dispose();
+
+  // v5 (TC79, BR22): ghi lại trạng thái tài khoản do bản dựng tự tạo, TRƯỚC khi global-setup chỉnh sửa
+  const seedRows = await query('SELECT email, role, is_verified FROM users WHERE email = ANY($1)',
+    [[ACCOUNTS.admin.email, ACCOUNTS.staff.email, ACCOUNTS.customer.email]]);
+  fs.mkdirSync(path.resolve(__dirname, '..', 'results'), { recursive: true });
+  fs.writeFileSync(path.resolve(__dirname, '..', 'results', 'seed-check.json'),
+    JSON.stringify({ checkedAt: new Date().toISOString(), rows: seedRows }, null, 2));
 
   // Tài khoản admin
   const admin = await query('SELECT id FROM users WHERE email = $1', [ACCOUNTS.admin.email]);
