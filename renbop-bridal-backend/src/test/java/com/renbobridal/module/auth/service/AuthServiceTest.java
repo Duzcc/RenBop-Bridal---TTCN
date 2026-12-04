@@ -208,4 +208,35 @@ class AuthServiceTest {
 
         assertEquals("access", res.getAccessToken());
     }
+
+    // ── v5 (sửa lần 4): thông điệp riêng cho OTP – BUG-06, BR21 ───────────────────────
+
+    private User adminWithOtp(String code, java.time.Instant expiry) {
+        User u = User.builder().id(3L).email("admin@renbop.com").password("enc").role(User.Role.ADMIN).isVerified(true).build();
+        u.setTwoFactorCode(code); u.setTwoFactorExpiry(expiry);
+        return u;
+    }
+
+    @Test
+    void verify2Fa_WrongCode_ReturnsInvalidOtp_BUG06() {
+        com.renbobridal.module.auth.dto.Verify2FaRequest req = new com.renbobridal.module.auth.dto.Verify2FaRequest();
+        req.setTempToken("temp"); req.setCode("000000");
+        when(jwtUtil.isTempToken("temp")).thenReturn(true);
+        when(jwtUtil.getUserIdFromToken("temp")).thenReturn(3L);
+        when(userRepository.findById(3L)).thenReturn(Optional.of(adminWithOtp("123456", java.time.Instant.now().plusSeconds(120))));
+        AppException ex = assertThrows(AppException.class, () -> authService.verify2Fa(req));
+        assertEquals(ErrorCode.INVALID_OTP, ex.getErrorCode());
+        assertEquals("Mã xác thực không đúng", ex.getErrorCode().getMessage());
+    }
+
+    @Test
+    void verify2Fa_ExpiredCode_ReturnsOtpExpired_BUG06() {
+        com.renbobridal.module.auth.dto.Verify2FaRequest req = new com.renbobridal.module.auth.dto.Verify2FaRequest();
+        req.setTempToken("temp"); req.setCode("123456");
+        when(jwtUtil.isTempToken("temp")).thenReturn(true);
+        when(jwtUtil.getUserIdFromToken("temp")).thenReturn(3L);
+        when(userRepository.findById(3L)).thenReturn(Optional.of(adminWithOtp("123456", java.time.Instant.now().minusSeconds(60))));
+        AppException ex = assertThrows(AppException.class, () -> authService.verify2Fa(req));
+        assertEquals(ErrorCode.OTP_EXPIRED, ex.getErrorCode());
+    }
 }

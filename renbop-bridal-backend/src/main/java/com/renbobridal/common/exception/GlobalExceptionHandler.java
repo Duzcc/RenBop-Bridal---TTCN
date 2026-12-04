@@ -14,6 +14,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 
 import java.util.stream.Collectors;
 
@@ -84,6 +87,38 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(ApiResponse.error("Thiếu header bắt buộc: " + ex.getHeaderName(), "MISSING_HEADER"));
+    }
+
+    /**
+     * Sửa lần 9: gọi sai phương thức HTTP (ví dụ GET vào API chỉ nhận POST) trước đây rơi xuống
+     * handleGeneric → 500 "Lỗi hệ thống" kèm stack trace trong log. Đúng chuẩn HTTP là 405 kèm header Allow.
+     */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
+        log.warn("[MethodNotAllowed] {} không được hỗ trợ, cho phép: {}", ex.getMethod(), ex.getSupportedHttpMethods());
+        ResponseEntity.BodyBuilder b = ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED);
+        if (ex.getSupportedHttpMethods() != null && !ex.getSupportedHttpMethods().isEmpty()) {
+            b.allow(ex.getSupportedHttpMethods().toArray(new org.springframework.http.HttpMethod[0]));
+        }
+        return b.body(ApiResponse.error("Phương thức " + ex.getMethod() + " không được hỗ trợ cho API này.", "METHOD_NOT_ALLOWED"));
+    }
+
+    /** Sửa lần 9: thiếu tham số bắt buộc trên URL (ví dụ ?orderId=) → 400 thay vì 500. */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMissingParameter(MissingServletRequestParameterException ex) {
+        log.warn("[MissingParameter] {}", ex.getParameterName());
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error("Thiếu tham số bắt buộc: " + ex.getParameterName(), "MISSING_PARAMETER"));
+    }
+
+    /** Sửa lần 9: gửi sai Content-Type (ví dụ text/plain vào API nhận JSON) → 415 thay vì 500. */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException ex) {
+        log.warn("[UnsupportedMediaType] {}", ex.getContentType());
+        return ResponseEntity
+                .status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .body(ApiResponse.error("Định dạng nội dung " + ex.getContentType() + " không được hỗ trợ, hãy gửi application/json.", "UNSUPPORTED_MEDIA_TYPE"));
     }
 
     @ExceptionHandler(Exception.class)

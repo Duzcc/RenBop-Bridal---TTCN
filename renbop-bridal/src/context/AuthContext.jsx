@@ -28,6 +28,12 @@ export const AuthProvider = ({ children }) => {
 
     // ── Restore session on mount ──
     const fetchCurrentUser = async () => {
+        // Every login path stores CURRENT_USER and logout clears it; without it there is no
+        // refresh cookie worth trying, and the call would only log a 401 in the console
+        if (!localStorage.getItem(STORAGE_KEYS.CURRENT_USER)) {
+            setLoading(false);
+            return;
+        }
         try {
             // Tải lại trang (F5): gọi thẳng /auth/refresh để lấy access token mới bằng Cookie
             const response = await apiClient('/auth/refresh', { method: 'POST' });

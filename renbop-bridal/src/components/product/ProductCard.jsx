@@ -122,7 +122,7 @@ const ProductCard = ({ product }) => {
                 )}
 
                 <div className="mt-2.5 flex items-center justify-center gap-2.5">
-                    <span className="font-sans text-sm text-[var(--gold)] font-semibold tracking-wide">
+                    <span className="font-sans text-sm text-[var(--gold-ink)] font-semibold tracking-wide">
                         {formatVND(displayPrice)}
                     </span>
                     {originalPrice && (

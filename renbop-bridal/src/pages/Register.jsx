@@ -42,7 +42,7 @@ const Register = () => {
         if (!form.email) errs.email = 'Vui lòng nhập email';
         else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = 'Email không hợp lệ';
         if (!form.password) errs.password = 'Vui lòng nhập mật khẩu';
-        else if (validatePassword(form.password).length > 0) errs.password = 'Mật khẩu chưa đủ mạnh';
+        else if (validatePassword(form.password).length > 0) errs.password = validatePassword(form.password).join('. ');
         if (!form.confirmPassword) errs.confirmPassword = 'Vui lòng xác nhận mật khẩu';
         else if (form.password !== form.confirmPassword) errs.confirmPassword = 'Mật khẩu không khớp';
         setErrors(errs);

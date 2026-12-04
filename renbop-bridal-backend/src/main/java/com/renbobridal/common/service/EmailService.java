@@ -5,11 +5,8 @@ import com.renbobridal.module.order.entity.OrderItem;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
-import jakarta.mail.internet.MimeMessage;
 import java.text.NumberFormat;
 import java.util.Locale;
 
@@ -18,10 +15,7 @@ import java.util.Locale;
 @Slf4j
 public class EmailService {
 
-    private final JavaMailSender javaMailSender;
-
-    @Value("${spring.mail.username}")
-    private String fromEmail;
+    private final MailDispatcher mailDispatcher;
 
     @Value("${app.frontend.url}")
     private String frontendUrl;
@@ -137,18 +131,8 @@ public class EmailService {
     }
 
     private void sendHtmlEmail(String to, String subject, String htmlBody) {
-        try {
-            MimeMessage message = javaMailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(fromEmail, "Renbo Bridal");
-            helper.setTo(to);
-            helper.setSubject(subject);
-            helper.setText(htmlBody, true); // true = isHtml
-            javaMailSender.send(message);
-            log.info("[EMAIL] Sent '{}' to {}", subject, to);
-        } catch (Exception e) {
-            log.error("[EMAIL] Failed to send '{}' to {}: {}", subject, to, e.getMessage());
-        }
+        // PERF-02: nội dung đã dựng xong trong giao dịch hiện tại; việc gửi chạy nền, không chặn yêu cầu HTTP
+        mailDispatcher.send(to, subject, htmlBody);
     }
 
     /**

@@ -56,12 +56,12 @@ const FeaturedCollectionsLuxury = () => {
                     style={{ borderBottom: '1px solid rgba(13,31,26,0.08)' }}
                 >
                     <div>
-                        <span className="cinzel block text-[10px] tracking-[0.3em] uppercase mb-4" style={{ color: 'var(--gold)' }}>
+                        <span className="cinzel block text-[10px] tracking-[0.3em] uppercase mb-4" style={{ color: 'var(--gold-ink)' }}>
                             Tuyển Chọn Độc Quyền
                         </span>
                         <h2 className="font-serif leading-tight" style={{ color: 'var(--forest)', fontFamily: 'EB Garamond, serif', fontWeight: 400 }}>
                             Khám Phá<br />
-                            <em style={{ color: 'var(--gold)', fontStyle: 'italic' }}>Bộ Sưu Tập Váy Cưới</em>
+                            <em style={{ color: 'var(--gold-ink)', fontStyle: 'italic' }}>Bộ Sưu Tập Váy Cưới</em>
                         </h2>
                     </div>
                     <p className="max-w-xs text-sm leading-relaxed mt-4 md:mt-0 md:text-right" style={{ color: 'var(--bark)', fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>

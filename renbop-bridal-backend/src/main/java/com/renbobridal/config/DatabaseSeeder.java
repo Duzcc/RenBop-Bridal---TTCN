@@ -133,10 +133,24 @@ public class DatabaseSeeder implements CommandLineRunner {
                     .fullName(fullName)
                     .phone("09" + String.format("%08d", rand.nextInt(100000000)))
                     .role(User.Role.CUSTOMER)
+                    .isVerified(true) // BUG-03: tài khoản do hệ thống tạo đã xác thực sẵn
                     .build();
             customers.add(userRepository.save(customer));
         }
         log.info("[SEEDER] Khởi tạo 15 khách hàng giả lập thành công.");
+
+        // BUG-03: tài khoản quản trị mà README công bố (admin@renbop.com / Admin2026!), đã xác thực, 2FA theo BR06
+        if (userRepository.findByEmail("admin@renbop.com").isEmpty()) {
+            userRepository.save(User.builder()
+                    .email("admin@renbop.com")
+                    .password(passwordEncoder.encode("Admin2026!"))
+                    .fullName("Quản Trị Viên")
+                    .phone("0901000001")
+                    .role(User.Role.ADMIN)
+                    .isVerified(true)
+                    .build());
+            log.info("[SEEDER] Đã tạo tài khoản quản trị admin@renbop.com.");
+        }
 
         // ══ 5. Tạo 5 danh mục sản phẩm cố định ─────────────────────
         Category catVayCuoi   = findOrCreateCategory("Váy Cưới",           "vay-cuoi",          "Bộ sưu tập váy cưới cao cấp nhập khẩu");
@@ -411,6 +425,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                     .password(passwordEncoder.encode("Staff@123"))
                     .fullName(fullName)
                     .role(User.Role.STAFF)
+                    .isVerified(true) // BUG-03
                     .build();
             return userRepository.save(staff);
         });

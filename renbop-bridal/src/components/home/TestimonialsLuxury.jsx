@@ -127,7 +127,7 @@ const TestimonialsLuxury = () => {
                                     <p className="font-sans font-semibold text-sm tracking-widest uppercase" style={{ color: 'var(--gold-pale)' }}>
                                         {t.author}
                                     </p>
-                                    <p className="text-xs mt-1" style={{ color: 'var(--bark)', fontFamily: 'DM Sans, sans-serif' }}>
+                                    <p className="text-xs mt-1" style={{ color: 'var(--bark-light)', fontFamily: 'DM Sans, sans-serif' }}>
                                         {t.role} · <em style={{ color: 'var(--gold)', fontStyle: 'italic' }}>{t.dress}</em>
                                     </p>
                                 </div>

@@ -12,6 +12,8 @@ public enum ErrorCode {
     EMAIL_ALREADY_EXISTS("Email này đã được đăng ký", HttpStatus.CONFLICT),
     INVALID_CREDENTIALS("Email hoặc mật khẩu không đúng", HttpStatus.UNAUTHORIZED),
     INVALID_TOKEN("Token không hợp lệ hoặc đã hết hạn", HttpStatus.UNAUTHORIZED),
+    INVALID_OTP("Mã xác thực không đúng", HttpStatus.UNAUTHORIZED),
+    OTP_EXPIRED("Mã xác thực đã hết hạn, vui lòng đăng nhập lại", HttpStatus.UNAUTHORIZED),
     UNAUTHORIZED("Bạn chưa đăng nhập", HttpStatus.UNAUTHORIZED),
     FORBIDDEN("Bạn không có quyền thực hiện thao tác này", HttpStatus.FORBIDDEN),
     ACCOUNT_LOCKED("Tài khoản đã bị khóa do nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau 15 phút", HttpStatus.FORBIDDEN),

@@ -18,7 +18,7 @@
   --mist:        #F7F3EE;
   --linen:       #EDE8E0;
   --warm-gray:   #B8AFA4;
-  --bark:        #7A6E63;
+  --bark:        #766A5F; /* BUG-15: 4,76:1 trên nền ngà (trước #7A6E63 = 4,49:1) */
   --bark-light:  #A89C90; /* chữ phụ trên nền tối (footer) – tương phản 6.9:1 */
   --silk:        #FDFAF7;
 

@@ -163,11 +163,11 @@ public class AuthService {
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
 
         if (user.getTwoFactorExpiry() == null || Instant.now().isAfter(user.getTwoFactorExpiry())) {
-            throw new AppException(ErrorCode.INVALID_TOKEN); // or OTP_EXPIRED
+            throw new AppException(ErrorCode.OTP_EXPIRED);
         }
 
         if (!request.getCode().equals(user.getTwoFactorCode())) {
-            throw new AppException(ErrorCode.INVALID_CREDENTIALS);
+            throw new AppException(ErrorCode.INVALID_OTP);
         }
 
         // OTP valid, clear it and return full token

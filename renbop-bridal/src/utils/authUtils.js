@@ -34,12 +34,13 @@ export const validateEmail = (email) => {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 };
 
+// BUG-05: dùng đúng quy tắc của API (RegisterRequest @Pattern, BR02) – ≥ 8 ký tự, có chữ cái và chữ số,
+// ký tự đặc biệt chỉ gồm @$!%*#?&. Độ mạnh (chữ hoa, ký tự đặc biệt) chỉ là gợi ý ở thanh đo, không chặn đăng ký.
+export const PASSWORD_RULE_MESSAGE = 'Mật khẩu phải có ít nhất 8 ký tự, bao gồm chữ cái và số';
 export const validatePassword = (password) => {
     const errors = [];
-    if (password.length < 8) errors.push('Ít nhất 8 ký tự');
-    if (!/[A-Z]/.test(password)) errors.push('Có ít nhất 1 chữ hoa');
-    if (!/[0-9]/.test(password)) errors.push('Có ít nhất 1 chữ số');
-    if (!/[^A-Za-z0-9]/.test(password)) errors.push('Có ít nhất 1 ký tự đặc biệt (!@#$%...)');
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) errors.push(PASSWORD_RULE_MESSAGE);
+    if (/[^A-Za-z0-9@$!%*#?&]/.test(password)) errors.push('Mật khẩu chỉ được chứa chữ cái, chữ số và các ký tự @$!%*#?&');
     return errors;
 };
 

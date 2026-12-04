@@ -182,7 +182,7 @@ const HomeAppointmentBooking = () => {
                                         {/* Row 2: Location and Service */}
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                             <div>
-                                                <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1.5 block font-bold font-sans">Chọn Showroom *</label>
+                                                <label className="text-[10px] text-gray-500 uppercase tracking-widest mb-1.5 block font-bold font-sans">Chọn Showroom *</label>
                                                 <div className="relative">
                                                     <select aria-label="Chọn Showroom"
                                                         value={form.showroom}
@@ -195,7 +195,7 @@ const HomeAppointmentBooking = () => {
                                                 </div>
                                             </div>
                                             <div>
-                                                <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1.5 block font-bold font-sans">Dịch vụ quan tâm *</label>
+                                                <label className="text-[10px] text-gray-500 uppercase tracking-widest mb-1.5 block font-bold font-sans">Dịch vụ quan tâm *</label>
                                                 <div className="relative">
                                                     <select aria-label="Dịch vụ quan tâm"
                                                         value={form.service}
@@ -214,7 +214,7 @@ const HomeAppointmentBooking = () => {
                                         {/* Row 3: Budget and Silhouette */}
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                             <div>
-                                                <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1.5 block font-bold font-sans">Ngân sách dự kiến</label>
+                                                <label className="text-[10px] text-gray-500 uppercase tracking-widest mb-1.5 block font-bold font-sans">Ngân sách dự kiến</label>
                                                 <div className="relative">
                                                     <select aria-label="Ngân sách dự kiến"
                                                         value={form.budget}
@@ -230,7 +230,7 @@ const HomeAppointmentBooking = () => {
                                                 </div>
                                             </div>
                                             <div>
-                                                <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1.5 block font-bold font-sans">Dáng váy yêu thích</label>
+                                                <label className="text-[10px] text-gray-500 uppercase tracking-widest mb-1.5 block font-bold font-sans">Dáng váy yêu thích</label>
                                                 <div className="relative">
                                                     <select aria-label="Dáng váy yêu thích"
                                                         value={form.silhouette}
@@ -250,7 +250,7 @@ const HomeAppointmentBooking = () => {
                                         {/* Row 4: Date and Time */}
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                             <div>
-                                                <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1 block font-bold font-sans">Ngày đặt lịch *</label>
+                                                <label className="text-[10px] text-gray-500 uppercase tracking-widest mb-1 block font-bold font-sans">Ngày đặt lịch *</label>
                                                 <div className="relative">
                                                     <input
                                                         type="date" aria-label="Ngày đặt lịch"
@@ -262,7 +262,7 @@ const HomeAppointmentBooking = () => {
                                                 </div>
                                             </div>
                                             <div>
-                                                <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1 block font-bold font-sans">Giờ đặt lịch *</label>
+                                                <label className="text-[10px] text-gray-500 uppercase tracking-widest mb-1 block font-bold font-sans">Giờ đặt lịch *</label>
                                                 <div className="relative">
                                                     <select aria-label="Giờ đặt lịch"
                                                         required
@@ -282,7 +282,7 @@ const HomeAppointmentBooking = () => {
 
                                         {/* Textarea Notes */}
                                         <div>
-                                            <label className="text-[10px] text-gray-400 uppercase tracking-widest mb-1 block font-bold font-sans">Yêu cầu hay lưu ý riêng (nếu có)</label>
+                                            <label className="text-[10px] text-gray-500 uppercase tracking-widest mb-1 block font-bold font-sans">Yêu cầu hay lưu ý riêng (nếu có)</label>
                                             <textarea
                                                 rows="3"
                                                 value={form.notes}

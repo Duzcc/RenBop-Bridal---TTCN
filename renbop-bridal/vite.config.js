@@ -18,9 +18,6 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      devOptions: {
-        enabled: true
-      },
       manifest: {
         name: 'Renbop Bridal Admin',
         short_name: 'RenbopAdmin',

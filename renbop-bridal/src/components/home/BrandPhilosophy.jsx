@@ -88,7 +88,7 @@ const BrandPhilosophy = () => {
                                 <div className="cinzel text-[8px] tracking-[0.2em] uppercase mb-1" style={{ color: 'var(--gold-pale)' }}>
                                     {s.label}
                                 </div>
-                                <div className="text-[10px] hidden sm:block" style={{ color: 'var(--bark)', fontFamily: 'DM Sans, sans-serif' }}>
+                                <div className="text-[10px] hidden sm:block" style={{ color: 'var(--bark-light)', fontFamily: 'DM Sans, sans-serif' }}>
                                     {s.desc}
                                 </div>
                             </div>

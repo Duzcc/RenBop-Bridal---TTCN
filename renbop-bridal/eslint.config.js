@@ -7,6 +7,8 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
   globalIgnores(['dist', 'dev-dist']),
+  // script Node (CommonJS) ở thư mục gốc, không chạy trên trình duyệt
+  { files: ['fix_modals.js'], languageOptions: { globals: globals.node, sourceType: 'commonjs' } },
   {
     files: ['**/*.{js,jsx}'],
     extends: [
