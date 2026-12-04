@@ -73,6 +73,10 @@ app:
   frontend:
     url: ${FRONTEND_URL:http://localhost:5173}
 
+  auth:
+    cookie-secure: ${AUTH_COOKIE_SECURE:false}
+    cookie-same-site: ${AUTH_COOKIE_SAME_SITE:Lax}
+
 springdoc:
   api-docs:
     path: /api-docs
@@ -111,8 +115,13 @@ cloudinary:
   api-key: ${CLOUDINARY_API_KEY:123}
   api-secret: ${CLOUDINARY_API_SECRET:abc}
 
-vnpay:
-  tmn-code: ${VNPAY_TMN_CODE:DUMMYTMN}
-  hash-secret: ${VNPAY_HASH_SECRET:DUMMYHASHSECRET12345678901234567890123456789012}
-  url: ${VNPAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
-  return-url: ${VNPAY_RETURN_URL:http://localhost:8080/api/payments/vnpay-return}
+bank-transfer:
+  # Mã QR: VietQR (img.vietqr.io). Mã ngân hàng theo VietQR, vd MB, VCB, 970422
+  bank-id: ${BANK_ID:MB}
+  account-no: ${BANK_ACCOUNT_NO:0123456789}
+  account-name: ${BANK_ACCOUNT_NAME:RENBO BRIDAL}
+  qr-template: ${VIETQR_TEMPLATE:compact2}
+  # Nội dung chuyển khoản = tiền tố + mã thanh toán, khớp với "tiền tố mã thanh toán" cấu hình trên SePay
+  content-prefix: ${PAYMENT_CONTENT_PREFIX:RB}
+  # Webhook SePay xác thực bằng header "Authorization: Apikey <key>"
+  sepay-api-key: ${SEPAY_API_KEY:}

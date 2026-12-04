@@ -381,7 +381,7 @@ const Collection = () => {
                                         animate={{ opacity: 1, y: 0 }}
                                         exit={{ opacity: 0, y: -8 }}
                                         transition={{ duration: 0.2 }}
-                                        className="absolute right-0 top-full mt-2 bg-white/98 backdrop-blur-md border border-champagne/20 shadow-2xl min-w-[200px] z-40 py-1.5"
+                                        className="absolute right-0 top-full mt-2 bg-white/[0.98] backdrop-blur-md border border-champagne/20 shadow-2xl min-w-[200px] z-40 py-1.5"
                                     >
                                         {Object.entries(sortLabels).map(([key, label]) => (
                                             <button

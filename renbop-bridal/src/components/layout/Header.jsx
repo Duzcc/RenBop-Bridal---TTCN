@@ -72,7 +72,7 @@ const Header = () => {
     ];
 
     const headerBg = isScrolled
-        ? 'bg-noir/97 backdrop-blur-md border-b border-gold/10'
+        ? 'bg-noir/[0.97] backdrop-blur-md border-b border-gold/10'
         : 'bg-gradient-to-b from-noir/80 via-noir/30 to-transparent border-b border-transparent';
 
     const navTextCls = isScrolled

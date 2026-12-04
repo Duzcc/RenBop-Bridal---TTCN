@@ -196,7 +196,7 @@ const PaymentResult = () => {
                                     {orderId && (
                                         <span className="font-bold text-[var(--forest)]">#{orderId}</span>
                                     )}{' '}
-                                    của bạn đã được thanh toán thành công qua VNPAY. Chúng tôi đã gửi email xác nhận đầy đủ thông tin đến hộp thư của bạn.
+                                    của bạn đã được thanh toán thành công. Chúng tôi đã gửi email xác nhận đầy đủ thông tin đến hộp thư của bạn.
                                 </motion.p>
                             </div>
 

@@ -13,9 +13,9 @@ const STEPS = ['Thông Tin', 'Thanh Toán', 'Hoàn Tất'];
 
 const PAYMENT_METHODS = [
     {
-        id: 'VNPAY',
-        label: 'VNPAY',
-        desc: 'Thẻ ATM, Visa, Mastercard',
+        id: 'BANK_TRANSFER',
+        label: 'Chuyển khoản',
+        desc: 'Quét mã VietQR, tự động xác nhận',
         icon: QrCode,
         badge: 'Phổ biến',
         color: '#005BAA',
@@ -64,7 +64,7 @@ const Checkout = () => {
         address: '', city: '', phone: '', saveInfo: false
     });
 
-    const [paymentMethod, setPaymentMethod] = useState('VNPAY');
+    const [paymentMethod, setPaymentMethod] = useState('BANK_TRANSFER');
     const [createdOrder, setCreatedOrder] = useState(null);
     const [payment, setPayment] = useState(null);
     const [paymentDone, setPaymentDone] = useState(false);
@@ -74,6 +74,28 @@ const Checkout = () => {
     const [loadingOrder, setLoadingOrder] = useState(false);
 
     const paymentAmount = createdOrder ? (createdOrder.totalAmount || 0) : subtotal;
+    const awaitingTransfer = step === 3 && paymentMethod === 'BANK_TRANSFER' && payment && !paymentDone;
+
+    // SePay báo tiền vào cho backend qua webhook; đơn rời trạng thái PENDING nghĩa là đã nhận tiền
+    const checkTransfer = async () => {
+        const res = await apiClient(`/orders/${createdOrder.id}`);
+        if (res.success && res.data?.status && res.data.status !== 'PENDING') {
+            setPayment((p) => ({ ...p, status: 'COMPLETED' }));
+            setPaymentDone(true);
+            clearCart();
+            return true;
+        }
+        return false;
+    };
+
+    useEffect(() => {
+        if (!awaitingTransfer) return;
+        const timer = setInterval(() => {
+            // keep polling; a transient network error should not end the wait
+            checkTransfer().catch(() => {});
+        }, 4000);
+        return () => clearInterval(timer);
+    }, [awaitingTransfer, createdOrder?.id]);
 
     useEffect(() => {
         if (queryOrderId) {
@@ -182,30 +204,24 @@ const Checkout = () => {
         setSubmitting(true);
         setErrorMsg('');
         try {
-            const amount = createdOrder.totalAmount;
-            if (paymentMethod === 'VNPAY') {
-                const res = await apiClient(`/payments/vnpay/create-url?orderId=${createdOrder.id}&amount=${amount}`, { method: 'POST' });
-                if (res.success && res.data) window.location.href = res.data;
-            } else {
-                const res = await apiClient(`/orders/${createdOrder.id}/payments`, {
-                    method: 'POST',
-                    body: JSON.stringify({ method: paymentMethod, simulateSuccess: true })
-                });
-                if (res.success) {
-                    setPayment(res.data);
-                    if (paymentMethod === 'COD') {
-                        const confirmRes = await apiClient(
-                            `/orders/${createdOrder.id}/payments/${res.data.id}/confirm?success=true`,
-                            { method: 'POST' }
-                        );
-                        if (confirmRes.success) {
-                            setPayment(confirmRes.data || res.data);
-                            setPaymentDone(true);
-                            clearCart();
-                        }
+            const res = await apiClient(`/orders/${createdOrder.id}/payments`, {
+                method: 'POST',
+                body: JSON.stringify({ method: paymentMethod, simulateSuccess: true })
+            });
+            if (res.success) {
+                setPayment(res.data);
+                if (paymentMethod === 'COD') {
+                    const confirmRes = await apiClient(
+                        `/orders/${createdOrder.id}/payments/${res.data.id}/confirm?success=true`,
+                        { method: 'POST' }
+                    );
+                    if (confirmRes.success) {
+                        setPayment(confirmRes.data || res.data);
+                        setPaymentDone(true);
+                        clearCart();
                     }
-                    setStep(3);
                 }
+                setStep(3);
             }
         } catch (err) {
             setErrorMsg(err.message || 'Lỗi khởi tạo thanh toán.');
@@ -594,6 +610,13 @@ const Checkout = () => {
                                                 </div>
                                             )}
 
+                                            {paymentMethod === 'BANK_TRANSFER' ? (
+                                                <p className="flex items-center justify-center gap-2 font-sans text-xs text-[var(--forest)]/50" role="status">
+                                                    <Loader2 className="animate-spin" size={13} />
+                                                    Đang chờ ngân hàng xác nhận, đơn sẽ tự cập nhật khi SePay báo nhận tiền...
+                                                </p>
+                                            ) : (
+                                            <>
                                             <p className="font-sans text-[11px] text-[var(--forest)]/40 text-center italic">
                                                 Demo: Nhấn nút bên dưới để giả lập kết quả thanh toán từ cổng
                                             </p>
@@ -616,6 +639,8 @@ const Checkout = () => {
                                                     Thành Công
                                                 </motion.button>
                                             </div>
+                                            </>
+                                            )}
                                         </>
                                     ) : (
                                         /* Final Result */

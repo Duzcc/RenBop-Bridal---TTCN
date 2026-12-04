@@ -56,6 +56,8 @@ public class SecurityConfig {
                         // Swagger & Actuator
                         .requestMatchers("/v3/api-docs/**", "/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        // SePay webhook authenticates with its own API key (checked in PaymentController)
+                        .requestMatchers(HttpMethod.POST, "/api/payments/sepay-webhook").permitAll()
 
                         // All other endpoints require authentication
                         .anyRequest().authenticated()

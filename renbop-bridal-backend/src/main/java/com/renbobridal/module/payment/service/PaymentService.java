@@ -5,8 +5,10 @@ import com.renbobridal.common.exception.ErrorCode;
 import com.renbobridal.common.service.EmailService;
 import com.renbobridal.module.order.entity.Order;
 import com.renbobridal.module.order.repository.OrderRepository;
+import com.renbobridal.module.payment.config.BankTransferConfig;
 import com.renbobridal.module.payment.dto.PaymentDto;
 import com.renbobridal.module.payment.dto.PaymentRequest;
+import com.renbobridal.module.payment.dto.SePayWebhookRequest;
 import com.renbobridal.module.payment.entity.Payment;
 import com.renbobridal.module.payment.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
@@ -14,9 +16,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
@@ -27,6 +33,7 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final OrderRepository   orderRepository;
     private final EmailService      emailService;
+    private final BankTransferConfig bankTransferConfig;
 
     /**
      * Khởi tạo payment cho một đơn hàng.
@@ -94,24 +101,11 @@ public class PaymentService {
         }
 
         if (success) {
-            // Thanh toán thành công
-            String txnId = "TXN-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase();
-            payment.setStatus(Payment.Status.COMPLETED);
-            payment.setTransactionId(txnId);
-
-            // Chuyển trạng thái đơn → IN_PROGRESS
-            order.setStatus(Order.Status.IN_PROGRESS);
-            orderRepository.save(order);
-
-            log.info("[PAYMENT] SUCCESS paymentId={} orderId={} txnId={}", paymentId, order.getId(), txnId);
-
-            // Gửi email xác nhận đơn hàng
-            try {
-                emailService.sendOrderConfirmationEmail(order.getCustomer().getEmail(), order, txnId);
-            } catch (Exception e) {
-                log.warn("[EMAIL] Failed to send order-confirmation email for orderId={}: {}", order.getId(), e.getMessage());
+            // Chuyển khoản chỉ được xác nhận khi SePay báo tiền đã vào tài khoản
+            if (payment.getPaymentMethod() == Payment.PaymentMethod.BANK_TRANSFER) {
+                throw new AppException(ErrorCode.PAYMENT_AWAITING_BANK);
             }
-
+            markCompleted(payment, "TXN-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase());
         } else {
             // Thanh toán thất bại
             payment.setStatus(Payment.Status.FAILED);
@@ -120,6 +114,51 @@ public class PaymentService {
 
         payment = paymentRepository.save(payment);
         return mapToDto(payment, null);
+    }
+
+    /**
+     * Webhook SePay: tài khoản nhận tiền có biến động. Khớp giao dịch với payment qua nội dung chuyển khoản.
+     * SePay có thể gửi lại cùng một giao dịch nên kiểm tra trùng theo id của SePay.
+     */
+    @Transactional
+    public void handleSePayWebhook(SePayWebhookRequest tx) {
+        if (!"in".equalsIgnoreCase(tx.getTransferType())) {
+            return;
+        }
+        String txnId = "SEPAY-" + tx.getId();
+        if (paymentRepository.existsByTransactionId(txnId)) {
+            log.info("[SEPAY] Duplicate webhook for transaction {}", tx.getId());
+            return;
+        }
+
+        Long paymentId = extractPaymentId(tx);
+        if (paymentId == null) {
+            log.warn("[SEPAY] Transaction {} has no payment code, content='{}'", tx.getId(), tx.getContent());
+            return;
+        }
+        Payment payment = paymentRepository.findById(paymentId).orElse(null);
+        if (payment == null || payment.getPaymentMethod() != Payment.PaymentMethod.BANK_TRANSFER) {
+            log.warn("[SEPAY] Transaction {} references unknown bank-transfer payment {}", tx.getId(), paymentId);
+            return;
+        }
+        if (payment.getStatus() == Payment.Status.COMPLETED) {
+            log.warn("[SEPAY] Payment {} already completed, extra transaction {} needs manual review", paymentId, tx.getId());
+            return;
+        }
+        if (tx.getTransferAmount() == null || tx.getTransferAmount().compareTo(payment.getAmount()) < 0) {
+            log.warn("[SEPAY] Payment {} expects {} but transaction {} sent {}",
+                    paymentId, payment.getAmount(), tx.getId(), tx.getTransferAmount());
+            return;
+        }
+        Order.Status orderStatus = payment.getOrder().getStatus();
+        if (orderStatus == Order.Status.CANCELLED || orderStatus == Order.Status.COMPLETED) {
+            log.warn("[SEPAY] Order {} is {} but received transaction {}, needs manual refund",
+                    payment.getOrder().getId(), orderStatus, tx.getId());
+            return;
+        }
+
+        markCompleted(payment, txnId);
+        paymentRepository.save(payment);
     }
 
     /**
@@ -151,6 +190,37 @@ public class PaymentService {
 
     // ── Private helpers ────────────────────────────────────────────────────
 
+    private void markCompleted(Payment payment, String txnId) {
+        Order order = payment.getOrder();
+        payment.setStatus(Payment.Status.COMPLETED);
+        payment.setTransactionId(txnId);
+
+        order.setStatus(Order.Status.IN_PROGRESS);
+        orderRepository.save(order);
+
+        log.info("[PAYMENT] SUCCESS paymentId={} orderId={} txnId={}", payment.getId(), order.getId(), txnId);
+
+        try {
+            emailService.sendOrderConfirmationEmail(order.getCustomer().getEmail(), order, txnId);
+        } catch (Exception e) {
+            log.warn("[EMAIL] Failed to send order-confirmation email for orderId={}: {}", order.getId(), e.getMessage());
+        }
+    }
+
+    /** SePay điền "code" khi đã cấu hình tiền tố mã thanh toán; nếu không thì tìm trong nội dung chuyển khoản. */
+    private Long extractPaymentId(SePayWebhookRequest tx) {
+        Pattern pattern = Pattern.compile(Pattern.quote(bankTransferConfig.getContentPrefix()) + "(\\d+)",
+                Pattern.CASE_INSENSITIVE);
+        for (String text : new String[]{tx.getCode(), tx.getContent()}) {
+            if (text == null) continue;
+            Matcher m = pattern.matcher(text);
+            if (m.find()) {
+                return Long.parseLong(m.group(1));
+            }
+        }
+        return null;
+    }
+
     private Payment.PaymentMethod parseMethod(String method) {
         try {
             return Payment.PaymentMethod.valueOf(method.toUpperCase());
@@ -165,8 +235,10 @@ public class PaymentService {
     private PaymentDto.GatewayInfo buildGatewayInfo(Payment.PaymentMethod method, Order order, Payment payment) {
         return switch (method) {
             case BANK_TRANSFER -> PaymentDto.GatewayInfo.builder()
-                    .qrCodeUrl(buildVietQrUrl(order))
-                    .instruction("Quét mã QR bằng ứng dụng ngân hàng để chuyển khoản. Nội dung: RENBO " + order.getId())
+                    .qrCodeUrl(buildVietQrUrl(payment))
+                    .instruction("Quét mã QR bằng ứng dụng ngân hàng, giữ nguyên số tiền và nội dung "
+                            + bankTransferConfig.transferContent(payment.getId())
+                            + ". Đơn hàng được xác nhận tự động khi nhận được tiền.")
                     .build();
             case MOMO -> PaymentDto.GatewayInfo.builder()
                     .qrCodeUrl("https://img.vietqr.io/image/970422-0965177911-compact2.png?amount=" + order.getTotalAmount().longValue() + "&addInfo=RENBO%20" + order.getId() + "&accountName=RENBO%20BRIDAL")
@@ -184,18 +256,17 @@ public class PaymentService {
     }
 
     /**
-     * Tạo URL VietQR (https://vietqr.io) — định dạng quick link
-     * Bank: MB Bank | STK: 0123456789 | Tên: RENBO BRIDAL (demo)
+     * Tạo URL ảnh VietQR (https://vietqr.io, định dạng quick link) cho tài khoản nhận tiền đã cấu hình.
      */
-    private String buildVietQrUrl(Order order) {
-        String bankId    = "MB";          // Mã ngân hàng VietQR
-        String accountNo = "0123456789";  // Số tài khoản demo
-        String amount    = order.getTotalAmount().toPlainString();
-        String addInfo   = "RENBO " + order.getId();
-        String accountName = "RENBO BRIDAL";
+    private String buildVietQrUrl(Payment payment) {
         return String.format(
-                "https://img.vietqr.io/image/%s-%s-compact2.png?amount=%s&addInfo=%s&accountName=%s",
-                bankId, accountNo, amount, addInfo.replace(" ", "%20"), accountName.replace(" ", "%20")
+                "https://img.vietqr.io/image/%s-%s-%s.png?amount=%d&addInfo=%s&accountName=%s",
+                bankTransferConfig.getBankId(),
+                bankTransferConfig.getAccountNo(),
+                bankTransferConfig.getQrTemplate(),
+                payment.getAmount().longValue(),
+                URLEncoder.encode(bankTransferConfig.transferContent(payment.getId()), StandardCharsets.UTF_8),
+                URLEncoder.encode(bankTransferConfig.getAccountName(), StandardCharsets.UTF_8).replace("+", "%20")
         );
     }
 

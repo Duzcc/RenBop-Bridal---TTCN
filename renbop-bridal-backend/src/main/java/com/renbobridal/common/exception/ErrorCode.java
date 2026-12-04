@@ -40,6 +40,7 @@ public enum ErrorCode {
     // ── Payment ─────────────────────────────────────────────
     PAYMENT_ALREADY_COMPLETED("Đơn hàng này đã được thanh toán", HttpStatus.CONFLICT),
     PAYMENT_FAILED("Thanh toán thất bại, vui lòng thử lại", HttpStatus.BAD_REQUEST),
+    PAYMENT_AWAITING_BANK("Thanh toán chuyển khoản sẽ được xác nhận tự động khi ngân hàng báo nhận tiền", HttpStatus.BAD_REQUEST),
     INVALID_PAYMENT_METHOD("Phương thức thanh toán không hợp lệ", HttpStatus.BAD_REQUEST),
     ORDER_NOT_PAYABLE("Đơn hàng không ở trạng thái có thể thanh toán", HttpStatus.BAD_REQUEST),
 

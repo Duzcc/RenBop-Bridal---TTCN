@@ -24,7 +24,7 @@ public class CorsConfig {
         config.setAllowedOriginPatterns(List.of("*"));
         
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "ngrok-skip-browser-warning"));
         config.setAllowCredentials(true);
         config.setMaxAge(3600L); // 1 hour Cache
 

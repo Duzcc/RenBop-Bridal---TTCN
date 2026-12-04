@@ -12,6 +12,8 @@ export const registerAuthCallbacks = (onRefreshed, onExpired) => {
 };
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
+// ngrok free domains answer browser requests with an HTML warning page unless this header is present
+const TUNNEL_HEADERS = { 'ngrok-skip-browser-warning': 'true' };
 
 /**
  * Refresh access token tự động khi nhận 401.
@@ -22,6 +24,7 @@ const refreshAccessToken = async () => {
         const response = await fetch(`${BASE_URL}/auth/refresh`, {
             method: 'POST',
             credentials: 'include',
+            headers: TUNNEL_HEADERS,
         });
 
         if (!response.ok) {
@@ -59,6 +62,7 @@ export const apiClient = async (endpoint, options = {}, _retry = false) => {
 
     const headers = {
         'Content-Type': 'application/json',
+        ...TUNNEL_HEADERS,
         ...options.headers,
     };
 
