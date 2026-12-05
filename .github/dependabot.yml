@@ -9,18 +9,35 @@ updates:
     commit-message: { prefix: 'build(frontend)' }
     groups:
       phu-thuoc-phat-trien: { dependency-type: development, update-types: [minor, patch] }
+      phu-thuoc-chay-that: { dependency-type: production, update-types: [minor, patch] }
+    ignore:
+      # bản lớn (major) cần di trú mã – nâng có kế hoạch, không để bot mở tự động
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: npm
     directory: /renbop-bridal-e2e
     schedule: { interval: weekly, day: monday, time: '07:00', timezone: Asia/Ho_Chi_Minh }
     open-pull-requests-limit: 2
     commit-message: { prefix: 'build(e2e)' }
+    groups:
+      bo-kiem-thu: { update-types: [minor, patch] }
+    ignore:
+      # bản lớn (major) cần di trú mã – nâng có kế hoạch, không để bot mở tự động
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: maven
     directory: /renbop-bridal-backend
     schedule: { interval: weekly, day: monday, time: '07:00', timezone: Asia/Ho_Chi_Minh }
     open-pull-requests-limit: 3
     commit-message: { prefix: 'build(backend)' }
+    groups:
+      thu-vien-java: { update-types: [minor, patch] }
+    ignore:
+      # bản lớn (major) cần di trú mã – nâng có kế hoạch, không để bot mở tự động
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
@@ -31,3 +48,7 @@ updates:
     directories: [/renbop-bridal, /renbop-bridal-backend]
     schedule: { interval: monthly }
     commit-message: { prefix: 'build(docker)' }
+    ignore:
+      # giữ JDK 21 (LTS) và dòng image hiện tại; đổi bản lớn bằng commit có kiểm thử riêng
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
