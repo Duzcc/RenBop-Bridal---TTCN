@@ -1,0 +1,33 @@
+# Bước 8 – Monitor: Dependabot theo dõi thư viện lỗi thời / có lỗ hổng và tự mở pull request cập nhật.
+# Mỗi pull request đó lại đi qua toàn bộ pipeline CI (bước 1–4) trước khi được gộp.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /renbop-bridal
+    schedule: { interval: weekly, day: monday, time: '07:00', timezone: Asia/Ho_Chi_Minh }
+    open-pull-requests-limit: 3
+    commit-message: { prefix: 'build(frontend)' }
+    groups:
+      phu-thuoc-phat-trien: { dependency-type: development, update-types: [minor, patch] }
+
+  - package-ecosystem: npm
+    directory: /renbop-bridal-e2e
+    schedule: { interval: weekly, day: monday, time: '07:00', timezone: Asia/Ho_Chi_Minh }
+    open-pull-requests-limit: 2
+    commit-message: { prefix: 'build(e2e)' }
+
+  - package-ecosystem: maven
+    directory: /renbop-bridal-backend
+    schedule: { interval: weekly, day: monday, time: '07:00', timezone: Asia/Ho_Chi_Minh }
+    open-pull-requests-limit: 3
+    commit-message: { prefix: 'build(backend)' }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    commit-message: { prefix: 'ci' }
+
+  - package-ecosystem: docker
+    directories: [/renbop-bridal, /renbop-bridal-backend]
+    schedule: { interval: monthly }
+    commit-message: { prefix: 'build(docker)' }
