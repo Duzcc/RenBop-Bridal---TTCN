@@ -29,7 +29,7 @@
     "ajv-formats": "^3.0.1",
     "allure-commandline": "^2.46.2",
     "allure-playwright": "^3.15.0",
-    "bcryptjs": "^2.4.3",
+    "bcryptjs": "^3.0.3",
     "cross-env": "^7.0.3",
     "dotenv": "^17.2.0",
     "ioredis": "^5.4.1",
