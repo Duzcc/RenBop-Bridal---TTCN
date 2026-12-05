@@ -52,6 +52,9 @@ c=$(code_of "$WEB/admin"); [ "$c" = 200 ] && curl -s "$WEB/admin" | grep -q 'id=
 # ST08 – bản build frontend trỏ đúng địa chỉ API của môi trường
 js=$(echo "$html" | grep -oE '/assets/index-[^"]+\.js' | head -1)
 curl -s "$WEB$js" | grep -q 'localhost:8080/api'; record ST08 "Bản build frontend gọi đúng API của môi trường" $? "${js:-không tìm thấy tệp JS}"
+# ST09 – probe liveness, readiness mở cho bộ điều phối (Kubernetes, load balancer) mà không cần đăng nhập (BUG-16)
+ok=0; for p in liveness readiness; do curl -s "$API/actuator/health/$p" | grep -q '"status":"UP"' || ok=1; done
+record ST09 "GET /actuator/health/liveness, /readiness trả UP không cần đăng nhập" $ok "probe Kubernetes"
 
 table="| Mã | Ca kiểm thử khói | Kết quả | Ghi chú |"$'\n'"|---|---|---|---|"$'\n'"$rows"
 summary="**Smoke test: $pass/$((pass + fail)) đạt** – API: $API, Web: $WEB"
