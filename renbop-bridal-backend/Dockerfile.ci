@@ -5,7 +5,8 @@
 FROM eclipse-temurin:21-jre-alpine
 
 WORKDIR /app
-RUN addgroup -S renbop && adduser -S renbop -G renbop
+# cập nhật gói hệ điều hành của image nền lên bản đã vá lỗ hổng (SEC-02)
+RUN apk upgrade --no-cache && addgroup -S renbop && adduser -S renbop -G renbop
 COPY target/renbo-bridal-backend-1.0.0.jar /app/renbop-bridal.jar
 USER renbop
 
