@@ -464,7 +464,7 @@ jobs:
           docker build --provenance=false --sbom=false "${LABELS[@]}" -t "$F:$SHA_TAG" -t "$F:$REF_TAG" renbop-bridal
           docker image ls --filter "reference=ghcr.io/*/renbop-bridal-*"
 
-      - name: Quét lỗ hổng image (Trivy, chặn lỗ hổng Nghiêm trọng đã có bản vá)
+      - name: Quét lỗ hổng image (Trivy, chặn lỗ hổng Cao, Nghiêm trọng đã có bản vá)
         env:
           IMAGES: ${{ steps.meta.outputs.backend_image }} ${{ steps.meta.outputs.frontend_image }}
         run: |
@@ -486,20 +486,20 @@ jobs:
             c=$(q CRITICAL); h=$(q HIGH)
             cf=$(q CRITICAL '| select((.FixedVersion // "") != "")'); hf=$(q HIGH '| select((.FixedVersion // "") != "")')
             echo "| $name | $c | $h | $cf | $hf |" >> "$GITHUB_STEP_SUMMARY"
-            [ "$cf" -gt 0 ] && gate=1
+            [ $((cf + hf)) -gt 0 ] && gate=1
             if [ "$cf" -gt 0 ] || [ "$hf" -gt 0 ]; then
               jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? | select((.Severity=="CRITICAL" or .Severity=="HIGH") and (.FixedVersion // "") != "") | "- \(.Severity) \(.VulnerabilityID): \(.PkgName) \(.InstalledVersion) → \(.FixedVersion) (\($t))"' "trivy-$name.json" | sort -u | head -30 >> "$RUNNER_TEMP/trivy-cve.md"
             fi
           done
           if [ -s "$RUNNER_TEMP/trivy-cve.md" ]; then
-            { echo ""; echo "Lỗ hổng mức Cao, Nghiêm trọng đã có bản vá (chỉ mức Nghiêm trọng chặn pipeline):"; echo ""; cat "$RUNNER_TEMP/trivy-cve.md"; } >> "$GITHUB_STEP_SUMMARY"
+            { echo ""; echo "Lỗ hổng mức Cao, Nghiêm trọng đã có bản vá:"; echo ""; cat "$RUNNER_TEMP/trivy-cve.md"; } >> "$GITHUB_STEP_SUMMARY"
           fi
           if grep -qE '^CVE-' .trivyignore 2>/dev/null; then
             { echo ""; echo "Rủi ro đã đánh giá, chấp nhận có thời hạn (.trivyignore):"; echo ""; grep -E '^CVE-' .trivyignore | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
           fi
-          if [ "$gate" = 1 ]; then echo "::error::Còn lỗ hổng mức Nghiêm trọng đã có bản vá trong image – cập nhật thư viện, image nền"; exit 1; fi
+          if [ "$gate" = 1 ]; then echo "::error::Còn lỗ hổng mức Cao, Nghiêm trọng đã có bản vá trong image – cập nhật thư viện, image nền"; exit 1; fi
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "✅ Không còn lỗ hổng mức Nghiêm trọng đã có bản vá." >> "$GITHUB_STEP_SUMMARY"
+          echo "✅ Không còn lỗ hổng mức Cao, Nghiêm trọng đã có bản vá." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Đẩy image lên GitHub Container Registry
         env:
@@ -712,8 +712,13 @@ jobs:
       - name: Tổng hợp kết quả 8 bước và chỉ số DORA
         run: |
           icon() { case "$1" in success) echo "✅ Đạt";; failure) echo "❌ Hỏng";; cancelled) echo "⏹️ Huỷ";; skipped) echo "⏭️ Bỏ qua";; *) echo "$1";; esac; }
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=50" \
-            --jq '.jobs[] | [.name, (.started_at // ""), (.completed_at // "")] | @tsv' > jobs.tsv
+          # API có thể chậm vài giây mới ghi completed_at của job vừa xong: đọc lại tới khi đủ
+          for i in 1 2 3 4 5 6; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=50" \
+              --jq '.jobs[] | [.name, (.started_at // ""), (.completed_at // "")] | @tsv' > jobs.tsv
+            awk -F'\t' '$1 !~ /^8\./ && $2 != "" && $3 == ""' jobs.tsv | grep -q . || break
+            sleep 5
+          done
           {
             echo "## 8. Monitor – tổng hợp pipeline lượt #$GITHUB_RUN_NUMBER"
             echo "| Bước | Kết quả | Thời gian |"
