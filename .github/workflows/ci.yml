@@ -51,6 +51,8 @@ jobs:
   # ------------------------------------------------------------------------------------------
   plan:
     name: 1. Plan – Kế hoạch và quy ước
+    # commit có [cap-nhat-lock] chỉ kích hoạt workflow đồng bộ lockfile (lockfile.yml); pipeline chạy ở commit kế tiếp
+    if: ${{ !contains(github.event.head_commit.message, '[cap-nhat-lock]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -114,7 +116,7 @@ jobs:
         working-directory: renbop-bridal
         run: |
           npm ci
-          npm run lint
+          npm run lint -- --max-warnings 0
 
       - name: Kiểm tra kiểu bộ kiểm thử Playwright (TypeScript)
         working-directory: renbop-bridal-e2e
@@ -122,7 +124,7 @@ jobs:
           npm ci
           npx tsc --noEmit -p .
 
-      - name: Quét lỗ hổng thư viện frontend (npm audit)
+      - name: Quét lỗ hổng thư viện frontend (npm audit, chặn mức Cao trở lên)
         working-directory: renbop-bridal
         run: |
           npm audit --omit=dev --json > ../npm-audit.json || true
@@ -132,9 +134,9 @@ jobs:
             const md = ["### Quét lỗ hổng thư viện (npm audit, thư viện chạy thật)", "",
               "| Nghiêm trọng | Cao | Trung bình | Thấp | Tổng |", "|---|---|---|---|---|",
               `| ${v.critical ?? 0} | ${v.high ?? 0} | ${v.moderate ?? 0} | ${v.low ?? 0} | ${v.total ?? 0} |`, "",
-              (v.critical ?? 0) > 0 ? "⚠️ Có lỗ hổng mức nghiêm trọng – cần chạy npm audit fix và kiểm thử lại." : "✅ Không có lỗ hổng mức nghiêm trọng."];
+              (v.critical ?? 0) + (v.high ?? 0) > 0 ? "❌ Có lỗ hổng mức Cao trở lên – chạy npm audit fix, kiểm thử lại." : "✅ Không có lỗ hổng mức Cao, Nghiêm trọng."];
             fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.join("\n") + "\n");
-            if ((v.critical ?? 0) > 0) console.log("::warning::npm audit: " + v.critical + " lỗ hổng nghiêm trọng, " + v.high + " lỗ hổng cao");
+            if ((v.critical ?? 0) + (v.high ?? 0) > 0) { console.log("::error::npm audit: " + v.critical + " lỗ hổng nghiêm trọng, " + v.high + " lỗ hổng cao"); process.exit(1); }
           '
 
       - name: Quét bí mật bị lộ trong mã và lịch sử git (gitleaks)
@@ -462,26 +464,36 @@ jobs:
           docker build --provenance=false --sbom=false "${LABELS[@]}" -t "$F:$SHA_TAG" -t "$F:$REF_TAG" renbop-bridal
           docker image ls --filter "reference=ghcr.io/*/renbop-bridal-*"
 
-      - name: Quét lỗ hổng image (Trivy)
-        continue-on-error: true
+      - name: Quét lỗ hổng image (Trivy, chặn lỗ hổng Nghiêm trọng đã có bản vá)
         env:
           IMAGES: ${{ steps.meta.outputs.backend_image }} ${{ steps.meta.outputs.frontend_image }}
         run: |
           {
             echo "## 5. Release – quét lỗ hổng image (Trivy, mức Cao và Nghiêm trọng)"
-            echo "| Image | Nghiêm trọng | Cao |"
-            echo "|---|---|---|"
+            echo "| Image | Nghiêm trọng | Cao | Nghiêm trọng có bản vá | Cao có bản vá |"
+            echo "|---|---|---|---|---|"
           } >> "$GITHUB_STEP_SUMMARY"
+          gate=0
           for img in $IMAGES; do
             name=$(basename "${img%%:*}")
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/out" aquasec/trivy:latest \
-              image --quiet --severity HIGH,CRITICAL --format json --output "/out/trivy-$name.json" "$img" || true
-            if [ -f "trivy-$name.json" ]; then
-              c=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="CRITICAL")] | length' "trivy-$name.json")
-              h=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="HIGH")] | length' "trivy-$name.json")
-            else c="–"; h="–"; fi
-            echo "| $name | $c | $h |" >> "$GITHUB_STEP_SUMMARY"
+            # thử lại tối đa 3 lần khi tải cơ sở dữ liệu lỗ hổng bị lỗi mạng
+            for i in 1 2 3; do
+              docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/out" aquasec/trivy:latest \
+                image --quiet --severity HIGH,CRITICAL --format json --output "/out/trivy-$name.json" "$img" && break
+              [ "$i" = 3 ] && exit 1; sleep 20
+            done
+            q() { jq "[.Results[]?.Vulnerabilities[]? | select(.Severity==\"$1\") $2] | length" "trivy-$name.json"; }
+            c=$(q CRITICAL); h=$(q HIGH)
+            cf=$(q CRITICAL '| select((.FixedVersion // "") != "")'); hf=$(q HIGH '| select((.FixedVersion // "") != "")')
+            echo "| $name | $c | $h | $cf | $hf |" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$cf" -gt 0 ]; then
+              gate=1
+              jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? | select(.Severity=="CRITICAL" and (.FixedVersion // "") != "") | "- \(.VulnerabilityID): \(.PkgName) \(.InstalledVersion) → \(.FixedVersion) (\($t))"' "trivy-$name.json" | sort -u | head -20 >> "$GITHUB_STEP_SUMMARY"
+            fi
           done
+          if [ "$gate" = 1 ]; then echo "::error::Còn lỗ hổng mức Nghiêm trọng đã có bản vá trong image – cập nhật thư viện, image nền"; exit 1; fi
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "✅ Không còn lỗ hổng mức Nghiêm trọng đã có bản vá." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Đẩy image lên GitHub Container Registry
         env:
@@ -606,10 +618,10 @@ jobs:
           for p in liveness readiness; do
             code=$(curl -s -o probe.json -w '%{http_code}' "localhost:8080/actuator/health/$p")
             if [ "$code" = 200 ] && grep -q '"status":"UP"' probe.json; then
-              echo "| Probe $p (/actuator/health/$p) | ✅ UP |" >> "$RUNNER_TEMP/van-hanh.md"
+              echo "| Probe $p (/actuator/health/$p, không cần đăng nhập) | ✅ HTTP 200, UP |" >> "$RUNNER_TEMP/van-hanh.md"
             else
-              echo "| Probe $p (/actuator/health/$p) | ⚠️ HTTP $code – bị Spring Security chặn, bộ điều phối (Kubernetes, load balancer) không đọc được; đề xuất permitAll cho /actuator/health/** |" >> "$RUNNER_TEMP/van-hanh.md"
-              echo "::warning::Probe $p trả HTTP $code – cần mở /actuator/health/** trong SecurityConfig"
+              echo "| Probe $p (/actuator/health/$p) | ❌ HTTP $code |" >> "$RUNNER_TEMP/van-hanh.md"
+              echo "::error::Probe $p trả HTTP $code – bộ điều phối không đọc được trạng thái sống/sẵn sàng"; exit 1
             fi
           done
 
@@ -679,7 +691,7 @@ jobs:
   monitor:
     name: 8. Monitor – Giám sát và báo cáo pipeline
     needs: [plan, code, build, test-unit, test-e2e, release, deploy-staging, operate]
-    if: always()
+    if: ${{ always() && needs.plan.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

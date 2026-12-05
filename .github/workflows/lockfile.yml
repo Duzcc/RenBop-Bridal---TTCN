@@ -1,0 +1,51 @@
+# Đồng bộ package-lock.json của frontend sau khi sửa package.json qua giao diện web.
+# Kích hoạt: commit sửa renbop-bridal/package.json có cụm "[cap-nhat-lock]" trong thông điệp
+# (pipeline chính bỏ qua commit này). Bot tạo lại lock, sửa lỗ hổng có bản vá rồi commit lock
+# bằng GITHUB_TOKEN; commit của bot không kích hoạt workflow khác, nên cần một commit kế tiếp
+# để chạy pipeline đầy đủ trên lock mới.
+name: Đồng bộ package-lock
+
+on:
+  push:
+    branches: [main, ci-setup]
+    paths: ['renbop-bridal/package.json']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lockfile-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  lock:
+    name: Tạo lại package-lock.json
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[cap-nhat-lock]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: renbop-bridal
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Tạo lại lock theo package.json
+        run: npm install --package-lock-only --no-audit --no-fund
+      - name: Sửa lỗ hổng đã có bản vá (chỉ trong lock)
+        run: npm audit fix --package-lock-only --no-fund || true
+      - name: Báo cáo lỗ hổng còn lại
+        run: |
+          {
+            echo "### npm audit sau khi đồng bộ lock"
+            echo '```'
+            npm audit --omit=dev || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit lock mới
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "build(frontend): đồng bộ package-lock.json theo package.json [skip ci]"
+          file_pattern: renbop-bridal/package-lock.json
