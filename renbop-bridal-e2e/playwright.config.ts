@@ -31,6 +31,7 @@ export default defineConfig({
   workers: Number(process.env.WORKERS ?? 1), // mặc định tuần tự: dữ liệu, Redis và giới hạn tần suất dùng chung
   grepInvert: relaxed ? /@rate-limit/ : undefined,
   retries: 0,                 // không chạy lại tự động để không che giấu lỗi
+  forbidOnly: !!process.env.CI,  // trên CI: có test.only bị commit nhầm thì dừng, không âm thầm chỉ chạy 1 ca
   // NO_XFF=1: các lần gọi API xác thực bị giãn cách (tối đa 4 lần/phút) nên một test có thể chờ hơn 1 phút
   timeout: relaxed ? 60_000 : process.env.NO_XFF === '1' ? 240_000 : 90_000,
   expect: { timeout: 10_000 },
