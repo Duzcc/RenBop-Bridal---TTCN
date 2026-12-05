@@ -1,7 +1,9 @@
 # syntax=docker/dockerfile:1
 # Image frontend dùng trong pipeline CI/CD (bước 5 – Release).
 # Đóng gói thư mục dist/ đã build và kiểm thử ở bước 3–4 vào Nginx; không build lại.
-FROM nginx:1.27-alpine
+FROM nginx:stable-alpine
+# cập nhật gói hệ điều hành của image nền lên bản đã vá lỗ hổng (SEC-02)
+RUN apk upgrade --no-cache
 
 COPY <<'EOF' /etc/nginx/conf.d/default.conf
 server {
