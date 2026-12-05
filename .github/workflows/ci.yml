@@ -598,20 +598,17 @@ jobs:
         run: |
           docker compose pull --quiet
           docker compose up -d --wait --wait-timeout 240
-          echo "## 7. Operate – vận hành" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Hạng mục vận hành | Kết quả |" >> "$GITHUB_STEP_SUMMARY"
-          echo "|---|---|" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Kiểm tra probe sống / sẵn sàng (liveness, readiness)
         run: |
           curl -s localhost:8080/actuator/health | grep -q '"status":"UP"' || exit 1
-          echo "| Health tổng hợp (/actuator/health, gồm CSDL và Redis) | ✅ UP |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Health tổng hợp (/actuator/health, gồm CSDL và Redis) | ✅ UP |" >> "$RUNNER_TEMP/van-hanh.md"
           for p in liveness readiness; do
             code=$(curl -s -o probe.json -w '%{http_code}' "localhost:8080/actuator/health/$p")
             if [ "$code" = 200 ] && grep -q '"status":"UP"' probe.json; then
-              echo "| Probe $p (/actuator/health/$p) | ✅ UP |" >> "$GITHUB_STEP_SUMMARY"
+              echo "| Probe $p (/actuator/health/$p) | ✅ UP |" >> "$RUNNER_TEMP/van-hanh.md"
             else
-              echo "| Probe $p (/actuator/health/$p) | ⚠️ HTTP $code – bị Spring Security chặn, bộ điều phối (Kubernetes, load balancer) không đọc được; đề xuất permitAll cho /actuator/health/** |" >> "$GITHUB_STEP_SUMMARY"
+              echo "| Probe $p (/actuator/health/$p) | ⚠️ HTTP $code – bị Spring Security chặn, bộ điều phối (Kubernetes, load balancer) không đọc được; đề xuất permitAll cho /actuator/health/** |" >> "$RUNNER_TEMP/van-hanh.md"
               echo "::warning::Probe $p trả HTTP $code – cần mở /actuator/health/** trong SecurityConfig"
             fi
           done
@@ -630,9 +627,9 @@ jobs:
             [ "$a" = "$b" ] || ok=0
           done
           if [ "$ok" = 1 ]; then
-            echo "| Sao lưu CSDL (pg_dump, $size) và khôi phục vào CSDL mới | ✅ số bản ghi users, categories, products, orders khớp |" >> "$GITHUB_STEP_SUMMARY"
+            echo "| Sao lưu CSDL (pg_dump, $size) và khôi phục vào CSDL mới | ✅ số bản ghi users, categories, products, orders khớp |" >> "$RUNNER_TEMP/van-hanh.md"
           else
-            echo "| Sao lưu và khôi phục CSDL | ❌ số bản ghi không khớp |" >> "$GITHUB_STEP_SUMMARY"; exit 1
+            echo "| Sao lưu và khôi phục CSDL | ❌ số bản ghi không khớp |" >> "$RUNNER_TEMP/van-hanh.md"; exit 1
           fi
 
       - name: Khởi động lại backend và đo thời gian phục hồi
@@ -646,11 +643,21 @@ jobs:
           done
           secs=$(( $(date +%s) - start ))
           after=$(curl -s localhost:8080/actuator/health | grep -c '"status":"UP"' || true)
-          [ "$after" -ge 1 ] || { echo "| Khởi động lại backend | ❌ không phục hồi sau ${secs} giây |" >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+          [ "$after" -ge 1 ] || { echo "| Khởi động lại backend | ❌ không phục hồi sau ${secs} giây |" >> "$RUNNER_TEMP/van-hanh.md"; exit 1; }
           now=$($PSQL -d renbop_bridal -c "SELECT count(*) FROM products")
           [ "$before" = "$now" ] || exit 1
-          echo "| Khởi động lại backend, đo thời gian phục hồi | ✅ phục hồi sau **${secs} giây**, dữ liệu giữ nguyên ($now sản phẩm) |" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Khởi động lại backend, đo thời gian phục hồi | ✅ phục hồi sau **${secs} giây**, dữ liệu giữ nguyên ($now sản phẩm) |" >> "$RUNNER_TEMP/van-hanh.md"
+
+      - name: Ghi bảng kết quả vận hành lên trang lượt chạy
+        if: always()
+        run: |
+          {
+            echo "## 7. Operate – vận hành"
+            echo "| Hạng mục vận hành | Kết quả |"
+            echo "|---|---|"
+            cat "$RUNNER_TEMP/van-hanh.md" 2>/dev/null || true
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Kiểm thử khói sau khi khởi động lại
         run: bash deploy/smoke-test.sh
