@@ -2,7 +2,7 @@
 # Nguyên tắc "build một lần, triển khai nhiều nơi": image KHÔNG biên dịch lại mã nguồn,
 # mà đóng gói đúng tệp .jar đã qua kiểm thử ở bước 3–4 (target/renbo-bridal-backend-1.0.0.jar).
 # Dockerfile gốc (build từ mã nguồn) vẫn giữ nguyên cho docker-compose khi phát triển.
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 
 WORKDIR /app
 # cập nhật gói hệ điều hành của image nền lên bản đã vá lỗ hổng (SEC-02)
