@@ -41,6 +41,7 @@ const ManagePayments = () => {
     const [fromDate, setFromDate] = useState('');
     const [toDate, setToDate] = useState('');
 
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chủ đích: chỉ chạy khi các giá trị đã liệt kê thay đổi; thêm hàm vào danh sách sẽ gọi API lặp mỗi lần render
     useEffect(() => { fetchPayments(); }, []);
 
     const fetchPayments = async () => {
