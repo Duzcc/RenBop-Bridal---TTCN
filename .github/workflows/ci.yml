@@ -296,7 +296,7 @@ jobs:
           cache-dependency-path: |
             renbop-bridal/package-lock.json
             renbop-bridal-e2e/package-lock.json
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v7
         with: { name: backend-jar, path: backend-jar }
 
       - name: Khởi động backend – ngưỡng tần suất nới (cho chế độ chạy nhanh)
@@ -426,9 +426,9 @@ jobs:
       frontend_image: ${{ steps.meta.outputs.frontend_image }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v7
         with: { name: backend-jar, path: renbop-bridal-backend/target }
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v7
         with: { name: frontend-dist, path: renbop-bridal/dist }
 
       - name: Đặt tên image và phiên bản
