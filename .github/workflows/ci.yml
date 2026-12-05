@@ -457,8 +457,9 @@ jobs:
           LABELS=(--label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY"
                   --label "org.opencontainers.image.revision=$GITHUB_SHA"
                   --label "org.opencontainers.image.version=$REF_TAG")
-          docker build "${LABELS[@]}" -f renbop-bridal-backend/Dockerfile.ci -t "$B:$SHA_TAG" -t "$B:$REF_TAG" renbop-bridal-backend
-          docker build "${LABELS[@]}" -t "$F:$SHA_TAG" -t "$F:$REF_TAG" renbop-bridal
+          # một manifest đơn (không kèm attestation) để registry nhận ổn định
+          docker build --provenance=false --sbom=false "${LABELS[@]}" -f renbop-bridal-backend/Dockerfile.ci -t "$B:$SHA_TAG" -t "$B:$REF_TAG" renbop-bridal-backend
+          docker build --provenance=false --sbom=false "${LABELS[@]}" -t "$F:$SHA_TAG" -t "$F:$REF_TAG" renbop-bridal
           docker image ls --filter "reference=ghcr.io/*/renbop-bridal-*"
 
       - name: Quét lỗ hổng image (Trivy)
@@ -486,9 +487,16 @@ jobs:
         env:
           B: ${{ steps.meta.outputs.backend_repo }}
           F: ${{ steps.meta.outputs.frontend_repo }}
+          SHA_TAG: ${{ steps.meta.outputs.sha_tag }}
+          REF_TAG: ${{ steps.meta.outputs.ref_tag }}
         run: |
-          docker push --all-tags "$B"
-          docker push --all-tags "$F"
+          # Đẩy từng thẻ, thử lại tối đa 3 lần: lần đẩy đầu tiên tạo package mới trên registry,
+          # registry cần vài giây để liên kết package với kho mã trước khi nhận thẻ tiếp theo.
+          push() { for i in 1 2 3; do docker push "$1" && return 0; echo "Thử lại sau $((i * 10)) giây"; sleep $((i * 10)); done; return 1; }
+          for repo in "$B" "$F"; do
+            push "$repo:$SHA_TAG"
+            push "$repo:$REF_TAG"
+          done
           {
             echo ""
             echo "### 📦 Image đã phát hành"
