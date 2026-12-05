@@ -46,6 +46,9 @@ permissions:
 
 env:
   TZ: Asia/Ho_Chi_Minh
+  # cố định phiên bản công cụ quét để kết quả lặp lại được giữa các lượt; nâng phiên bản bằng commit riêng
+  TRIVY_IMAGE: aquasec/trivy:0.77.0
+  GITLEAKS_IMAGE: zricethezav/gitleaks:v8.30.1
 
 jobs:
   # ------------------------------------------------------------------------------------------
@@ -141,7 +144,7 @@ jobs:
 
       - name: Quét bí mật bị lộ trong mã và lịch sử git (gitleaks, chặn khi phát hiện)
         run: |
-          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" zricethezav/gitleaks:latest \
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" "$GITLEAKS_IMAGE" \
             git --redact --exit-code 0 --report-format json --report-path /repo/gitleaks.json /repo || true
           node -e '
             const fs = require("fs");
@@ -478,7 +481,7 @@ jobs:
             name=$(basename "${img%%:*}")
             # thử lại tối đa 3 lần khi tải cơ sở dữ liệu lỗ hổng bị lỗi mạng
             for i in 1 2 3; do
-              docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/out" aquasec/trivy:latest \
+              docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/out" "$TRIVY_IMAGE" \
                 image --quiet --severity HIGH,CRITICAL --ignorefile /out/.trivyignore --format json --output "/out/trivy-$name.json" "$img" && break
               [ "$i" = 3 ] && exit 1; sleep 20
             done
