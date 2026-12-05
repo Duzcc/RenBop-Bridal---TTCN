@@ -8,7 +8,7 @@ const MAX_ATTEMPTS = 5;
 const LOCKOUT_SECONDS = 30;
 
 const Login = () => {
-    const { login, verify2Fa, isAuthenticated } = useAuth();
+    const { login, verify2Fa, isAuthenticated, user } = useAuth();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const redirect = searchParams.get('redirect') || '/';
@@ -29,9 +29,12 @@ const Login = () => {
     const [lockoutUntil, setLockoutUntil] = useState(null);
     const [countdown, setCountdown] = useState(0);
 
+    // Điều hướng theo vai trò ngay tại đây: khi đăng nhập xong, isAuthenticated bật và hiệu ứng này chạy sau
+    // lệnh navigate trong handleSubmit / handleVerify2Fa; React Router v7 gói điều hướng trong startTransition
+    // nên lệnh chạy sau thắng – nếu chỉ dùng `redirect`, quản trị viên bị đưa về trang chủ thay vì /admin.
     useEffect(() => {
-        if (isAuthenticated) navigate(redirect, { replace: true });
-    }, [isAuthenticated, navigate, redirect]);
+        if (isAuthenticated) navigate(user?.role === 'ADMIN' ? '/admin' : redirect, { replace: true });
+    }, [isAuthenticated, user, navigate, redirect]);
 
     useEffect(() => {
         if (!lockoutUntil) return;

@@ -1,0 +1,67 @@
+name: Phiếu lỗi (bug report)
+description: Ghi nhận một lỗi phát hiện khi kiểm thử Renbop Bridal
+title: "[BUG] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Điền theo mẫu phiếu lỗi của nhóm. Một phiếu chỉ mô tả một lỗi.
+  - type: input
+    id: ma_loi
+    attributes:
+      label: Mã lỗi / test case phát hiện
+      placeholder: "BUG-15 – phát hiện bởi TC23 (SC07)"
+    validations:
+      required: true
+  - type: dropdown
+    id: muc_do
+    attributes:
+      label: Mức độ nghiêm trọng (severity)
+      options: [Nghiêm trọng (Critical), Cao (Major), Trung bình (Minor), Thấp (Trivial)]
+    validations:
+      required: true
+  - type: dropdown
+    id: uu_tien
+    attributes:
+      label: Độ ưu tiên (priority)
+      options: [Cao, Trung bình, Thấp]
+    validations:
+      required: true
+  - type: dropdown
+    id: loai
+    attributes:
+      label: Phân loại
+      options: [Lỗi hệ thống, Lỗi kịch bản kiểm thử (KB), Lỗi môi trường / cấu hình (CF, MT), Hiệu năng (PERF), Bảo mật (SEC)]
+    validations:
+      required: true
+  - type: textarea
+    id: buoc
+    attributes:
+      label: Các bước tái hiện
+      placeholder: |
+        1. Đăng nhập tài khoản customer01@renbop.com
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: mong_doi
+    attributes:
+      label: Kết quả mong đợi (theo quy tắc nghiệp vụ BR-..)
+    validations:
+      required: true
+  - type: textarea
+    id: thuc_te
+    attributes:
+      label: Kết quả thực tế
+    validations:
+      required: true
+  - type: input
+    id: moi_truong
+    attributes:
+      label: Môi trường, phiên bản
+      placeholder: "macOS 15, Chrome 131, commit abc1234 / lượt CI #12"
+  - type: textarea
+    id: minh_chung
+    attributes:
+      label: Minh chứng (ảnh, trace Playwright, log)
+      description: Kéo thả ảnh hoặc dán đường dẫn artifact của lượt CI.

@@ -1,0 +1,770 @@
+# ============================================================================================
+# CI/CD – Renbop Bridal (BTL Kiểm thử và Đảm bảo chất lượng phần mềm)
+#
+# Pipeline 8 bước theo vòng đời DevOps:
+#
+#   1. Plan     – kiểm tra quy ước commit / pull request, ghi thông tin truy vết lượt chạy
+#   2. Code     – phân tích tĩnh (ESLint, TypeScript), quét lỗ hổng thư viện, quét bí mật bị lộ
+#   3. Build    – biên dịch, đóng gói backend (.jar) và frontend (dist) MỘT lần duy nhất
+#   4. Test     – 4a kiểm thử đơn vị JUnit; 4b kiểm thử tự động Playwright (UI + API) trên bản build
+#   5. Release  – đóng gói image Docker từ chính bản build đã kiểm thử, quét lỗ hổng image,
+#                 đẩy lên GitHub Container Registry, gắn phiên bản; thẻ v* tạo GitHub Release
+#   6. Deploy   – triển khai image lên môi trường staging bằng docker compose, kiểm thử khói
+#   7. Operate  – môi trường production (mô phỏng, có thể đặt duyệt thủ công): kiểm tra probe,
+#                 sao lưu và thử khôi phục CSDL, khởi động lại dịch vụ và đo thời gian phục hồi
+#   8. Monitor  – tổng hợp kết quả 8 bước, chỉ số DORA, tự tạo issue khi pipeline hỏng;
+#                 chạy hồi quy hằng đêm (schedule) và Dependabot theo dõi thư viện lỗi thời
+#
+# Bước 5–7 chỉ chạy khi push lên nhánh main / ci-setup, gắn thẻ v* hoặc bấm Run workflow
+# (không chạy cho pull request: mã chưa được duyệt thì không phát hành).
+# ============================================================================================
+
+name: CI-CD Renbop Bridal
+
+on:
+  push:
+    branches: [main, ci-setup]
+    tags: ['v*']
+  pull_request:
+  schedule:
+    - cron: '0 0 * * *'   # 07:00 giờ Việt Nam – hồi quy hằng đêm trên nhánh mặc định
+  workflow_dispatch:
+    inputs:
+      tao_anh_chuan:
+        description: 'Tạo lại ảnh chuẩn so sánh giao diện (SC11) cho máy GitHub Actions và đẩy về nhánh'
+        type: boolean
+        default: false
+
+# Pull request mới huỷ lượt cũ của cùng PR; lượt trên nhánh chính không bị huỷ giữa chừng
+# (tránh dừng ngang bước triển khai).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  TZ: Asia/Ho_Chi_Minh
+  # cố định phiên bản công cụ quét để kết quả lặp lại được giữa các lượt; nâng phiên bản bằng commit riêng
+  TRIVY_IMAGE: aquasec/trivy:0.77.0
+  GITLEAKS_IMAGE: zricethezav/gitleaks:v8.30.1
+
+jobs:
+  # ------------------------------------------------------------------------------------------
+  plan:
+    name: 1. Plan – Kế hoạch và quy ước
+    # commit có [cap-nhat-lock] chỉ kích hoạt workflow đồng bộ lockfile (lockfile.yml); pipeline chạy ở commit kế tiếp
+    if: ${{ !contains(github.event.head_commit.message, '[cap-nhat-lock]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Kiểm tra quy ước đặt tên (Conventional Commits) và ghi thông tin truy vết
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          REF: ${{ github.ref_name }}
+        run: |
+          case "$EVENT" in
+            pull_request) TEXT="$PR_TITLE"; KIND="Tiêu đề pull request" ;;
+            push)         TEXT="$(printf '%s' "$COMMIT_MSG" | head -1)"; KIND="Thông điệp commit" ;;
+            *)            TEXT=""; KIND="" ;;
+          esac
+          RE='^((feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([^)]+\))?!?: .+|Merge .+|Revert .+)$'
+          REFS=$(printf '%s %s' "$PR_TITLE" "$COMMIT_MSG" | grep -oE '#[0-9]+' | sort -u | tr '\n' ' ' || true)
+          {
+            echo "## 1. Plan – Kế hoạch và quy ước"
+            echo "| Mục | Giá trị |"
+            echo "|---|---|"
+            echo "| Sự kiện kích hoạt | $EVENT |"
+            echo "| Nhánh / thẻ | $REF |"
+            echo "| Commit | ${GITHUB_SHA::7} |"
+            echo "| Người kích hoạt | $GITHUB_ACTOR |"
+            echo "| Issue liên kết | ${REFS:-không có} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$TEXT" ]; then
+            echo "| Quy ước đặt tên | không áp dụng cho sự kiện $EVENT |" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if printf '%s' "$TEXT" | grep -qE "$RE"; then
+            echo "| $KIND | ✅ đúng quy ước: $TEXT |" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "| $KIND | ❌ chưa đúng quy ước: $TEXT |" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$EVENT" = pull_request ]; then
+              echo "::error::$KIND phải có dạng <loại>(phạm vi): mô tả, ví dụ: fix(auth): khoá tài khoản sau 5 lần sai"
+              exit 1
+            fi
+            echo "::warning::$KIND chưa theo Conventional Commits (chỉ cảnh báo khi push, chặn khi mở pull request)"
+          fi
+
+  # ------------------------------------------------------------------------------------------
+  code:
+    name: 2. Code – Phân tích tĩnh và bảo mật mã nguồn
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }   # cần toàn bộ lịch sử để quét bí mật trong các commit cũ
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            renbop-bridal/package-lock.json
+            renbop-bridal-e2e/package-lock.json
+
+      - name: Phân tích tĩnh frontend (ESLint)
+        working-directory: renbop-bridal
+        run: |
+          npm ci
+          npm run lint -- --max-warnings 0
+
+      - name: Kiểm tra kiểu bộ kiểm thử Playwright (TypeScript)
+        working-directory: renbop-bridal-e2e
+        run: |
+          npm ci
+          npx tsc --noEmit -p .
+
+      - name: Quét lỗ hổng thư viện frontend (npm audit, chặn mức Cao trở lên)
+        working-directory: renbop-bridal
+        run: |
+          npm audit --omit=dev --json > ../npm-audit.json || true
+          node -e '
+            const fs = require("fs");
+            const v = JSON.parse(fs.readFileSync("../npm-audit.json", "utf8")).metadata?.vulnerabilities ?? {};
+            const md = ["### Quét lỗ hổng thư viện (npm audit, thư viện chạy thật)", "",
+              "| Nghiêm trọng | Cao | Trung bình | Thấp | Tổng |", "|---|---|---|---|---|",
+              `| ${v.critical ?? 0} | ${v.high ?? 0} | ${v.moderate ?? 0} | ${v.low ?? 0} | ${v.total ?? 0} |`, "",
+              (v.critical ?? 0) + (v.high ?? 0) > 0 ? "❌ Có lỗ hổng mức Cao trở lên – chạy npm audit fix, kiểm thử lại." : "✅ Không có lỗ hổng mức Cao, Nghiêm trọng."];
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.join("\n") + "\n");
+            if ((v.critical ?? 0) + (v.high ?? 0) > 0) { console.log("::error::npm audit: " + v.critical + " lỗ hổng nghiêm trọng, " + v.high + " lỗ hổng cao"); process.exit(1); }
+          '
+
+      - name: Quét bí mật bị lộ trong mã và lịch sử git (gitleaks, chặn khi phát hiện)
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" "$GITLEAKS_IMAGE" \
+            git --redact --exit-code 0 --report-format json --report-path /repo/gitleaks.json /repo || true
+          node -e '
+            const fs = require("fs");
+            const out = (s) => fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, s + "\n");
+            out("### Quét bí mật bị lộ (gitleaks)\n");
+            if (!fs.existsSync("gitleaks.json")) { out("❌ Không chạy được gitleaks – xem log bước này."); console.log("::error::Không chạy được gitleaks"); process.exit(1); }
+            const f = JSON.parse(fs.readFileSync("gitleaks.json", "utf8") || "[]");
+            if (!f.length) { out("✅ Không phát hiện bí mật bị lộ."); process.exit(0); }
+            const files = [...new Set(f.map((x) => x.File))];
+            out(`❌ Phát hiện ${f.length} chuỗi nghi là bí mật trong ${files.length} tệp (đã ẩn giá trị):\n`);
+            out(files.slice(0, 15).map((x) => "- " + x).join("\n"));
+            console.log("::error::gitleaks phát hiện " + f.length + " chuỗi nghi là bí mật – thu hồi, thay khoá rồi xoá khỏi mã"); process.exit(1);
+          '
+
+      - name: Lưu báo cáo bảo mật mã nguồn
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: bao-cao-bao-mat-ma-nguon-${{ github.run_number }}
+          path: |
+            npm-audit.json
+            gitleaks.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ------------------------------------------------------------------------------------------
+  build:
+    name: 3. Build – Biên dịch và đóng gói
+    needs: code
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21', cache: maven }
+      - uses: actions/setup-node@v5
+        with: { node-version: '22', cache: npm, cache-dependency-path: renbop-bridal/package-lock.json }
+
+      - name: Biên dịch và đóng gói backend (mvn package, kiểm thử chạy ở bước 4)
+        working-directory: renbop-bridal-backend
+        run: mvn -B -DskipTests package
+
+      - name: Build frontend bản production
+        working-directory: renbop-bridal
+        env:
+          VITE_API_BASE_URL: http://localhost:8080/api   # địa chỉ API của môi trường staging
+        run: |
+          npm ci
+          npm run build
+
+      - name: Ghi thông tin bản build
+        run: |
+          JAR=renbop-bridal-backend/target/renbo-bridal-backend-1.0.0.jar
+          {
+            echo "## 3. Build – sản phẩm của lượt build"
+            echo "| Sản phẩm | Kích thước | Mã băm SHA-256 (12 ký tự đầu) |"
+            echo "|---|---|---|"
+            echo "| backend: $(basename "$JAR") | $(du -h "$JAR" | cut -f1) | $(sha256sum "$JAR" | cut -c1-12) |"
+            echo "| frontend: dist/ ($(find renbop-bridal/dist -type f | wc -l) tệp) | $(du -sh renbop-bridal/dist | cut -f1) | – |"
+            echo ""
+            echo "Các bước sau dùng lại đúng sản phẩm này (build một lần, triển khai nhiều nơi)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: backend-jar
+          path: renbop-bridal-backend/target/renbo-bridal-backend-1.0.0.jar
+          retention-days: 7
+      - uses: actions/upload-artifact@v6
+        with:
+          name: frontend-dist
+          path: renbop-bridal/dist
+          retention-days: 7
+
+  # ------------------------------------------------------------------------------------------
+  test-unit:
+    name: 4a. Test – Kiểm thử đơn vị JUnit
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      # một số test @SpringBootTest dùng cấu hình mặc định (PostgreSQL cổng 5433, Redis 6379)
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_DB: renbop_bridal, POSTGRES_USER: renbop, POSTGRES_PASSWORD: renbop123 }
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U renbop" --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21', cache: maven }
+      - name: Chạy kiểm thử đơn vị (mvn test)
+        working-directory: renbop-bridal-backend
+        run: mvn -B test
+      - name: Ghi kết quả JUnit lên trang lượt chạy
+        if: always()
+        working-directory: renbop-bridal-backend/target/surefire-reports
+        run: |
+          t=0; f=0; e=0; s=0
+          for x in TEST-*.xml; do
+            [ -f "$x" ] || continue
+            line=$(grep -m1 -o '<testsuite[^>]*>' "$x")
+            t=$((t + $(echo "$line" | grep -oE ' tests="[0-9]+"' | grep -oE '[0-9]+')))
+            f=$((f + $(echo "$line" | grep -oE ' failures="[0-9]+"' | grep -oE '[0-9]+')))
+            e=$((e + $(echo "$line" | grep -oE ' errors="[0-9]+"' | grep -oE '[0-9]+')))
+            s=$((s + $(echo "$line" | grep -oE ' skipped="[0-9]+"' | grep -oE '[0-9]+')))
+          done
+          {
+            echo "## 4a. Kiểm thử đơn vị JUnit"
+            echo "| Tổng | Pass | Fail | Lỗi | Bỏ qua |"
+            echo "|---|---|---|---|---|"
+            echo "| $t | $((t - f - e - s)) | $f | $e | $s |"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Lưu báo cáo JUnit (surefire)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: junit-surefire-${{ github.run_number }}
+          path: renbop-bridal-backend/target/surefire-reports
+          retention-days: 30
+
+  # ------------------------------------------------------------------------------------------
+  test-e2e:
+    name: 4b. Test – Kiểm thử tự động Playwright (UI + API)
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # chỉ dùng cho bước đẩy ảnh chuẩn SC11 khi được yêu cầu
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_DB: renbop_bridal, POSTGRES_USER: renbop, POSTGRES_PASSWORD: renbop123 }
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U renbop" --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+    env:
+      NO_XFF: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            renbop-bridal/package-lock.json
+            renbop-bridal-e2e/package-lock.json
+      - uses: actions/download-artifact@v7
+        with: { name: backend-jar, path: backend-jar }
+
+      - name: Khởi động backend – ngưỡng tần suất nới (cho chế độ chạy nhanh)
+        run: |
+          JAR=backend-jar/renbo-bridal-backend-1.0.0.jar
+          nohup java -Duser.timezone=Asia/Ho_Chi_Minh \
+            -Dapp.rate-limit.auth-per-minute=1000 -Dapp.rate-limit.api-per-minute=1000 \
+            -jar "$JAR" > backend-relaxed.log 2>&1 &
+          echo $! > backend.pid
+          for i in $(seq 1 90); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/actuator/health || true)
+            [ "$code" = "200" ] && echo "Backend sẵn sàng sau $((i*2)) giây" && exit 0
+            sleep 2
+          done
+          echo "Backend không khởi động được"; tail -100 backend-relaxed.log; exit 1
+
+      - name: Khởi động frontend (Vite, cổng 5173)
+        working-directory: renbop-bridal
+        run: |
+          npm ci
+          nohup npx vite --port 5173 --strictPort > ../vite.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null localhost:5173 && echo "Frontend sẵn sàng" && exit 0; sleep 2; done
+          cat ../vite.log; exit 1
+
+      - name: Cài bộ kiểm thử và trình duyệt Chromium
+        working-directory: renbop-bridal-e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      # Bật khi bấm Run workflow có tick "tạo lại ảnh chuẩn", hoặc khi commit có ghi [tao-anh-chuan].
+      - name: Tạo ảnh chuẩn SC11 cho môi trường CI
+        id: anh_chuan
+        if: (github.event_name == 'workflow_dispatch' && inputs.tao_anh_chuan) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[tao-anh-chuan]'))
+        working-directory: renbop-bridal-e2e
+        run: |
+          RATE_PROFILE=relaxed npx playwright test --project=e2e-chromium --grep @SC11 --update-snapshots=all || true
+          ls tests/e2e/sc11-visual.spec.ts-snapshots/ci
+      - name: Đẩy ảnh chuẩn SC11 về nhánh
+        if: steps.anh_chuan.outcome == 'success'
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "test(e2e): ảnh chuẩn SC11 cho máy GitHub Actions (lượt CI ${{ github.run_number }})"
+          file_pattern: renbop-bridal-e2e/tests/e2e/sc11-visual.spec.ts-snapshots/ci/*.png
+
+      - name: Chạy 78 ca chức năng (chế độ nhanh, bộ v5)
+        working-directory: renbop-bridal-e2e
+        run: npm run test:fast
+
+      - name: Khởi động lại backend với cấu hình production (5 đăng nhập/phút)
+        if: always()
+        run: |
+          kill "$(cat backend.pid)" 2>/dev/null || true
+          sleep 3
+          nohup java -Duser.timezone=Asia/Ho_Chi_Minh -jar backend-jar/renbo-bridal-backend-1.0.0.jar > backend-production.log 2>&1 &
+          for i in $(seq 1 90); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/actuator/health || true)" = "200" ] && exit 0
+            sleep 2
+          done
+          exit 1
+
+      - name: Chạy 2 ca giới hạn tần suất (@rate-limit – TC14, TC40)
+        if: always()
+        working-directory: renbop-bridal-e2e
+        run: |
+          [ -d playwright-report ] && mv playwright-report playwright-report-fast
+          [ -d results ] && mv results results-fast
+          npm run test:rate-limit
+
+      - name: Ghi bảng tóm tắt kết quả lên trang lượt chạy
+        if: always()
+        working-directory: renbop-bridal-e2e
+        run: |
+          node -e '
+            const fs = require("fs");
+            const rows = [];
+            const all = [];
+            for (const [label, file] of [["Chế độ nhanh", "results-fast/results.json"], ["@rate-limit (TC14, TC40)", "results/results.json"]]) {
+              if (!fs.existsSync(file)) { rows.push(`| ${label} | – | – | – | không có kết quả |`); continue; }
+              const d = JSON.parse(fs.readFileSync(file, "utf8"));
+              const walk = (s) => { for (const sp of s.specs ?? []) for (const t of sp.tests) if (t.projectName !== "setup") {
+                const st = t.results.at(-1)?.status; all.push({ title: sp.title, st }); }
+                for (const c of s.suites ?? []) walk(c); };
+              const before = all.length; d.suites.forEach(walk);
+              const mine = all.slice(before);
+              const pass = mine.filter((x) => x.st === "passed").length;
+              const fail = mine.filter((x) => x.st === "failed" || x.st === "timedOut").length;
+              const other = mine.length - pass - fail;
+              const rate = pass + fail ? (100 * pass / (pass + fail)).toFixed(1) + "%" : "–";
+              rows.push(`| ${label} | ${pass} | ${fail} | ${other} | ${rate} |`);
+            }
+            const failed = all.filter((x) => x.st === "failed" || x.st === "timedOut").map((x) => `- ❌ ${x.title}`);
+            const md = ["## 4b. Kiểm thử tự động Playwright", "",
+              "| Nhóm | Pass | Fail | Blocked / Not run | Tỷ lệ đạt = Pass/(Pass+Fail) |", "|---|---|---|---|---|", ...rows, "",
+              failed.length ? "### Ca không đạt\n" + failed.join("\n")
+                : all.some((x) => x.st === "passed") ? "✅ Tất cả ca đã chạy đều đạt."
+                : "⚠️ Không có ca nào được thực thi (bước chuẩn bị hỏng hoặc bị bỏ qua) – xem log của bước chạy test.", "",
+              "Đơn vị đếm: lần thực thi test (TC68 chạy 10 bộ dữ liệu nên được tính 10 lần; bước setup đăng nhập không tính).", "Báo cáo HTML, trace, ảnh: tải artifact **playwright-report-" + process.env.GITHUB_RUN_NUMBER + "** ở cuối trang."];
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.join("\n") + "\n");
+          '
+
+      - name: Lưu báo cáo HTML, kết quả và log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: playwright-report-${{ github.run_number }}
+          path: |
+            renbop-bridal-e2e/playwright-report*
+            renbop-bridal-e2e/results*
+            renbop-bridal-e2e/test-results
+            backend-*.log
+            vite.log
+          retention-days: 30
+
+  # ------------------------------------------------------------------------------------------
+  release:
+    name: 5. Release – Đóng gói image và phát hành
+    needs: [test-unit, test-e2e]
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write   # tạo GitHub Release khi gắn thẻ v*
+      packages: write   # đẩy image lên GitHub Container Registry
+    outputs:
+      backend_image: ${{ steps.meta.outputs.backend_image }}
+      frontend_image: ${{ steps.meta.outputs.frontend_image }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with: { name: backend-jar, path: renbop-bridal-backend/target }
+      - uses: actions/download-artifact@v7
+        with: { name: frontend-dist, path: renbop-bridal/dist }
+
+      - name: Đặt tên image và phiên bản
+        id: meta
+        run: |
+          OWNER=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          SHA_TAG="sha-${GITHUB_SHA::7}"
+          REF_TAG=$(echo "$GITHUB_REF_NAME" | tr '/' '-')
+          for app in backend frontend; do
+            echo "${app}_repo=ghcr.io/$OWNER/renbop-bridal-$app" >> "$GITHUB_OUTPUT"
+            echo "${app}_image=ghcr.io/$OWNER/renbop-bridal-$app:$SHA_TAG" >> "$GITHUB_OUTPUT"
+          done
+          echo "sha_tag=$SHA_TAG" >> "$GITHUB_OUTPUT"
+          echo "ref_tag=$REF_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Đăng nhập GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Đóng gói image backend và frontend
+        env:
+          B: ${{ steps.meta.outputs.backend_repo }}
+          F: ${{ steps.meta.outputs.frontend_repo }}
+          SHA_TAG: ${{ steps.meta.outputs.sha_tag }}
+          REF_TAG: ${{ steps.meta.outputs.ref_tag }}
+        run: |
+          LABELS=(--label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY"
+                  --label "org.opencontainers.image.revision=$GITHUB_SHA"
+                  --label "org.opencontainers.image.version=$REF_TAG")
+          # một manifest đơn (không kèm attestation) để registry nhận ổn định
+          docker build --provenance=false --sbom=false "${LABELS[@]}" -f renbop-bridal-backend/Dockerfile.ci -t "$B:$SHA_TAG" -t "$B:$REF_TAG" renbop-bridal-backend
+          docker build --provenance=false --sbom=false "${LABELS[@]}" -t "$F:$SHA_TAG" -t "$F:$REF_TAG" renbop-bridal
+          docker image ls --filter "reference=ghcr.io/*/renbop-bridal-*"
+
+      - name: Quét lỗ hổng image (Trivy, chặn lỗ hổng Cao, Nghiêm trọng đã có bản vá)
+        env:
+          IMAGES: ${{ steps.meta.outputs.backend_image }} ${{ steps.meta.outputs.frontend_image }}
+        run: |
+          {
+            echo "## 5. Release – quét lỗ hổng image (Trivy, mức Cao và Nghiêm trọng)"
+            echo "| Image | Nghiêm trọng | Cao | Nghiêm trọng có bản vá | Cao có bản vá |"
+            echo "|---|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          gate=0
+          for img in $IMAGES; do
+            name=$(basename "${img%%:*}")
+            # thử lại tối đa 3 lần khi tải cơ sở dữ liệu lỗ hổng bị lỗi mạng
+            for i in 1 2 3; do
+              docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/out" "$TRIVY_IMAGE" \
+                image --quiet --severity HIGH,CRITICAL --ignorefile /out/.trivyignore --format json --output "/out/trivy-$name.json" "$img" && break
+              [ "$i" = 3 ] && exit 1; sleep 20
+            done
+            q() { jq "[.Results[]?.Vulnerabilities[]? | select(.Severity==\"$1\") $2] | length" "trivy-$name.json"; }
+            c=$(q CRITICAL); h=$(q HIGH)
+            cf=$(q CRITICAL '| select((.FixedVersion // "") != "")'); hf=$(q HIGH '| select((.FixedVersion // "") != "")')
+            echo "| $name | $c | $h | $cf | $hf |" >> "$GITHUB_STEP_SUMMARY"
+            [ $((cf + hf)) -gt 0 ] && gate=1
+            if [ "$cf" -gt 0 ] || [ "$hf" -gt 0 ]; then
+              jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? | select((.Severity=="CRITICAL" or .Severity=="HIGH") and (.FixedVersion // "") != "") | "- \(.Severity) \(.VulnerabilityID): \(.PkgName) \(.InstalledVersion) → \(.FixedVersion) (\($t))"' "trivy-$name.json" | sort -u | head -30 >> "$RUNNER_TEMP/trivy-cve.md"
+            fi
+          done
+          if [ -s "$RUNNER_TEMP/trivy-cve.md" ]; then
+            { echo ""; echo "Lỗ hổng mức Cao, Nghiêm trọng đã có bản vá:"; echo ""; cat "$RUNNER_TEMP/trivy-cve.md"; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if grep -qE '^CVE-' .trivyignore 2>/dev/null; then
+            { echo ""; echo "Rủi ro đã đánh giá, chấp nhận có thời hạn (.trivyignore):"; echo ""; grep -E '^CVE-' .trivyignore | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$gate" = 1 ]; then echo "::error::Còn lỗ hổng mức Cao, Nghiêm trọng đã có bản vá trong image – cập nhật thư viện, image nền"; exit 1; fi
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "✅ Không còn lỗ hổng mức Cao, Nghiêm trọng đã có bản vá." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Đẩy image lên GitHub Container Registry
+        env:
+          B: ${{ steps.meta.outputs.backend_repo }}
+          F: ${{ steps.meta.outputs.frontend_repo }}
+          SHA_TAG: ${{ steps.meta.outputs.sha_tag }}
+          REF_TAG: ${{ steps.meta.outputs.ref_tag }}
+        run: |
+          # Đẩy từng thẻ, thử lại tối đa 3 lần: lần đẩy đầu tiên tạo package mới trên registry,
+          # registry cần vài giây để liên kết package với kho mã trước khi nhận thẻ tiếp theo.
+          push() { for i in 1 2 3; do docker push "$1" && return 0; echo "Thử lại sau $((i * 10)) giây"; sleep $((i * 10)); done; return 1; }
+          for repo in "$B" "$F"; do
+            push "$repo:$SHA_TAG"
+            push "$repo:$REF_TAG"
+          done
+          {
+            echo ""
+            echo "### 📦 Image đã phát hành"
+            echo "- \`$B:${{ steps.meta.outputs.sha_tag }}\` (thẻ phụ: \`${{ steps.meta.outputs.ref_tag }}\`)"
+            echo "- \`$F:${{ steps.meta.outputs.sha_tag }}\` (thẻ phụ: \`${{ steps.meta.outputs.ref_tag }}\`)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Đóng gói bản phát hành (jar + dist + VERSION)
+        run: |
+          mkdir -p release
+          cp renbop-bridal-backend/target/renbo-bridal-backend-1.0.0.jar release/
+          (cd renbop-bridal && zip -qr ../release/frontend-dist.zip dist)
+          printf 'Renbop Bridal – bản đã qua toàn bộ kiểm thử tự động\ncommit: %s\nphiên bản: %s\nlượt CI: %s\nthời điểm: %s\n' \
+            "$GITHUB_SHA" "$GITHUB_REF_NAME" "$GITHUB_RUN_NUMBER" "$(date '+%d/%m/%Y %H:%M:%S')" > release/VERSION.txt
+          cp trivy-*.json release/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v6
+        with:
+          name: renbop-release-${{ github.run_number }}
+          path: release
+          retention-days: 30
+
+      - name: Tạo GitHub Release (khi gắn thẻ phiên bản v*)
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/renbo-bridal-backend-1.0.0.jar release/frontend-dist.zip release/VERSION.txt \
+            --repo "$GITHUB_REPOSITORY" --title "Renbop Bridal $GITHUB_REF_NAME" --generate-notes
+
+  # ------------------------------------------------------------------------------------------
+  deploy-staging:
+    name: 6. Deploy – Triển khai môi trường staging
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    permissions:
+      contents: read
+      packages: read
+    env:
+      BACKEND_IMAGE: ${{ needs.release.outputs.backend_image }}
+      FRONTEND_IMAGE: ${{ needs.release.outputs.frontend_image }}
+      COMPOSE_FILE: deploy/compose.staging.yml
+    steps:
+      - uses: actions/checkout@v5
+      - name: Đăng nhập GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Kéo image đã phát hành và khởi động môi trường (docker compose)
+        run: |
+          docker compose pull --quiet
+          start=$(date +%s)
+          docker compose up -d --wait --wait-timeout 240
+          secs=$(( $(date +%s) - start ))
+          {
+            echo "## 6. Deploy – staging"
+            echo "| Thành phần | Image | Trạng thái |"
+            echo "|---|---|---|"
+            docker compose ps --format '{{.Service}}|{{.Image}}|{{.Status}}' | sed 's/^/| /; s/|/ | /g; s/$/ |/'
+            echo ""
+            echo "Thời gian triển khai (từ lệnh up tới khi mọi dịch vụ healthy): **${secs} giây**"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Kiểm thử khói sau triển khai (smoke test)
+        run: bash deploy/smoke-test.sh
+
+      - name: Ghi log và gỡ môi trường khi triển khai hỏng
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail 200
+          docker compose down -v
+          echo "❌ Triển khai staging thất bại – môi trường đã được gỡ, bản đang chạy trước đó không bị thay thế." >> "$GITHUB_STEP_SUMMARY"
+
+  # ------------------------------------------------------------------------------------------
+  operate:
+    name: 7. Operate – Vận hành (production mô phỏng)
+    needs: [release, deploy-staging]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Vào Settings → Environments → production → Required reviewers để bắt buộc duyệt tay trước bước này.
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    env:
+      BACKEND_IMAGE: ${{ needs.release.outputs.backend_image }}
+      FRONTEND_IMAGE: ${{ needs.release.outputs.frontend_image }}
+      COMPOSE_FILE: deploy/compose.staging.yml
+      COMPOSE_PROJECT_NAME: renbop-production
+      PSQL: docker compose exec -T postgres psql -U renbop -tA
+    steps:
+      - uses: actions/checkout@v5
+      - name: Đăng nhập GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Triển khai bản đã qua staging
+        run: |
+          docker compose pull --quiet
+          docker compose up -d --wait --wait-timeout 240
+
+      - name: Kiểm tra probe sống / sẵn sàng (liveness, readiness)
+        run: |
+          curl -s localhost:8080/actuator/health | grep -q '"status":"UP"' || exit 1
+          echo "| Health tổng hợp (/actuator/health, gồm CSDL và Redis) | ✅ UP |" >> "$RUNNER_TEMP/van-hanh.md"
+          for p in liveness readiness; do
+            code=$(curl -s -o probe.json -w '%{http_code}' "localhost:8080/actuator/health/$p")
+            if [ "$code" = 200 ] && grep -q '"status":"UP"' probe.json; then
+              echo "| Probe $p (/actuator/health/$p, không cần đăng nhập) | ✅ HTTP 200, UP |" >> "$RUNNER_TEMP/van-hanh.md"
+            else
+              echo "| Probe $p (/actuator/health/$p) | ❌ HTTP $code |" >> "$RUNNER_TEMP/van-hanh.md"
+              echo "::error::Probe $p trả HTTP $code – bộ điều phối không đọc được trạng thái sống/sẵn sàng"; exit 1
+            fi
+          done
+
+      - name: Sao lưu CSDL và thử khôi phục bản sao lưu
+        run: |
+          docker compose exec -T postgres pg_dump -U renbop renbop_bridal | gzip > db-backup.sql.gz
+          size=$(du -h db-backup.sql.gz | cut -f1)
+          $PSQL -d renbop_bridal -c "CREATE DATABASE restore_check"
+          gunzip -c db-backup.sql.gz | docker compose exec -T postgres psql -q -U renbop -d restore_check > /dev/null
+          ok=1
+          for t in users categories products orders; do
+            a=$($PSQL -d renbop_bridal -c "SELECT count(*) FROM $t")
+            b=$($PSQL -d restore_check -c "SELECT count(*) FROM $t")
+            echo "$t: gốc=$a, khôi phục=$b"
+            [ "$a" = "$b" ] || ok=0
+          done
+          if [ "$ok" = 1 ]; then
+            echo "| Sao lưu CSDL (pg_dump, $size) và khôi phục vào CSDL mới | ✅ số bản ghi users, categories, products, orders khớp |" >> "$RUNNER_TEMP/van-hanh.md"
+          else
+            echo "| Sao lưu và khôi phục CSDL | ❌ số bản ghi không khớp |" >> "$RUNNER_TEMP/van-hanh.md"; exit 1
+          fi
+
+      - name: Khởi động lại backend và đo thời gian phục hồi
+        run: |
+          before=$($PSQL -d renbop_bridal -c "SELECT count(*) FROM products")
+          start=$(date +%s)
+          docker compose restart backend
+          for i in $(seq 1 120); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/actuator/health || true)" = 200 ] && break
+            sleep 1
+          done
+          secs=$(( $(date +%s) - start ))
+          after=$(curl -s localhost:8080/actuator/health | grep -c '"status":"UP"' || true)
+          [ "$after" -ge 1 ] || { echo "| Khởi động lại backend | ❌ không phục hồi sau ${secs} giây |" >> "$RUNNER_TEMP/van-hanh.md"; exit 1; }
+          now=$($PSQL -d renbop_bridal -c "SELECT count(*) FROM products")
+          [ "$before" = "$now" ] || exit 1
+          echo "| Khởi động lại backend, đo thời gian phục hồi | ✅ phục hồi sau **${secs} giây**, dữ liệu giữ nguyên ($now sản phẩm) |" >> "$RUNNER_TEMP/van-hanh.md"
+
+      - name: Ghi bảng kết quả vận hành lên trang lượt chạy
+        if: always()
+        run: |
+          {
+            echo "## 7. Operate – vận hành"
+            echo "| Hạng mục vận hành | Kết quả |"
+            echo "|---|---|"
+            cat "$RUNNER_TEMP/van-hanh.md" 2>/dev/null || true
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Kiểm thử khói sau khi khởi động lại
+        run: bash deploy/smoke-test.sh
+
+      - name: Lưu bản sao lưu CSDL và log vận hành
+        if: always()
+        run: docker compose logs --no-color > operate.log 2>&1 || true
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: van-hanh-${{ github.run_number }}
+          path: |
+            db-backup.sql.gz
+            operate.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # ------------------------------------------------------------------------------------------
+  monitor:
+    name: 8. Monitor – Giám sát và báo cáo pipeline
+    needs: [plan, code, build, test-unit, test-e2e, release, deploy-staging, operate]
+    if: ${{ always() && needs.plan.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RESULTS: >-
+        1. Plan=${{ needs.plan.result }};2. Code=${{ needs.code.result }};3. Build=${{ needs.build.result }};4a. Test đơn vị=${{ needs.test-unit.result }};4b. Test Playwright=${{ needs.test-e2e.result }};5. Release=${{ needs.release.result }};6. Deploy=${{ needs.deploy-staging.result }};7. Operate=${{ needs.operate.result }}
+    steps:
+      - name: Tổng hợp kết quả 8 bước và chỉ số DORA
+        run: |
+          icon() { case "$1" in success) echo "✅ Đạt";; failure) echo "❌ Hỏng";; cancelled) echo "⏹️ Huỷ";; skipped) echo "⏭️ Bỏ qua";; *) echo "$1";; esac; }
+          # API có thể chậm vài giây mới ghi completed_at của job vừa xong: đọc lại tới khi đủ
+          for i in 1 2 3 4 5 6; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=50" \
+              --jq '.jobs[] | [.name, (.started_at // ""), (.completed_at // "")] | @tsv' > jobs.tsv
+            awk -F'\t' '$1 !~ /^8\./ && $2 != "" && $3 == ""' jobs.tsv | grep -q . || break
+            sleep 5
+          done
+          {
+            echo "## 8. Monitor – tổng hợp pipeline lượt #$GITHUB_RUN_NUMBER"
+            echo "| Bước | Kết quả | Thời gian |"
+            echo "|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          IFS=';' read -ra items <<< "$RESULTS"
+          for it in "${items[@]}"; do
+            step="${it%%=*}"; res="${it#*=}"
+            num="${step%% *}"
+            line=$(grep -E "^${num//./\\.} " jobs.tsv | head -1 || true)
+            dur="–"
+            if [ -n "$line" ]; then
+              s=$(echo "$line" | cut -f2); e=$(echo "$line" | cut -f3)
+              if [ -n "$s" ] && [ -n "$e" ]; then d=$(( $(date -d "$e" +%s) - $(date -d "$s" +%s) )); dur="$((d / 60)) phút $((d % 60)) giây"; fi
+            fi
+            echo "| $step | $(icon "$res") | $dur |" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+          started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq '.run_started_at')
+          total=$(( $(date +%s) - $(date -d "$started" +%s) ))
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=$GITHUB_REF_NAME&per_page=30" \
+            --jq '[.workflow_runs[] | select(.status=="completed") | .conclusion]' || echo '[]')
+          n=$(echo "$runs" | jq 'length'); ok=$(echo "$runs" | jq '[.[] | select(.=="success")] | length')
+          bad=$(echo "$runs" | jq '[.[] | select(.=="failure")] | length')
+          week=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=$GITHUB_REF_NAME&status=success&created=>=$(date -d '7 days ago' +%F)&per_page=100" --jq '.total_count' || echo "–")
+          {
+            echo ""
+            echo "### Chỉ số giám sát (nhánh $GITHUB_REF_NAME)"
+            echo "| Chỉ số | Giá trị |"
+            echo "|---|---|"
+            echo "| Thời gian toàn pipeline lượt này | $((total / 60)) phút $((total % 60)) giây |"
+            echo "| Tần suất bàn giao thành công (7 ngày qua) | $week lượt |"
+            echo "| Tỷ lệ lượt hỏng (trên $n lượt gần nhất đã xong) | $bad/$n$( [ "$n" -gt 0 ] && echo " = $(( 100 * bad / n ))%") |"
+            echo "| Tỷ lệ lượt thành công | $ok/$n |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Báo động khi pipeline hỏng trên nhánh chính hoặc lượt hằng đêm (tạo issue)
+        if: contains(needs.*.result, 'failure') && (github.event_name == 'schedule' || github.ref == 'refs/heads/main')
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "CI/CD hỏng: lượt #$GITHUB_RUN_NUMBER trên $GITHUB_REF_NAME (${GITHUB_SHA::7})" \
+            --body "Pipeline lượt #$GITHUB_RUN_NUMBER ($GITHUB_EVENT_NAME) có bước không đạt.
+
+          Kết quả các bước: ${RESULTS//;/, }
+
+          Xem chi tiết: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

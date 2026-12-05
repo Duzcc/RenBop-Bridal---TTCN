@@ -1,0 +1,10 @@
+# Lỗ hổng đã đánh giá là KHÔNG khai thác được trong Renbop Bridal – chấp nhận có thời hạn (SEC-02).
+# Mỗi dòng: mã CVE, hạn xem lại (Trivy tự bỏ dòng khi quá hạn), lý do.
+# Bản vá chính thức chỉ có ở Spring Framework 7.0.9 (Spring Boot 4) – nhánh 6.2 bản cộng đồng đã ngừng.
+# Hướng xử lý triệt để: di trú lên Spring Boot 4 (Jackson 3, Spring Security 7, springdoc 3) trong đợt sau.
+
+# XsltView: chỉ khai thác khi ứng dụng render view XSLT qua ánh xạ "/**" – backend chỉ có @RestController trả JSON, không dùng XsltView
+CVE-2026-47884 exp:2027-03-31
+
+# Render fragment qua Server-Sent Events: backend không dùng SseEmitter, FragmentsRendering
+CVE-2026-47890 exp:2027-03-31

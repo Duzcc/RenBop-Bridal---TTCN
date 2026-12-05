@@ -34,6 +34,9 @@ export default defineConfig({
   // NO_XFF=1: các lần gọi API xác thực bị giãn cách (tối đa 4 lần/phút) nên một test có thể chờ hơn 1 phút
   timeout: relaxed ? 60_000 : process.env.NO_XFF === '1' ? 240_000 : 90_000,
   expect: { timeout: 10_000 },
+  // Ảnh chuẩn so sánh giao diện (SC11) phụ thuộc phông chữ của máy chạy, nên máy GitHub Actions có bộ ảnh
+  // chuẩn riêng trong thư mục ci/ (tạo bằng workflow với tuỳ chọn "Tạo lại ảnh chuẩn", duyệt rồi mới dùng).
+  ...(process.env.CI ? { snapshotPathTemplate: '{snapshotDir}/{testFileDir}/{testFileName}-snapshots/ci/{arg}{-projectName}{-snapshotSuffix}{ext}' } : {}),
   reporter: [
     ['list'],
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
@@ -61,6 +64,8 @@ export default defineConfig({
         { name: 'Không chạy – Not run', matchedStatuses: ['skipped'] },
       ],
     }],
+    // Đặt CUỐI: sau khi báo cáo HTML và results.json đã ghi xong, tự sinh biểu đồ + thẻ minh chứng (results/hinh/)
+    ['./reporters/sinh-hinh.ts'],
   ],
   use: {
     baseURL: BASE_URL,

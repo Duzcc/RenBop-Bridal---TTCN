@@ -6,6 +6,7 @@ import { apiClient, setClientAccessToken, registerAuthCallbacks } from '../utils
 
 const AuthContext = createContext(null);
 
+// eslint-disable-next-line react-refresh/only-export-components -- chủ đích: tệp context xuất kèm hook dùng chung; chỉ ảnh hưởng hot reload khi phát triển
 export const useAuth = () => {
     const ctx = useContext(AuthContext);
     if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
@@ -68,6 +69,7 @@ export const AuthProvider = ({ children }) => {
             }
         );
         fetchCurrentUser();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chủ đích: chỉ chạy khi các giá trị đã liệt kê thay đổi; thêm hàm vào danh sách sẽ gọi API lặp mỗi lần render
     }, []);
 
     // ── Register ──

@@ -1,0 +1,18 @@
+{
+  "ra": "bao-cao-hinh",
+  "xuHuong": "scripts/xu-huong.luot.json",
+  "dashboard": [
+    { "thuMuc": "bieu-do-N4", "nguon": "evidence/run-12-macos/12a-chromium-api/results/results.json", "tieuDe": "Lượt nhóm 4 – 03/12/2026", "moiTruong": "macOS 14.6.1 · Chromium (Playwright) + API · sau sửa lần 6" }
+  ],
+  "the": [
+    { "thuMuc": "dat-9b", "nhan": "Lượt 9b – 02/12/2026, Linux, sau sửa lần 4", "nguon": "evidence/luot-9-dot-6/run-09b-sau-sua-lan-4.zip#playwright-report",
+      "ca": ["TC03", "TC10", "TC12", "TC33", "TC39", "TC41", "TC52", "TC62", "TC68", "TC75", "TC13", "TC80", "TC79", "TC55", "TC60", "TC44", "TC47"] },
+    { "thuMuc": "dat-9c", "nhan": "Lượt 9c – 02/12/2026, Linux, cấu hình production, sau sửa lần 4", "nguon": "evidence/luot-9-dot-6/run-09c-gioi-han-tan-suat.zip#playwright-report", "ca": ["TC14", "TC40"] },
+    { "thuMuc": "loi-L1", "nhan": "Lượt 1 – 14/11/2026, Linux, bản gốc (chưa sửa)", "nguon": "evidence/run-01-ban-goc.zip#playwright-report", "ca": ["TC40", "TC41"] },
+    { "thuMuc": "loi-L3", "nhan": "Lượt 3 – 14/11/2026, Linux, sửa lần 1 (chưa sửa lần 2)", "nguon": "evidence/run-03-sau-cai-tien.zip#playwright-report", "ca": ["TC44", "TC47"] },
+    { "thuMuc": "loi-L4", "nhan": "Lượt 4 – 28/11/2026, Linux, sửa lần 1 (chưa sửa lần 2)", "nguon": "evidence/run-04-mo-rong.zip#playwright-report", "ca": ["TC12", "TC55", "TC60", "TC62", "TC75"] },
+    { "thuMuc": "loi-L9a", "nhan": "Lượt 9a – 02/12/2026, Linux, chưa sửa lần 4", "nguon": "evidence/luot-9-dot-6/run-09a-truoc-sua.zip#playwright-report", "ca": ["TC13", "TC54", "TC79", "TC80"] },
+    { "thuMuc": "loi-N3", "nhan": "Lượt nhóm 3 – 03/12/2026, macOS 14.6.1, Chromium (trước sửa lần 6)", "nguon": "evidence/run-11-macos/11a-chromium-api/playwright-report", "ca": ["TC50", "TC62"] },
+    { "thuMuc": "trinh-dien", "nhan": "Chạy trình diễn TV3 – giao diện bị làm hỏng phông chữ có chủ đích", "nguon": "evidence/demo/tv3-anh-khac-biet", "ca": ["TC52"] }
+  ]
+}

@@ -61,6 +61,7 @@ const CommandPalette = ({ isOpen, onClose }) => {
 
         document.addEventListener('keydown', handleKeyDown);
         return () => document.removeEventListener('keydown', handleKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chủ đích: chỉ chạy khi các giá trị đã liệt kê thay đổi; thêm hàm vào danh sách sẽ gọi API lặp mỗi lần render
     }, [isOpen, selectedIndex, filteredCommands, onClose]);
 
     const handleSelect = (cmd) => {

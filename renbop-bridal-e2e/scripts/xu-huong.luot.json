@@ -1,0 +1,19 @@
+[
+  { "nhan": "L1", "moTa": "14/11 Linux · bản gốc", "nguon": ["evidence/run-01-ban-goc.zip#results/results.json"] },
+  { "nhan": "L2", "moTa": "14/11 Linux · sửa lần 1", "nguon": ["evidence/run-02-ban-da-sua.zip#results/results.json"] },
+  { "nhan": "L3", "moTa": "14/11 Linux · bộ v2", "nguon": ["evidence/run-03-sau-cai-tien.zip#results/results.json"] },
+  { "nhan": "L4", "moTa": "28/11 Linux · bộ v3", "nguon": ["evidence/run-04-mo-rong.zip#results/results.json"] },
+  { "nhan": "L5", "moTa": "28/11 Linux · sửa lần 2", "nguon": ["evidence/run-05-sau-sua-loi.zip#results/results.json"] },
+  { "nhan": "L6", "moTa": "28/11 Linux · duyệt ảnh chuẩn", "nguon": ["evidence/run-06-sau-duyet-anh.zip#results/results.json"] },
+  { "nhan": "L7", "moTa": "28/11 Linux · sửa lần 3", "nguon": ["evidence/run-07-ma-toi-uu/run-07-bao-cao-html.zip#results/results.json"] },
+  { "nhan": "L8", "moTa": "28/11 Linux · bộ v4", "nguon": ["evidence/run-08-bo-test-v4/run-08a-bao-cao-html.zip#results/results.json", "evidence/run-08-bo-test-v4/run-08b-c-d-e.zip#run-08b-gioi-han-tan-suat/results/results.json"] },
+  { "nhan": "N2", "moTa": "30/11 macOS · Chrome", "nguon": ["evidence/run-09-macos-chrome/run-09-macos-chrome.zip#results/results.json"] },
+  { "nhan": "L9a", "moTa": "02/12 Linux · trước sửa 4", "nguon": ["evidence/luot-9-dot-6/run-09a-truoc-sua.zip#results/results.json"] },
+  { "nhan": "L9b", "moTa": "02/12 Linux · sửa lần 4", "nguon": ["evidence/luot-9-dot-6/run-09b-sau-sua-lan-4.zip#results/results.json", "evidence/luot-9-dot-6/run-09c-gioi-han-tan-suat.zip#results/results.json"] },
+  { "nhan": "L10a", "moTa": "02/12 Linux · sửa lần 5", "nguon": ["evidence/luot-10-dot-7/run-10a-sau-sua-lan-5.zip#results/results.json", "evidence/luot-10-dot-7/run-10b-gioi-han-tan-suat.zip#results/results.json"] },
+  { "nhan": "N3", "moTa": "03/12 macOS · Chromium", "nguon": ["evidence/run-11-macos/11a-chromium-api/results/results.json", "evidence/run-11-macos/11d-rate-limit/results/results.json"] },
+  { "nhan": "L10c", "moTa": "03/12 Linux · chặn SW", "nguon": ["evidence/luot-10-dot-7/run-10c-chan-service-worker.zip#results/results.json"] },
+  { "nhan": "L10e", "moTa": "03/12 Linux · sửa lần 6", "nguon": ["evidence/luot-10-dot-7/run-10e-sau-sua-lan-6.zip#results/results.json", "evidence/luot-10-dot-7/run-10f-gioi-han-tan-suat.zip#results/results.json"] },
+  { "nhan": "N4", "moTa": "03/12 macOS · Chromium", "nguon": ["evidence/run-12-macos/12a-chromium-api/results/results.json", "evidence/run-12-macos/12d-rate-limit/results/results.json"] },
+  { "nhan": "L10g", "moTa": "03/12 Linux · sửa lần 7", "nguon": ["evidence/luot-10-dot-7/run-10g-sau-sua-lan-7.zip#results/results.json"] }
+]

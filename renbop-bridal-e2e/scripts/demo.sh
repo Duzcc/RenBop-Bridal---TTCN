@@ -2,11 +2,12 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # Trình diễn trong buổi báo cáo BTL (mục 5 – Demo), theo bảng phân công trình bày trong báo cáo:
 #   cd ~/Documents/TTCN/renbop-bridal-e2e && bash scripts/demo.sh        (menu chọn phần)
-#   bash scripts/demo.sh all                                             (chạy lần lượt cả 4 phần)
+#   bash scripts/demo.sh all                                             (chạy lần lượt cả 5 phần)
 # 1 TV1  TC12 quản trị đăng nhập qua OTP (có giao diện) · TC14, TC40 giới hạn tần suất (backend production)
-# 2 TV2  TC68 hướng dữ liệu (10 bộ dữ liệu từ JSON) · TC75 không mở lại đơn đã huỷ · mvn test (53 ca đơn vị)
-# 3 TV3  TC52 so sánh ảnh: cố ý đổi màu nút → Fail + ảnh khác biệt, rồi chạy lại → Pass · TC55 axe-core
-# 4 TV4  npm run test:fast (78 ca) · mở báo cáo HTML, trace TC33, TC41, TC62 · báo cáo JMeter
+# 2 TV2  TC68 hướng dữ liệu (10 bộ dữ liệu từ JSON) · TC46 khách hàng xem đơn của người khác · mvn test
+# 3 TV3  TC52 so sánh ảnh: cố ý làm hỏng phông chữ → Fail + ảnh khác biệt, rồi chạy lại → Pass · TC54
+# 4 TV4  npm run test:fast (78 ca) · mở báo cáo HTML, trace TC33, TC41, TC62
+# 5 TV5  TC55 axe-core · TC75 không mở lại đơn đã huỷ · workflow CI, Allure · Postman, báo cáo JMeter
 # Cần: Docker (PostgreSQL) và Redis đang chạy, Node.js ≥ 20 (nvm use 22), Java 21+.
 # ─────────────────────────────────────────────────────────────────────────────
 E2E="$(cd "$(dirname "$0")/.." && pwd)"; ROOT="$(cd "$E2E/.." && pwd)"
@@ -66,12 +67,12 @@ part1() {
   pause
 }
 part2() {
-  say "TV2 – Thiết kế ca: hướng dữ liệu (TC68), chuyển trạng thái (TC75), kiểm thử đơn vị"
+  say "TV2 – Thiết kế ca: hướng dữ liệu (TC68), phân quyền (TC46), kiểm thử đơn vị"
   note "TC68: một hàm test chạy 10 bộ dữ liệu trong data/register-cases.json (biên 7/8 ký tự, thiếu chữ số, khoảng trắng…)."
   RATE_PROFILE=relaxed pw --project=api -g "TC68 " --reporter=list
   pause
-  note "TC75 (BUG-10): đơn đã huỷ KHÔNG được chuyển sang IN_PROGRESS – mong đợi HTTP 400 và đọc lại đơn thì trạng thái vẫn CANCELLED."
-  RATE_PROFILE=relaxed pw --project=api -g "TC75 " --reporter=list
+  note "TC46: khách hàng A dùng mã đơn của khách hàng B để xem/huỷ – mong đợi HTTP 403 và đơn của B vẫn PENDING."
+  RATE_PROFILE=relaxed pw --project=api -g "TC46 " --reporter=list
   report tv2-ca-tieu-bieu
   pause
   note "Kiểm thử đơn vị JUnit + Mockito: 38 ca, không cần CSDL (gồm ca cho BUG-06, PERF-02, 4 ca mã lỗi 405/400/415 – sửa lần 9)."
@@ -79,16 +80,16 @@ part2() {
   pause
 }
 part3() {
-  say "TV3 – Cấu trúc bộ test: so sánh ảnh (TC52) và khả năng truy cập (TC55)"
+  say "TV3 – Cấu trúc bộ test: so sánh ảnh giao diện (TC52, TC54)"
   note "Mở song song tests/e2e/sc11-visual.spec.ts và pages/LoginPage.ts để chỉ Page Object và dòng expect(...).toHaveScreenshot."
   note "Lần 1: cố ý làm hỏng phông chữ toàn trang (DEMO_BREAK_UI=1, mô phỏng lỗi tải phông) → so sánh ảnh phải KHÔNG ĐẠT."
   DEMO_BREAK_UI=1 RATE_PROFILE=relaxed DEMO_SLOWMO=$SLOW pw --project=e2e-chromium $HEAD -g "TC52 "
   report tv3-anh-khac-biet
   note "Trong báo cáo HTML: bấm TC52 → Image mismatch → kéo thanh so sánh Expected / Actual / Diff (vùng đỏ là chỗ thay đổi)."
   pause
-  note "Lần 2: giao diện bình thường → ĐẠT. Sau đó TC55: axe-core quét WCAG 2.1 AA, đính kèm danh sách vi phạm (JSON)."
-  RATE_PROFILE=relaxed DEMO_SLOWMO=$SLOW pw --project=e2e-chromium $HEAD -g "TC52 |TC55 "
-  report tv3-a11y
+  note "Lần 2: giao diện bình thường → TC52 ĐẠT; TC54 so sánh trang giỏ hàng trống với ảnh chuẩn."
+  RATE_PROFILE=relaxed DEMO_SLOWMO=$SLOW pw --project=e2e-chromium $HEAD -g "TC52 |TC54 "
+  report tv3-anh-dat
   pause
 }
 part4() {
@@ -99,6 +100,18 @@ part4() {
   note "Trong báo cáo: lọc 'TC41' → Steps (đối chiếu tổng tiền với giá trong CSDL – BUG-02); 'TC33' → kiểm tra số lượng VÀ thành tiền; 'TC62' → giả lập mất mạng."
   note "Trace: bấm một ca → tab Trace (nếu có) hoặc xem ảnh, 'Kết quả thực tế' trong Annotations."
   pause
+}
+part5() {
+  say "TV5 – Khả năng truy cập (TC55), chuyển trạng thái đơn (TC75), CI và kiểm thử API thủ công, tải"
+  note "TC55: axe-core quét WCAG 2.1 AA trang đăng nhập; mong đợi 0 vi phạm mức critical/serious, danh sách vi phạm đính kèm (JSON)."
+  RATE_PROFILE=relaxed DEMO_SLOWMO=$SLOW pw --project=e2e-chromium $HEAD -g "TC55 "
+  pause
+  note "TC75 (BUG-10): đơn đã huỷ KHÔNG được chuyển sang IN_PROGRESS – mong đợi HTTP 400 và đọc lại đơn thì trạng thái vẫn CANCELLED."
+  RATE_PROFILE=relaxed pw --project=api -g "TC75 " --reporter=list
+  report tv5-ca-tieu-bieu
+  pause
+  note "CI: mở $ROOT/.github/workflows/ci.yml – 4 job: backend (JUnit, .jar) → frontend (lint, build) → e2e (test:fast + @rate-limit) → release."
+  [ -d "$E2E/allure-report" ] && { note "Báo cáo Allure của lần chạy gần nhất:"; [ -z "$HEADLESS" ] && (cd "$E2E" && nohup npm run allure:open >/dev/null 2>&1 &); }
   J=$(ls -d "$ROOT"/evidence/thu-cong-postman-jmeter/jmeter-bao-cao-sau-sua-lan-5 2>/dev/null)
   [ -n "$J" ] && { note "Báo cáo JMeter lượt 2 (1.630 yêu cầu, lỗi 0%):"; [ -z "$HEADLESS" ] && open "$J/index.html"; }
   note "Postman: mở collection 'Renbop Bridal – Kiểm thử API thủ công' → Run → 17 ca, 49 phép kiểm tra."
@@ -109,12 +122,12 @@ start_all
 choice=$1
 while true; do
   if [ -z "$choice" ]; then
-    echo; echo "Chọn phần trình diễn: 1) TV1  2) TV2  3) TV3  4) TV4  a) tất cả  q) thoát"
+    echo; echo "Chọn phần trình diễn: 1) TV1  2) TV2  3) TV3  4) TV4  5) TV5  a) tất cả  q) thoát"
     read -r -p "> " choice
   fi
   case "$choice" in
-    1) part1 ;; 2) part2 ;; 3) part3 ;; 4) part4 ;;
-    a|all) part1; part2; part3; part4 ;;
+    1) part1 ;; 2) part2 ;; 3) part3 ;; 4) part4 ;; 5) part5 ;;
+    a|all) part1; part2; part3; part4; part5 ;;
     q|"") break ;;
     *) echo "Không hiểu lựa chọn: $choice" ;;
   esac

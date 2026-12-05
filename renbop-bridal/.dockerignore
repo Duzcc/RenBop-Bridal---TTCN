@@ -1,0 +1,4 @@
+# Image frontend chỉ cần thư mục dist/ (đã build ở bước 3) – loại mọi thứ khác,
+# đặc biệt node_modules và các tệp .env* có thể chứa địa chỉ, khoá cấu hình.
+*
+!dist

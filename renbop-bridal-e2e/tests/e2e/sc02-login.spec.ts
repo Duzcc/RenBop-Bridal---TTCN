@@ -118,7 +118,11 @@ test.describe('SC02 - Đăng nhập @SC02', () => {
     const headers = await authHeaders();
     const r = await page.request.post(`${ENV.apiUrl}/api/auth/login`, { data: ACCOUNTS.customer, headers });
     expect(r.status()).toBe(200);
+    // KB-06: frontend chỉ khôi phục phiên khi có rb_current_user (giao diện ghi khoá này lúc đăng nhập)
+    const user = (await r.json()).data.user;
     await page.goto('/');
+    await page.evaluate((u) => localStorage.setItem('rb_current_user', u), JSON.stringify(user));
+    await page.reload();
     await page.getByRole('button', { name: 'Tài khoản' }).first().click();
     const [out] = await Promise.all([
       page.waitForResponse((x) => x.url().includes('/api/auth/logout')),

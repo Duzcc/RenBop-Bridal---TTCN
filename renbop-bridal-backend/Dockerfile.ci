@@ -1,0 +1,20 @@
+# Image backend dùng trong pipeline CI/CD (bước 5 – Release).
+# Nguyên tắc "build một lần, triển khai nhiều nơi": image KHÔNG biên dịch lại mã nguồn,
+# mà đóng gói đúng tệp .jar đã qua kiểm thử ở bước 3–4 (target/renbo-bridal-backend-1.0.0.jar).
+# Dockerfile gốc (build từ mã nguồn) vẫn giữ nguyên cho docker-compose khi phát triển.
+FROM eclipse-temurin:21-jre-alpine
+
+WORKDIR /app
+# cập nhật gói hệ điều hành của image nền lên bản đã vá lỗ hổng (SEC-02)
+RUN apk upgrade --no-cache && addgroup -S renbop && adduser -S renbop -G renbop
+COPY target/renbo-bridal-backend-1.0.0.jar /app/renbop-bridal.jar
+USER renbop
+
+ENV TZ=Asia/Ho_Chi_Minh \
+    JAVA_TOOL_OPTIONS="-Duser.timezone=Asia/Ho_Chi_Minh -XX:MaxRAMPercentage=75"
+EXPOSE 8080
+
+HEALTHCHECK --interval=5s --timeout=3s --start-period=20s --retries=30 \
+  CMD wget -qO- http://localhost:8080/actuator/health | grep -q '"status":"UP"' || exit 1
+
+ENTRYPOINT ["java", "-jar", "/app/renbop-bridal.jar"]
