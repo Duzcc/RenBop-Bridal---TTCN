@@ -6,6 +6,7 @@ FROM nginx:1.27-alpine
 COPY <<'EOF' /etc/nginx/conf.d/default.conf
 server {
     listen 80;
+    listen [::]:80;
     server_name _;
     root /usr/share/nginx/html;
 
@@ -34,4 +35,5 @@ EOF
 COPY dist/ /usr/share/nginx/html/
 EXPOSE 80
 
-HEALTHCHECK --interval=5s --timeout=3s --retries=10 CMD wget -qO- http://localhost/ >/dev/null || exit 1
+# 127.0.0.1 thay cho localhost: trong Alpine, localhost phân giải ra IPv6 (::1) trước
+HEALTHCHECK --interval=5s --timeout=3s --retries=10 CMD wget -qO- http://127.0.0.1/ >/dev/null || exit 1
