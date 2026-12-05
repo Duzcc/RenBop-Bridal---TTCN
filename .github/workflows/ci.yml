@@ -20,6 +20,11 @@ on:
     branches: [main, ci-setup]
   pull_request:
   workflow_dispatch:
+    inputs:
+      tao_anh_chuan:
+        description: 'Tạo lại ảnh chuẩn so sánh giao diện (SC11) cho máy GitHub Actions và đẩy về nhánh'
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -92,6 +97,8 @@ jobs:
     name: 3. Kiểm thử tự động Playwright (UI + API)
     needs: [backend, frontend]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # chỉ dùng cho bước đẩy ảnh chuẩn khi chạy thủ công
     timeout-minutes: 60
     services:
       postgres:
@@ -146,6 +153,19 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
+
+      - name: Tạo ảnh chuẩn SC11 cho môi trường CI (chỉ khi chọn khi bấm Run workflow)
+        if: github.event_name == 'workflow_dispatch' && inputs.tao_anh_chuan
+        working-directory: renbop-bridal-e2e
+        run: |
+          RATE_PROFILE=relaxed npx playwright test --project=e2e-chromium --grep @SC11 --update-snapshots=all || true
+          ls tests/e2e/sc11-visual.spec.ts-snapshots/ci
+          cd ..
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add renbop-bridal-e2e/tests/e2e/sc11-visual.spec.ts-snapshots/ci
+          git commit -m "test(e2e): ảnh chuẩn SC11 cho máy GitHub Actions (lượt CI ${GITHUB_RUN_NUMBER})" || echo "Ảnh chuẩn không đổi"
+          git push
 
       - name: Chạy 78 ca chức năng (chế độ nhanh, bộ v5)
         id: fast
