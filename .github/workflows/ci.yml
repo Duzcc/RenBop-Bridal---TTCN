@@ -185,7 +185,7 @@ jobs:
 
       - name: Biên dịch và đóng gói backend (mvn package, kiểm thử chạy ở bước 4)
         working-directory: renbop-bridal-backend
-        run: mvn -B -DskipTests package
+        run: bash ../.github/scripts/mvn-retry.sh -B -DskipTests package
 
       - name: Build frontend bản production
         working-directory: renbop-bridal
@@ -242,11 +242,15 @@ jobs:
         with: { distribution: temurin, java-version: '21', cache: maven }
       - name: Chạy kiểm thử đơn vị (mvn test)
         working-directory: renbop-bridal-backend
-        run: mvn -B test
+        run: bash ../.github/scripts/mvn-retry.sh -B test
       - name: Ghi kết quả JUnit lên trang lượt chạy
         if: always()
-        working-directory: renbop-bridal-backend/target/surefire-reports
         run: |
+          if ! cd renbop-bridal-backend/target/surefire-reports 2>/dev/null; then
+            echo "## 4a. Kiểm thử đơn vị JUnit" >> "$GITHUB_STEP_SUMMARY"
+            echo "❌ Không có báo cáo surefire: Maven dừng trước khi chạy kiểm thử – xem log bước trước." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           t=0; f=0; e=0; s=0
           for x in TEST-*.xml; do
             [ -f "$x" ] || continue
@@ -268,6 +272,7 @@ jobs:
         with:
           name: junit-surefire-${{ github.run_number }}
           path: renbop-bridal-backend/target/surefire-reports
+          if-no-files-found: ignore
           retention-days: 30
 
   # ------------------------------------------------------------------------------------------
