@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 
 const CartContext = createContext();
 
+// eslint-disable-next-line react-refresh/only-export-components -- chủ đích: tệp context xuất kèm hook dùng chung; chỉ ảnh hưởng hot reload khi phát triển
 export const useCart = () => useContext(CartContext);
 
 export const CartProvider = ({ children }) => {

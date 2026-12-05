@@ -34,6 +34,7 @@ export const ToastProvider = ({ children }) => {
     );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components -- chủ đích: tệp context xuất kèm hook dùng chung; chỉ ảnh hưởng hot reload khi phát triển
 export const useToast = () => {
     const context = useContext(ToastContext);
     if (!context) {
