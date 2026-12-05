@@ -61,6 +61,8 @@ export default defineConfig({
         { name: 'Không chạy – Not run', matchedStatuses: ['skipped'] },
       ],
     }],
+    // Đặt CUỐI: sau khi báo cáo HTML và results.json đã ghi xong, tự sinh biểu đồ + thẻ minh chứng (results/hinh/)
+    ['./reporters/sinh-hinh.ts'],
   ],
   use: {
     baseURL: BASE_URL,

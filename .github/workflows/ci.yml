@@ -1,0 +1,239 @@
+# CI/CD – Renbop Bridal (BTL Kiểm thử và Đảm bảo chất lượng phần mềm)
+#
+# Mỗi lần push lên main (hoặc nhánh ci-setup), mở pull request hoặc bấm "Run workflow" trên tab Actions, GitHub tự chạy 3 job:
+#
+#   1. backend  : kiểm thử đơn vị JUnit 5 + build tệp .jar           (CI – tầng đơn vị)
+#   2. frontend : ESLint + build bản production (dist/)              (CI – phân tích tĩnh, build)
+#   3. e2e      : dựng PostgreSQL + Redis, chạy backend .jar vừa build và frontend,
+#                 chạy bộ Playwright: 78 ca chế độ nhanh + 2 ca @rate-limit với cấu hình production
+#
+# Job e2e chỉ chạy khi 2 job đầu đạt (needs). Kết quả:
+#   - bảng tóm tắt Pass/Fail hiện ngay trên trang của lượt chạy (Job summary)
+#   - artifact tải về: báo cáo HTML Playwright, trace/ảnh khi lỗi, JUnit XML, log backend/frontend
+#   - CD (bàn giao liên tục): khi mọi kiểm thử đạt trên nhánh main, đóng gói bản phát hành
+#     (backend .jar + frontend dist) thành artifact "renbop-release-<số lượt>".
+
+name: CI-CD Renbop Bridal
+
+on:
+  push:
+    branches: [main, ci-setup]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TZ: Asia/Ho_Chi_Minh
+
+jobs:
+  backend:
+    name: 1. Backend – JUnit và build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      # một số test @SpringBootTest dùng cấu hình mặc định (PostgreSQL cổng 5433, Redis 6379)
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_DB: renbop_bridal, POSTGRES_USER: renbop, POSTGRES_PASSWORD: renbop123 }
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U renbop" --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21', cache: maven }
+      - name: Chạy kiểm thử đơn vị và đóng gói (mvn package)
+        working-directory: renbop-bridal-backend
+        run: mvn -B package
+      - name: Lưu báo cáo JUnit (surefire)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-surefire-${{ github.run_number }}
+          path: renbop-bridal-backend/target/surefire-reports
+          retention-days: 30
+      - name: Lưu tệp .jar cho job e2e
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jar
+          path: renbop-bridal-backend/target/*.jar
+          retention-days: 7
+
+  frontend:
+    name: 2. Frontend – ESLint và build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm, cache-dependency-path: renbop-bridal/package-lock.json }
+      - name: Cài thư viện
+        working-directory: renbop-bridal
+        run: npm ci
+      - name: Phân tích tĩnh (ESLint)
+        working-directory: renbop-bridal
+        run: npm run lint
+      - name: Build bản production
+        working-directory: renbop-bridal
+        run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: renbop-bridal/dist
+          retention-days: 7
+
+  e2e:
+    name: 3. Kiểm thử tự động Playwright (UI + API)
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_DB: renbop_bridal, POSTGRES_USER: renbop, POSTGRES_PASSWORD: renbop123 }
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U renbop" --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+    env:
+      NO_XFF: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            renbop-bridal/package-lock.json
+            renbop-bridal-e2e/package-lock.json
+      - uses: actions/download-artifact@v4
+        with: { name: backend-jar, path: backend-jar }
+
+      - name: Khởi động backend – ngưỡng tần suất nới (cho chế độ chạy nhanh)
+        run: |
+          JAR=$(ls backend-jar/*.jar | grep -v original | head -1)
+          nohup java -Duser.timezone=Asia/Ho_Chi_Minh \
+            -Dapp.rate-limit.auth-per-minute=1000 -Dapp.rate-limit.api-per-minute=1000 \
+            -jar "$JAR" > backend-relaxed.log 2>&1 &
+          echo $! > backend.pid
+          for i in $(seq 1 90); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/actuator/health || true)
+            [ "$code" = "200" ] && echo "Backend sẵn sàng sau $((i*2)) giây" && exit 0
+            sleep 2
+          done
+          echo "Backend không khởi động được"; tail -100 backend-relaxed.log; exit 1
+
+      - name: Khởi động frontend (Vite, cổng 5173)
+        working-directory: renbop-bridal
+        run: |
+          npm ci
+          nohup npx vite --port 5173 --strictPort > ../vite.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null localhost:5173 && echo "Frontend sẵn sàng" && exit 0; sleep 2; done
+          cat ../vite.log; exit 1
+
+      - name: Cài bộ kiểm thử và trình duyệt Chromium
+        working-directory: renbop-bridal-e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Chạy 78 ca chức năng (chế độ nhanh, bộ v5)
+        id: fast
+        working-directory: renbop-bridal-e2e
+        run: npm run test:fast
+
+      - name: Khởi động lại backend với cấu hình production (5 đăng nhập/phút)
+        if: always()
+        run: |
+          kill "$(cat backend.pid)" 2>/dev/null || true
+          sleep 3
+          JAR=$(ls backend-jar/*.jar | grep -v original | head -1)
+          nohup java -Duser.timezone=Asia/Ho_Chi_Minh -jar "$JAR" > backend-production.log 2>&1 &
+          for i in $(seq 1 90); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/actuator/health || true)" = "200" ] && exit 0
+            sleep 2
+          done
+          exit 1
+
+      - name: Chạy 2 ca giới hạn tần suất (@rate-limit – TC14, TC40)
+        id: ratelimit
+        if: always()
+        working-directory: renbop-bridal-e2e
+        run: |
+          [ -d playwright-report ] && mv playwright-report playwright-report-fast
+          [ -d results ] && mv results results-fast
+          npm run test:rate-limit
+
+      - name: Ghi bảng tóm tắt kết quả lên trang lượt chạy
+        if: always()
+        working-directory: renbop-bridal-e2e
+        run: |
+          node -e '
+            const fs = require("fs");
+            const rows = [];
+            const all = [];
+            for (const [label, file] of [["Chế độ nhanh", "results-fast/results.json"], ["@rate-limit (TC14, TC40)", "results/results.json"]]) {
+              if (!fs.existsSync(file)) { rows.push(`| ${label} | – | – | – | không có kết quả |`); continue; }
+              const d = JSON.parse(fs.readFileSync(file, "utf8"));
+              const walk = (s) => { for (const sp of s.specs ?? []) for (const t of sp.tests) if (t.projectName !== "setup") {
+                const st = t.results.at(-1)?.status; all.push({ title: sp.title, st }); }
+                for (const c of s.suites ?? []) walk(c); };
+              const before = all.length; d.suites.forEach(walk);
+              const mine = all.slice(before);
+              const pass = mine.filter((x) => x.st === "passed").length;
+              const fail = mine.filter((x) => x.st === "failed" || x.st === "timedOut").length;
+              const other = mine.length - pass - fail;
+              const rate = pass + fail ? (100 * pass / (pass + fail)).toFixed(1) + "%" : "–";
+              rows.push(`| ${label} | ${pass} | ${fail} | ${other} | ${rate} |`);
+            }
+            const failed = all.filter((x) => x.st === "failed" || x.st === "timedOut").map((x) => `- ❌ ${x.title}`);
+            const md = ["## Kết quả kiểm thử tự động Playwright", "",
+              "| Nhóm | Pass | Fail | Blocked / Not run | Tỷ lệ đạt = Pass/(Pass+Fail) |", "|---|---|---|---|---|", ...rows, "",
+              failed.length ? "### Ca không đạt\n" + failed.join("\n") : "✅ Tất cả ca đã chạy đều đạt.", "",
+              "Đơn vị đếm: lần thực thi test (TC68 chạy 10 bộ dữ liệu nên được tính 10 lần; bước setup đăng nhập không tính).", "Báo cáo HTML, trace, ảnh: tải artifact **playwright-report-" + process.env.GITHUB_RUN_NUMBER + "** ở cuối trang."];
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.join("\n") + "\n");
+          '
+
+      - name: Lưu báo cáo HTML, kết quả và log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ github.run_number }}
+          path: |
+            renbop-bridal-e2e/playwright-report*
+            renbop-bridal-e2e/results*
+            renbop-bridal-e2e/test-results
+            backend-*.log
+            vite.log
+          retention-days: 30
+
+  release:
+    name: 4. Đóng gói bản phát hành (CD)
+    needs: [e2e]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: backend-jar, path: release/backend }
+      - uses: actions/download-artifact@v4
+        with: { name: frontend-dist, path: release/frontend-dist }
+      - name: Ghi thông tin phiên bản
+        run: |
+          printf 'Renbop Bridal – bản đã qua toàn bộ kiểm thử tự động\ncommit: %s\nlượt CI: %s\nthời điểm: %s\n' \
+            "$GITHUB_SHA" "$GITHUB_RUN_NUMBER" "$(date '+%d/%m/%Y %H:%M:%S')" > release/VERSION.txt
+          echo "### 📦 Bản phát hành renbop-release-$GITHUB_RUN_NUMBER đã sẵn sàng (backend .jar + frontend dist)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: renbop-release-${{ github.run_number }}
+          path: release
+          retention-days: 30

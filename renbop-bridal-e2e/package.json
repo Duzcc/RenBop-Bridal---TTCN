@@ -16,7 +16,9 @@
     "summary": "node scripts/summary.mjs",
     "dashboard": "node scripts/dashboard.mjs --png",
     "allure:report": "node scripts/allure-report.mjs",
-    "allure:open": "allure open allure-report"
+    "allure:open": "allure open allure-report",
+    "hinh": "node scripts/dashboard.mjs --png --out results/hinh/dashboard.html --png-dir results/hinh/bieu-do && node scripts/minh-chung.mjs && node scripts/xu-huong.mjs",
+    "hinh:bao-cao": "node scripts/hinh-bao-cao.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",
