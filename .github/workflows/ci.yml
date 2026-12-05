@@ -154,8 +154,10 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
-      - name: Tạo ảnh chuẩn SC11 cho môi trường CI (chỉ khi chọn khi bấm Run workflow)
-        if: github.event_name == 'workflow_dispatch' && inputs.tao_anh_chuan
+      # Bật khi bấm Run workflow có tick "tạo lại ảnh chuẩn", hoặc khi commit có ghi [tao-anh-chuan]
+      # (nút Run workflow chỉ hiện khi workflow đã có trên nhánh main).
+      - name: Tạo ảnh chuẩn SC11 cho môi trường CI
+        if: (github.event_name == 'workflow_dispatch' && inputs.tao_anh_chuan) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[tao-anh-chuan]'))
         working-directory: renbop-bridal-e2e
         run: |
           RATE_PROFILE=relaxed npx playwright test --project=e2e-chromium --grep @SC11 --update-snapshots=all || true
