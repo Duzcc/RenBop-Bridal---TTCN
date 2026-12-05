@@ -479,7 +479,7 @@ jobs:
             # thử lại tối đa 3 lần khi tải cơ sở dữ liệu lỗ hổng bị lỗi mạng
             for i in 1 2 3; do
               docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/out" aquasec/trivy:latest \
-                image --quiet --severity HIGH,CRITICAL --format json --output "/out/trivy-$name.json" "$img" && break
+                image --quiet --severity HIGH,CRITICAL --ignorefile /out/.trivyignore --format json --output "/out/trivy-$name.json" "$img" && break
               [ "$i" = 3 ] && exit 1; sleep 20
             done
             q() { jq "[.Results[]?.Vulnerabilities[]? | select(.Severity==\"$1\") $2] | length" "trivy-$name.json"; }
@@ -488,9 +488,15 @@ jobs:
             echo "| $name | $c | $h | $cf | $hf |" >> "$GITHUB_STEP_SUMMARY"
             if [ "$cf" -gt 0 ]; then
               gate=1
-              jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? | select(.Severity=="CRITICAL" and (.FixedVersion // "") != "") | "- \(.VulnerabilityID): \(.PkgName) \(.InstalledVersion) → \(.FixedVersion) (\($t))"' "trivy-$name.json" | sort -u | head -20 >> "$GITHUB_STEP_SUMMARY"
+              jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? | select(.Severity=="CRITICAL" and (.FixedVersion // "") != "") | "- \(.VulnerabilityID): \(.PkgName) \(.InstalledVersion) → \(.FixedVersion) (\($t))"' "trivy-$name.json" | sort -u | head -20 >> "$RUNNER_TEMP/trivy-cve.md"
             fi
           done
+          if [ -s "$RUNNER_TEMP/trivy-cve.md" ]; then
+            { echo ""; echo "Lỗ hổng mức Nghiêm trọng đã có bản vá:"; echo ""; cat "$RUNNER_TEMP/trivy-cve.md"; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if grep -qE '^CVE-' .trivyignore 2>/dev/null; then
+            { echo ""; echo "Rủi ro đã đánh giá, chấp nhận có thời hạn (.trivyignore):"; echo ""; grep -E '^CVE-' .trivyignore | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
           if [ "$gate" = 1 ]; then echo "::error::Còn lỗ hổng mức Nghiêm trọng đã có bản vá trong image – cập nhật thư viện, image nền"; exit 1; fi
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "✅ Không còn lỗ hổng mức Nghiêm trọng đã có bản vá." >> "$GITHUB_STEP_SUMMARY"
