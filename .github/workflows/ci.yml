@@ -199,7 +199,9 @@ jobs:
             const failed = all.filter((x) => x.st === "failed" || x.st === "timedOut").map((x) => `- ❌ ${x.title}`);
             const md = ["## Kết quả kiểm thử tự động Playwright", "",
               "| Nhóm | Pass | Fail | Blocked / Not run | Tỷ lệ đạt = Pass/(Pass+Fail) |", "|---|---|---|---|---|", ...rows, "",
-              failed.length ? "### Ca không đạt\n" + failed.join("\n") : "✅ Tất cả ca đã chạy đều đạt.", "",
+              failed.length ? "### Ca không đạt\n" + failed.join("\n")
+                : all.some((x) => x.st === "passed") ? "✅ Tất cả ca đã chạy đều đạt."
+                : "⚠️ Không có ca nào được thực thi (bước chuẩn bị hỏng hoặc bị bỏ qua) – xem log của bước chạy test.", "",
               "Đơn vị đếm: lần thực thi test (TC68 chạy 10 bộ dữ liệu nên được tính 10 lần; bước setup đăng nhập không tính).", "Báo cáo HTML, trace, ảnh: tải artifact **playwright-report-" + process.env.GITHUB_RUN_NUMBER + "** ở cuối trang."];
             fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.join("\n") + "\n");
           '
