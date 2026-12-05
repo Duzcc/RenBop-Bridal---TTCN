@@ -139,7 +139,7 @@ jobs:
             if ((v.critical ?? 0) + (v.high ?? 0) > 0) { console.log("::error::npm audit: " + v.critical + " lỗ hổng nghiêm trọng, " + v.high + " lỗ hổng cao"); process.exit(1); }
           '
 
-      - name: Quét bí mật bị lộ trong mã và lịch sử git (gitleaks)
+      - name: Quét bí mật bị lộ trong mã và lịch sử git (gitleaks, chặn khi phát hiện)
         run: |
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" zricethezav/gitleaks:latest \
             git --redact --exit-code 0 --report-format json --report-path /repo/gitleaks.json /repo || true
@@ -147,13 +147,13 @@ jobs:
             const fs = require("fs");
             const out = (s) => fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, s + "\n");
             out("### Quét bí mật bị lộ (gitleaks)\n");
-            if (!fs.existsSync("gitleaks.json")) { out("Không chạy được gitleaks – xem log bước này."); process.exit(0); }
+            if (!fs.existsSync("gitleaks.json")) { out("❌ Không chạy được gitleaks – xem log bước này."); console.log("::error::Không chạy được gitleaks"); process.exit(1); }
             const f = JSON.parse(fs.readFileSync("gitleaks.json", "utf8") || "[]");
             if (!f.length) { out("✅ Không phát hiện bí mật bị lộ."); process.exit(0); }
             const files = [...new Set(f.map((x) => x.File))];
-            out(`⚠️ Phát hiện ${f.length} chuỗi nghi là bí mật trong ${files.length} tệp (đã ẩn giá trị):\n`);
+            out(`❌ Phát hiện ${f.length} chuỗi nghi là bí mật trong ${files.length} tệp (đã ẩn giá trị):\n`);
             out(files.slice(0, 15).map((x) => "- " + x).join("\n"));
-            console.log("::warning::gitleaks phát hiện " + f.length + " chuỗi nghi là bí mật – xem tóm tắt lượt chạy");
+            console.log("::error::gitleaks phát hiện " + f.length + " chuỗi nghi là bí mật – thu hồi, thay khoá rồi xoá khỏi mã"); process.exit(1);
           '
 
       - name: Lưu báo cáo bảo mật mã nguồn
@@ -486,13 +486,13 @@ jobs:
             c=$(q CRITICAL); h=$(q HIGH)
             cf=$(q CRITICAL '| select((.FixedVersion // "") != "")'); hf=$(q HIGH '| select((.FixedVersion // "") != "")')
             echo "| $name | $c | $h | $cf | $hf |" >> "$GITHUB_STEP_SUMMARY"
-            if [ "$cf" -gt 0 ]; then
-              gate=1
-              jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? | select(.Severity=="CRITICAL" and (.FixedVersion // "") != "") | "- \(.VulnerabilityID): \(.PkgName) \(.InstalledVersion) → \(.FixedVersion) (\($t))"' "trivy-$name.json" | sort -u | head -20 >> "$RUNNER_TEMP/trivy-cve.md"
+            [ "$cf" -gt 0 ] && gate=1
+            if [ "$cf" -gt 0 ] || [ "$hf" -gt 0 ]; then
+              jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? | select((.Severity=="CRITICAL" or .Severity=="HIGH") and (.FixedVersion // "") != "") | "- \(.Severity) \(.VulnerabilityID): \(.PkgName) \(.InstalledVersion) → \(.FixedVersion) (\($t))"' "trivy-$name.json" | sort -u | head -30 >> "$RUNNER_TEMP/trivy-cve.md"
             fi
           done
           if [ -s "$RUNNER_TEMP/trivy-cve.md" ]; then
-            { echo ""; echo "Lỗ hổng mức Nghiêm trọng đã có bản vá:"; echo ""; cat "$RUNNER_TEMP/trivy-cve.md"; } >> "$GITHUB_STEP_SUMMARY"
+            { echo ""; echo "Lỗ hổng mức Cao, Nghiêm trọng đã có bản vá (chỉ mức Nghiêm trọng chặn pipeline):"; echo ""; cat "$RUNNER_TEMP/trivy-cve.md"; } >> "$GITHUB_STEP_SUMMARY"
           fi
           if grep -qE '^CVE-' .trivyignore 2>/dev/null; then
             { echo ""; echo "Rủi ro đã đánh giá, chấp nhận có thời hạn (.trivyignore):"; echo ""; grep -E '^CVE-' .trivyignore | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
