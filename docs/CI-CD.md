@@ -40,10 +40,10 @@ Pipeline đi theo vòng đời DevOps 8 bước mà phần lớn dự án thực
 
 | Kiểm tra | Công cụ | Quy tắc |
 |---|---|---|
-| Phân tích tĩnh frontend | ESLint | Có lỗi thì chặn; cảnh báo chỉ được ghi lại |
+| Phân tích tĩnh frontend | ESLint `--max-warnings 0` | Có lỗi hoặc cảnh báo thì chặn. Chỗ bỏ qua quy tắc có chủ đích phải ghi lý do ngay tại dòng (`eslint-disable-next-line … -- lý do`) |
 | Kiểm tra kiểu bộ kiểm thử | TypeScript `tsc --noEmit` | Có lỗi thì chặn |
-| Lỗ hổng thư viện | `npm audit` | Không chặn; ghi số lỗ hổng theo mức độ |
-| Bí mật bị lộ trong mã và toàn bộ lịch sử git | gitleaks | Không chặn; liệt kê tệp nghi vấn (đã ẩn giá trị) |
+| Lỗ hổng thư viện | `npm audit --omit=dev` | Chặn khi có lỗ hổng mức Cao hoặc Nghiêm trọng |
+| Bí mật bị lộ trong mã và toàn bộ lịch sử git | gitleaks | Chặn khi phát hiện (liệt kê tệp nghi vấn, đã ẩn giá trị) hoặc khi không chạy được |
 
 ### Bước 3 – Build (Biên dịch và đóng gói)
 
@@ -65,7 +65,8 @@ Pipeline đi theo vòng đời DevOps 8 bước mà phần lớn dự án thực
 - Đóng gói 2 image Docker từ chính sản phẩm của bước 3:
   - `Dockerfile.ci` của backend chạy .jar trên JRE 21, dưới người dùng không phải root, có HEALTHCHECK.
   - `Dockerfile` của frontend dùng Nginx phục vụ `dist/`, có định tuyến SPA, bộ nhớ đệm và header bảo mật.
-- Quét lỗ hổng image bằng **Trivy** (mức Cao và Nghiêm trọng).
+- Quét lỗ hổng image bằng **Trivy** (mức Cao và Nghiêm trọng, thử lại 3 lần khi lỗi mạng). **Chặn** khi còn lỗ hổng Cao hoặc Nghiêm trọng đã có bản vá; bảng tóm tắt liệt kê từng CVE và phiên bản sửa.
+- CVE đã đánh giá là không khai thác được ghi trong `.trivyignore`, mỗi dòng có lý do và hạn `exp:` (quá hạn Trivy tự quét lại); danh sách này cũng hiện trong bảng tóm tắt.
 - Đẩy lên **GitHub Container Registry** với 2 thẻ:
   - `sha-<7 ký tự commit>`: bất biến, dùng để triển khai và quay lui.
   - Tên nhánh hoặc phiên bản: thẻ phụ.
@@ -74,7 +75,7 @@ Pipeline đi theo vòng đời DevOps 8 bước mà phần lớn dự án thực
 ### Bước 6 – Deploy (Triển khai staging)
 
 - Kéo đúng image `sha-…` vừa phát hành và khởi động cả hệ thống bằng `deploy/compose.staging.yml` (PostgreSQL, Redis, backend, frontend). Lệnh chờ đến khi mọi dịch vụ báo *healthy*.
-- Chạy **kiểm thử khói** `deploy/smoke-test.sh` gồm 8 ca:
+- Chạy **kiểm thử khói** `deploy/smoke-test.sh` gồm 9 ca:
 
 | Mã | Ca kiểm thử khói |
 |---|---|
@@ -86,6 +87,7 @@ Pipeline đi theo vòng đời DevOps 8 bước mà phần lớn dự án thực
 | ST06 | Trang chủ trả về khung ứng dụng React |
 | ST07 | Tải thẳng `/admin` trả 200 (định tuyến SPA) |
 | ST08 | Bản build frontend gọi đúng địa chỉ API của môi trường |
+| ST09 | `/actuator/health/liveness`, `/readiness` trả UP không cần đăng nhập (probe cho Kubernetes, load balancer) |
 
 - Nếu hỏng: ghi log mọi dịch vụ, gỡ môi trường, không cho đi tiếp sang bước 7.
 
@@ -93,7 +95,7 @@ Pipeline đi theo vòng đời DevOps 8 bước mà phần lớn dự án thực
 
 - Job gắn với environment `production`. Muốn bắt buộc **duyệt tay** trước khi lên production, vào *Settings → Environments → production → Required reviewers* và chọn người duyệt (ví dụ trưởng nhóm).
 - Hạng mục vận hành được kiểm tra tự động:
-  - Health tổng hợp và probe liveness / readiness.
+  - Health tổng hợp và probe liveness / readiness (bắt buộc HTTP 200, UP).
   - **Sao lưu CSDL** (`pg_dump`) rồi **thử khôi phục** vào một CSDL mới, đối chiếu số bản ghi các bảng users, categories, products, orders. Một bản sao lưu chỉ có giá trị khi đã khôi phục được.
   - **Khởi động lại backend**, đo thời gian phục hồi và xác nhận dữ liệu còn nguyên.
   - Chạy lại kiểm thử khói sau khi khởi động lại.
@@ -109,30 +111,35 @@ Pipeline đi theo vòng đời DevOps 8 bước mà phần lớn dự án thực
 - **Báo động:** pipeline hỏng trên `main` hoặc ở lượt hằng đêm thì tự tạo issue kèm đường dẫn lượt chạy.
 - **Theo dõi thư viện:** `.github/dependabot.yml` quét npm (frontend, bộ kiểm thử), Maven, GitHub Actions và Docker theo tuần / tháng, rồi tự mở pull request cập nhật. Mỗi pull request đó lại đi qua bước 1–4.
 
-## 3. Kết quả chạy thực tế (lượt #8, 05/12/2026, commit 04872ab, nhánh ci-setup)
+## 3. Kết quả chạy thực tế (lượt #16, 05/12/2026, commit 3ce84f8, nhánh ci-setup, sau sửa lần 8)
 
 | Bước | Kết quả | Thời gian | Số liệu chính |
 |---|---|---|---|
-| 1. Plan | ✅ Đạt | 3 giây | Commit đúng quy ước |
-| 2. Code | ✅ Đạt | 32 giây | ESLint, TypeScript đạt; npm audit: 1 nghiêm trọng, 12 cao, 9 trung bình, 2 thấp; gitleaks: 0 bí mật |
-| 3. Build | ✅ Đạt | 39 giây | .jar 77 MB; dist 89 tệp, 4,5 MB |
-| 4a. Test đơn vị | ✅ Đạt | 42 giây | 38/38 ca JUnit đạt |
-| 4b. Test Playwright | ✅ Đạt | 4 phút 35 giây | 87/87 lần thực thi chế độ nhanh + 2/2 ca @rate-limit, tỷ lệ đạt 100% |
-| 5. Release | ✅ Đạt | 1 phút 21 giây | 2 image lên GHCR; Trivy: backend 18 nghiêm trọng / 48 cao, frontend 3 / 77 |
-| 6. Deploy | ✅ Đạt | 41 giây | Hệ thống healthy sau 32 giây; smoke test 8/8 |
-| 7. Operate | ✅ Đạt | 53 giây | Sao lưu 20 KB, khôi phục khớp số bản ghi; phục hồi sau khởi động lại 13 giây, giữ nguyên 50 sản phẩm; smoke test 8/8 |
-| 8. Monitor | ✅ Đạt | 4 giây | Toàn pipeline 9 phút 1 giây |
+| 1. Plan | ✅ Đạt | 4 giây | Commit đúng quy ước |
+| 2. Code | ✅ Đạt | 32 giây | ESLint 0 lỗi, 0 cảnh báo; TypeScript đạt; npm audit 0 lỗ hổng ở mọi mức; gitleaks 0 bí mật |
+| 3. Build | ✅ Đạt | 51 giây | .jar 76 MB (Spring Boot 3.5.16); dist 89 tệp, 4,5 MB |
+| 4a. Test đơn vị | ✅ Đạt | 41 giây | 38/38 ca JUnit đạt |
+| 4b. Test Playwright | ✅ Đạt | 4 phút 57 giây | 87/87 lần thực thi chế độ nhanh + 2/2 ca @rate-limit, tỷ lệ đạt 100% |
+| 5. Release | ✅ Đạt | 1 phút 26 giây | 2 image lên GHCR; Trivy 0 lỗ hổng Cao, Nghiêm trọng có bản vá ở cả 2 image; 2 CVE chấp nhận có thời hạn |
+| 6. Deploy | ✅ Đạt | 43 giây | Hệ thống healthy sau 29 giây; smoke test 9/9 |
+| 7. Operate | ✅ Đạt | 55 giây | Probe HTTP 200; sao lưu 20 KB, khôi phục khớp số bản ghi; phục hồi sau khởi động lại 10 giây, giữ nguyên 50 sản phẩm; smoke test 9/9 |
+| 8. Monitor | ✅ Đạt | 4 giây | Toàn pipeline 9 phút 47 giây |
 
-## 4. Phát hiện từ pipeline (cần xử lý tiếp)
+Lượt #8 (trước sửa lần 8) cũng đạt cả 8 bước nhưng các kiểm tra bảo mật chỉ cảnh báo: npm audit 1 nghiêm trọng / 12 cao, Trivy backend 18 / 48 và frontend 3 / 77, probe trả 401.
 
-| Mã | Phát hiện | Bước | Mức độ | Đề xuất |
-|---|---|---|---|---|
-| KB-06 | Bộ kiểm thử dựng phiên đăng nhập qua API nhưng không ghi khoá `rb_current_user`. Sau commit ca6a49c, frontend chỉ làm mới phiên khi có khoá này, nên bị đưa về `/login` | 4b | Trung bình | Đã sửa trong `fixtures/auth.setup.ts` và TC15 |
-| SEC-01 | npm audit: 1 lỗ hổng nghiêm trọng (cross-spawn) và 12 lỗ hổng cao ở thư viện frontend | 2 | Cao | Chạy `npm audit fix`, chạy lại bộ kiểm thử |
-| SEC-02 | Trivy: image backend có 18 lỗ hổng nghiêm trọng / 48 cao, image frontend có 3 / 77. Phần lớn nằm trong image nền và thư viện Java | 5 | Cao | Cập nhật image nền và các thư viện Spring Boot; Dependabot sẽ mở pull request |
-| OPS-01 | `/actuator/health/liveness` và `/readiness` trả 401 vì Spring Security chỉ mở `/actuator/health`. Kubernetes hoặc load balancer sẽ không đọc được probe | 7 | Trung bình | Thêm `/actuator/health/**` vào danh sách `permitAll` trong `SecurityConfig` |
-| MT-03 | Image frontend báo *unhealthy* vì HEALTHCHECK gọi `localhost`, mà trong Alpine `localhost` phân giải ra IPv6 trước trong khi Nginx chỉ nghe IPv4 | 6 | Thấp | Đã sửa: dùng `127.0.0.1` và thêm `listen [::]:80` |
-| CF-03 | GHCR từ chối thẻ khi đẩy cả nhóm thẻ ngay sau lần tạo package đầu tiên | 5 | Thấp | Đã sửa: đẩy từng thẻ, dùng manifest đơn, thử lại tối đa 3 lần |
+## 4. Phát hiện từ pipeline và cách đã xử lý
+
+| Mã | Phát hiện | Bước | Mức độ | Xử lý | Trạng thái |
+|---|---|---|---|---|---|
+| KB-06 | Bộ kiểm thử dựng phiên qua API nhưng không ghi khoá `rb_current_user`, bị đưa về `/login` | 4b | Trung bình | Ghi khoá trong `fixtures/auth.setup.ts` và TC15 | Đóng (lượt #3, #4) |
+| CF-04 | GHCR từ chối thẻ khi đẩy cả nhóm thẻ ngay sau lần tạo package đầu | 5 | Thấp | Manifest đơn, đẩy từng thẻ, thử lại 3 lần | Đóng (lượt #6) |
+| CF-03 | Image frontend *unhealthy* vì HEALTHCHECK gọi `localhost` (IPv6 trước) | 6 | Thấp | Dùng `127.0.0.1`, thêm `listen [::]:80` | Đóng (lượt #7) |
+| BUG-16 | `/actuator/health/liveness`, `/readiness` trả 401 | 7 | Trung bình | `permitAll` cho `/actuator/health/**`; thêm ST09; probe bắt buộc | Đóng (lượt #14) |
+| SEC-01 | npm audit: 1 nghiêm trọng, 12 cao ở thư viện frontend | 2 | Cao | react-router-dom 7.18.7, vite 6.4.6, vite-plugin-pwa sang devDependencies; lock tạo lại bằng `lockfile.yml` | Đóng (lượt #12) |
+| BUG-17 | Sau khi nâng React Router v7, quản trị viên nhập OTP đúng bị đưa về `/` thay vì `/admin` (TC12) | 4b | Cao | `useEffect` trong `Login.jsx` điều hướng theo vai trò | Đóng (lượt #13) |
+| SEC-02 | Trivy: lỗ hổng trong image nền và thư viện Java | 5 | Cao | nginx:stable-alpine, `apk upgrade`; Spring Boot 3.5.16; ghi đè Tomcat 10.1.59, Netty 4.1.137.Final, Jackson 2.21.7, PostgreSQL JDBC 42.7.12; 2 CVE spring-webmvc (XsltView, SSE – backend không dùng) ghi vào `.trivyignore` đến 31/03/2027 | Đóng (lượt #16) |
+
+Việc còn lại: di trú lên Spring Boot 4 (Spring Framework 7) trước 31/03/2027 để gỡ 2 dòng trong `.trivyignore`; gộp `ci-setup` vào `main` để bật lượt hằng đêm và Dependabot.
 
 ## 5. Cách sử dụng
 
@@ -140,4 +147,6 @@ Pipeline đi theo vòng đời DevOps 8 bước mà phần lớn dự án thực
 - **Phát hành phiên bản:** `git tag v1.0.0 && git push origin v1.0.0`.
 - **Chạy lại khi giao diện thay đổi có chủ đích:** bấm **Run workflow** và tick “tạo lại ảnh chuẩn”, hoặc ghi `[tao-anh-chuan]` trong commit.
 - **Bỏ qua CI cho commit chỉ sửa tài liệu:** ghi `[skip ci]` trong thông điệp commit.
+- **Sửa `package.json` frontend qua giao diện web (không chạy được npm trên máy):** ghi `[cap-nhat-lock]` trong thông điệp commit. Workflow `lockfile.yml` tạo lại `package-lock.json`, sửa lỗ hổng có bản vá rồi tự commit; pipeline chính bỏ qua commit đó và chạy ở commit kế tiếp.
+- **Chấp nhận một CVE không khai thác được:** thêm dòng `CVE-… exp:YYYY-MM-DD` kèm chú thích lý do vào `.trivyignore`; chỉ dùng khi chưa có bản vá trong dòng phiên bản đang dùng.
 - **Triển khai thử trên máy cá nhân:** đăng nhập GHCR, đặt `BACKEND_IMAGE` và `FRONTEND_IMAGE` bằng thẻ `sha-…` trong tóm tắt bước 5, rồi chạy `docker compose -f deploy/compose.staging.yml up -d --wait` và `bash deploy/smoke-test.sh`.
