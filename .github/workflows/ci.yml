@@ -183,6 +183,16 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: '22', cache: npm, cache-dependency-path: renbop-bridal/package-lock.json }
 
+      - name: Kiểm tra Maven Wrapper chạy được trên bản clone sạch (./mvnw -v)
+        working-directory: renbop-bridal-backend
+        run: |
+          for i in 1 2 3; do
+            ./mvnw -B -v && exit 0
+            echo "::warning::./mvnw chưa chạy được, thử lại sau 20 giây ($i/3)"; sleep 20
+          done
+          echo "::error::./mvnw không chạy được – kiểm tra .mvn/wrapper/maven-wrapper.properties và maven-wrapper.jar"
+          exit 1
+
       - name: Biên dịch và đóng gói backend (mvn package, kiểm thử chạy ở bước 4)
         working-directory: renbop-bridal-backend
         run: bash ../.github/scripts/mvn-retry.sh -B -DskipTests package

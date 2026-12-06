@@ -19,8 +19,11 @@ target/
 *.jar
 *.war
 *.ear
-.mvn/
-!/.mvn/wrapper/maven-wrapper.jar
+# Maven Wrapper: giữ maven-wrapper.properties để ./mvnw chạy được khi clone mới (jar tự tải về)
+**/.mvn/*
+!**/.mvn/wrapper/
+**/.mvn/wrapper/*
+!**/.mvn/wrapper/maven-wrapper.properties
 
 # Env files (We keep .env for now or ignore? We'll ignore it so people don't see the real app password)
 .env
