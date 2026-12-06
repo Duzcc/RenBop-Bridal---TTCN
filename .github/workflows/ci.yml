@@ -152,7 +152,7 @@ jobs:
 
       - name: Lưu báo cáo bảo mật mã nguồn
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: bao-cao-bao-mat-ma-nguon-${{ github.run_number }}
           path: |
@@ -216,12 +216,12 @@ jobs:
             echo "Bước 4b kiểm thử trên đúng sản phẩm này (build một lần, không biên dịch lại)."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: backend-jar
           path: renbop-bridal-backend/target/renbo-bridal-backend-1.0.0.jar
           retention-days: 7
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: frontend-dist
           path: renbop-bridal/dist
@@ -276,7 +276,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Lưu báo cáo JUnit (surefire)
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: junit-surefire-${{ github.run_number }}
           path: renbop-bridal-backend/target/surefire-reports
@@ -455,7 +455,7 @@ jobs:
 
       - name: Lưu báo cáo HTML, kết quả và log
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report-${{ github.run_number }}
           path: |
