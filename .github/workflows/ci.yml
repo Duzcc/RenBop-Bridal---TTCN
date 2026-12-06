@@ -796,16 +796,14 @@ jobs:
         run: |
           esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          first_fail=""; any_cancel=""; rows=""
+          first_fail=""; rows=""
           IFS=';' read -ra items <<< "$RESULTS"
           for it in "${items[@]}"; do
             step="${it%%=*}"; res="${it#*=}"; num="${step%% *}"
             case "$res" in
-              success)   txt="✅ Đạt";   color="#1a7f37";;
-              failure)   txt="❌ Hỏng";  color="#cf222e"; [ -z "$first_fail" ] && first_fail="$step";;
-              cancelled) txt="⏹️ Huỷ";   color="#9a6700"; any_cancel=1;;
-              skipped)   txt="⏭️ Không chạy"; color="#6e7781";;
-              *)         txt="$res";      color="#6e7781";;
+              success) txt="PASS"; color="#1a7f37";;
+              skipped) continue;;
+              *)       txt="FAIL"; color="#cf222e"; [ -z "$first_fail" ] && first_fail="$step";;
             esac
             dur="–"
             line=$(grep -E "^${num//./\\.} " jobs.tsv 2>/dev/null | head -1 || true)
@@ -816,14 +814,11 @@ jobs:
             rows="$rows<tr><td style=\"padding:6px 10px;border:1px solid #d0d7de\">$step</td><td style=\"padding:6px 10px;border:1px solid #d0d7de;color:$color;font-weight:600\">$txt</td><td style=\"padding:6px 10px;border:1px solid #d0d7de\">$dur</td></tr>"
           done
           if [ -n "$first_fail" ]; then
-            verdict="❌ THẤT BẠI ở bước $first_fail"; vcolor="#cf222e"
-            note="Pipeline dừng tại bước hỏng; các bước sau không chạy. Mở lượt chạy để xem log, báo cáo và trace."
-          elif [ -n "$any_cancel" ]; then
-            verdict="⏹️ ĐÃ HUỶ"; vcolor="#9a6700"; note="Lượt chạy bị huỷ trước khi xong."
+            verdict="FAIL"; vcolor="#cf222e"
+            note="Pipeline không đạt ở bước $first_fail; các bước sau không chạy. Mở lượt chạy để xem log, báo cáo và trace."
           else
-            verdict="✅ ĐẠT"; vcolor="#1a7f37"
-            if [ "$EVENT" = "pull_request" ]; then note="Mọi bước đã chạy đều đạt. Bước 5–7 không chạy với pull request vì mã chưa được gộp."
-            else note="Mọi bước đều đạt."; fi
+            verdict="PASS"; vcolor="#1a7f37"
+            note="Mọi bước đã chạy đều đạt."
           fi
           msg=$(printf '%s' "$COMMIT_MSG" | head -1 | esc)
           {
@@ -842,7 +837,7 @@ jobs:
             echo "<p style=\"color:#57606a;font-size:12px\">Email gửi tự động từ bước 8. Monitor của .github/workflows/ci.yml.</p>"
             echo "</div>"
           } > mail.html
-          echo "subject=[CI #$GITHUB_RUN_NUMBER] $verdict – $GITHUB_REF_NAME – ${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "subject=[CI #$GITHUB_RUN_NUMBER] $verdict - $GITHUB_REF_NAME - ${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
       - name: Gửi email kết quả cho nhóm
         if: ${{ always() && steps.mail.outcome == 'success' }}
