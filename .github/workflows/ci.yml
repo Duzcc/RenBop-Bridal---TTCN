@@ -357,7 +357,7 @@ jobs:
           ls tests/e2e/sc11-visual.spec.ts-snapshots/ci
       - name: Đẩy ảnh chuẩn SC11 về nhánh
         if: steps.anh_chuan.outcome == 'success'
-        uses: stefanzweifel/git-auto-commit-action@v5
+        uses: stefanzweifel/git-auto-commit-action@v7
         with:
           commit_message: "test(e2e): ảnh chuẩn SC11 cho máy GitHub Actions (lượt CI ${{ github.run_number }})"
           file_pattern: renbop-bridal-e2e/tests/e2e/sc11-visual.spec.ts-snapshots/ci/*.png
