@@ -10,7 +10,7 @@ import java.time.Duration;
 @RequiredArgsConstructor
 public class LoginAttemptService {
 
-    private final int MAX_ATTEMPT = 5;
+    private final int MAX_ATTEMPT = 6; // DEMO: cố ý sai BR05 (đúng là 5) để minh hoạ pipeline FAIL
     private final int LOCK_TIME_DURATION_MINUTES = 15;
 
     private final StringRedisTemplate redisTemplate;
