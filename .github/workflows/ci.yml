@@ -724,6 +724,8 @@ jobs:
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
+      MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+      MAIL_TO: ${{ secrets.MAIL_TO }}
       RESULTS: >-
         1. Plan=${{ needs.plan.result }};2. Code=${{ needs.code.result }};3. Build=${{ needs.build.result }};4a. Test đơn vị=${{ needs.test-unit.result }};4b. Test Playwright=${{ needs.test-e2e.result }};5. Release=${{ needs.release.result }};6. Deploy=${{ needs.deploy-staging.result }};7. Operate=${{ needs.operate.result }}
     steps:
@@ -783,3 +785,76 @@ jobs:
           Kết quả các bước: ${RESULTS//;/, }
 
           Xem chi tiết: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+      - name: Soạn email kết quả pipeline
+        id: mail
+        if: ${{ always() && env.MAIL_USERNAME != '' && env.MAIL_TO != '' }}
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message || github.event.pull_request.title || '' }}
+          ACTOR: ${{ github.actor }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          first_fail=""; any_cancel=""; rows=""
+          IFS=';' read -ra items <<< "$RESULTS"
+          for it in "${items[@]}"; do
+            step="${it%%=*}"; res="${it#*=}"; num="${step%% *}"
+            case "$res" in
+              success)   txt="✅ Đạt";   color="#1a7f37";;
+              failure)   txt="❌ Hỏng";  color="#cf222e"; [ -z "$first_fail" ] && first_fail="$step";;
+              cancelled) txt="⏹️ Huỷ";   color="#9a6700"; any_cancel=1;;
+              skipped)   txt="⏭️ Không chạy"; color="#6e7781";;
+              *)         txt="$res";      color="#6e7781";;
+            esac
+            dur="–"
+            line=$(grep -E "^${num//./\\.} " jobs.tsv 2>/dev/null | head -1 || true)
+            if [ -n "$line" ]; then
+              s=$(echo "$line" | cut -f2); e=$(echo "$line" | cut -f3)
+              if [ -n "$s" ] && [ -n "$e" ]; then d=$(( $(date -d "$e" +%s) - $(date -d "$s" +%s) )); dur="$((d / 60)) phút $((d % 60)) giây"; fi
+            fi
+            rows="$rows<tr><td style=\"padding:6px 10px;border:1px solid #d0d7de\">$step</td><td style=\"padding:6px 10px;border:1px solid #d0d7de;color:$color;font-weight:600\">$txt</td><td style=\"padding:6px 10px;border:1px solid #d0d7de\">$dur</td></tr>"
+          done
+          if [ -n "$first_fail" ]; then
+            verdict="❌ THẤT BẠI ở bước $first_fail"; vcolor="#cf222e"
+            note="Pipeline dừng tại bước hỏng; các bước sau không chạy. Mở lượt chạy để xem log, báo cáo và trace."
+          elif [ -n "$any_cancel" ]; then
+            verdict="⏹️ ĐÃ HUỶ"; vcolor="#9a6700"; note="Lượt chạy bị huỷ trước khi xong."
+          else
+            verdict="✅ ĐẠT"; vcolor="#1a7f37"
+            if [ "$EVENT" = "pull_request" ]; then note="Mọi bước đã chạy đều đạt. Bước 5–7 không chạy với pull request vì mã chưa được gộp."
+            else note="Mọi bước đều đạt."; fi
+          fi
+          msg=$(printf '%s' "$COMMIT_MSG" | head -1 | esc)
+          {
+            echo "<div style=\"font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f2328\">"
+            echo "<h2 style=\"color:$vcolor;margin:0 0 8px\">$verdict</h2>"
+            echo "<p style=\"margin:0 0 12px\">Pipeline CI/CD Renbop Bridal – lượt <b>#$GITHUB_RUN_NUMBER</b></p>"
+            echo "<table style=\"border-collapse:collapse;margin-bottom:12px\">"
+            echo "<tr><td style=\"padding:3px 10px 3px 0;color:#57606a\">Sự kiện</td><td>$EVENT</td></tr>"
+            echo "<tr><td style=\"padding:3px 10px 3px 0;color:#57606a\">Nhánh</td><td>$GITHUB_REF_NAME</td></tr>"
+            echo "<tr><td style=\"padding:3px 10px 3px 0;color:#57606a\">Commit</td><td>${GITHUB_SHA::7} – $msg</td></tr>"
+            echo "<tr><td style=\"padding:3px 10px 3px 0;color:#57606a\">Người kích hoạt</td><td>$ACTOR</td></tr>"
+            echo "</table>"
+            echo "<table style=\"border-collapse:collapse\"><tr style=\"background:#f6f8fa\"><th style=\"padding:6px 10px;border:1px solid #d0d7de;text-align:left\">Bước</th><th style=\"padding:6px 10px;border:1px solid #d0d7de;text-align:left\">Kết quả</th><th style=\"padding:6px 10px;border:1px solid #d0d7de;text-align:left\">Thời gian</th></tr>$rows</table>"
+            echo "<p style=\"margin:12px 0\">$note</p>"
+            echo "<p><a href=\"$url\" style=\"background:#1f6feb;color:#fff;padding:8px 14px;border-radius:6px;text-decoration:none\">Mở lượt chạy trên GitHub</a></p>"
+            echo "<p style=\"color:#57606a;font-size:12px\">Email gửi tự động từ bước 8. Monitor của .github/workflows/ci.yml.</p>"
+            echo "</div>"
+          } > mail.html
+          echo "subject=[CI #$GITHUB_RUN_NUMBER] $verdict – $GITHUB_REF_NAME – ${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Gửi email kết quả cho nhóm
+        if: ${{ always() && steps.mail.outcome == 'success' }}
+        continue-on-error: true
+        uses: dawidd6/action-send-mail@v9
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}
+          subject: ${{ steps.mail.outputs.subject }}
+          to: ${{ secrets.MAIL_TO }}
+          from: CI Renbop Bridal <${{ secrets.MAIL_USERNAME }}>
+          html_body: file://mail.html
