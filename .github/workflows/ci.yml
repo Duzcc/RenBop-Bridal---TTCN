@@ -187,10 +187,17 @@ jobs:
         working-directory: renbop-bridal-backend
         run: |
           for i in 1 2 3; do
-            ./mvnw -B -v && exit 0
-            echo "::warning::./mvnw chưa chạy được, thử lại sau 20 giây ($i/3)"; sleep 20
+            if ./mvnw -B -v > mvnw.log 2>&1; then cat mvnw.log; exit 0; fi
+            cat mvnw.log
+            # wget để lại tệp jar rỗng khi tải lỗi: xoá để lần sau tải lại thật
+            rm -f .mvn/wrapper/maven-wrapper.jar
+            echo "::warning::./mvnw chưa chạy được, thử lại sau 30 giây ($i/3)"; sleep 30
           done
-          echo "::error::./mvnw không chạy được – kiểm tra .mvn/wrapper/maven-wrapper.properties và maven-wrapper.jar"
+          if grep -qE "ERROR (429|5[0-9][0-9])|Too Many Requests|Unable to resolve|unable to resolve|Connection (timed out|refused|reset)|Temporary failure" mvnw.log; then
+            echo "::warning::Maven Central tạm thời không phản hồi (lỗi mạng) – bỏ qua kiểm tra ./mvnw ở lượt này, không chặn pipeline"
+            exit 0
+          fi
+          echo "::error::./mvnw không chạy được – kiểm tra .mvn/wrapper/maven-wrapper.properties"
           exit 1
 
       - name: Biên dịch và đóng gói backend (mvn package, kiểm thử chạy ở bước 4)
