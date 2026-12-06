@@ -169,7 +169,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: '21', cache: maven }
       - uses: actions/setup-node@v5
         with: { node-version: '22', cache: npm, cache-dependency-path: renbop-bridal/package-lock.json }
@@ -246,7 +246,7 @@ jobs:
         ports: ['6379:6379']
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: '21', cache: maven }
       - name: Chạy kiểm thử đơn vị (mvn test)
         working-directory: renbop-bridal-backend
@@ -307,7 +307,7 @@ jobs:
       NO_XFF: '1'
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: '21' }
       - uses: actions/setup-node@v5
         with:
