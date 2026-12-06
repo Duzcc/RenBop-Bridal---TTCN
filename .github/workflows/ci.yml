@@ -288,6 +288,8 @@ jobs:
     name: 4b. Test – Kiểm thử tự động Playwright (UI + API)
     needs: build
     runs-on: ubuntu-latest
+    outputs:
+      failed_tests: ${{ steps.loi.outputs.failed }}   # ca không đạt: tên, tệp:dòng, mong đợi/nhận được (gửi kèm email)
     permissions:
       contents: write   # chỉ dùng cho bước đẩy ảnh chuẩn SC11 khi được yêu cầu
     timeout-minutes: 60
@@ -416,6 +418,41 @@ jobs:
             fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.join("\n") + "\n");
           '
 
+      - name: Rút chi tiết ca không đạt (gửi kèm email ở bước 5)
+        id: loi
+        if: always()
+        working-directory: renbop-bridal-e2e
+        run: |
+          node -e '
+            const fs = require("fs");
+            const strip = (s) => String(s ?? "").replace(/\x1b\[[0-9;]*m/g, "");
+            const out = [];
+            for (const file of ["results-fast/results.json", "results/results.json"]) {
+              if (!fs.existsSync(file)) continue;
+              const d = JSON.parse(fs.readFileSync(file, "utf8"));
+              const walk = (s) => {
+                for (const sp of s.specs ?? []) for (const t of sp.tests) {
+                  if (t.projectName === "setup") continue;
+                  const r = t.results.at(-1);
+                  if (!r || !["failed", "timedOut"].includes(r.status)) continue;
+                  const err = r.error ?? r.errors?.[0] ?? {};
+                  const loc = err.location ? `${err.location.file.split("renbop-bridal-e2e/").pop()}:${err.location.line}` : `tests/${sp.file}:${sp.line}`;
+                  const lines = strip(err.message).split("\n").map((l) => l.trim()).filter(Boolean);
+                  const keep = lines.filter((l) => /^(Expected|Received)/.test(l)).slice(0, 2);
+                  const head = (lines[0] ?? r.status).slice(0, 200);
+                  const detail = (keep.length ? keep.join(" / ") : head).replace(/\t/g, " ");
+                  out.push([sp.title, loc, detail, head].join("\t"));
+                }
+                for (const c of s.suites ?? []) walk(c);
+              };
+              d.suites.forEach(walk);
+            }
+            const text = out.slice(0, 10).join("\n");
+            const delim = "LOI_" + Date.now();
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `failed<<${delim}\n${text}\n${delim}\n`);
+            console.log(text || "(không có ca hỏng)");
+          '
+
       - name: Lưu báo cáo HTML, kết quả và log
         if: always()
         uses: actions/upload-artifact@v6
@@ -511,6 +548,7 @@ jobs:
           COMMIT_MSG: ${{ github.event.head_commit.message || github.event.pull_request.title || '' }}
           ACTOR: ${{ github.actor }}
           EVENT: ${{ github.event_name }}
+          FAILED_TESTS: ${{ needs.test-e2e.outputs.failed_tests }}
         run: |
           esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
@@ -539,6 +577,16 @@ jobs:
             note="Mọi bước đã chạy đều đạt."
           fi
           msg=$(printf '%s' "$COMMIT_MSG" | head -1 | esc)
+          # Lỗi ở đâu: ca Playwright không đạt, vị trí trong mã kiểm thử, giá trị mong đợi / nhận được
+          loi=""; tc=""
+          if [ -n "$FAILED_TESTS" ]; then
+            tc=$(printf '%s\n' "$FAILED_TESTS" | head -1 | grep -oE '^TC[0-9]+' || true)
+            while IFS=$'\t' read -r title loc detail head; do
+              [ -z "$title" ] && continue
+              t=$(printf '%s' "$title" | esc); l=$(printf '%s' "$loc" | esc); dt=$(printf '%s' "$detail" | esc); hd=$(printf '%s' "$head" | esc)
+              loi="$loi<tr><td style=\"padding:6px 10px;border:1px solid #d0d7de\">$t</td><td style=\"padding:6px 10px;border:1px solid #d0d7de\"><code>$l</code></td><td style=\"padding:6px 10px;border:1px solid #d0d7de\"><b>$dt</b><br><span style=\"color:#57606a\">$hd</span></td></tr>"
+            done <<< "$FAILED_TESTS"
+          fi
           {
             echo "<div style=\"font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f2328\">"
             echo "<h2 style=\"color:$vcolor;margin:0 0 8px\">$verdict</h2>"
@@ -550,12 +598,18 @@ jobs:
             echo "<tr><td style=\"padding:3px 10px 3px 0;color:#57606a\">Người kích hoạt</td><td>$ACTOR</td></tr>"
             echo "</table>"
             echo "<table style=\"border-collapse:collapse\"><tr style=\"background:#f6f8fa\"><th style=\"padding:6px 10px;border:1px solid #d0d7de;text-align:left\">Bước</th><th style=\"padding:6px 10px;border:1px solid #d0d7de;text-align:left\">Kết quả</th><th style=\"padding:6px 10px;border:1px solid #d0d7de;text-align:left\">Thời gian</th></tr>$rows</table>"
+            if [ -n "$loi" ]; then
+              echo "<h3 style=\"color:#cf222e;margin:16px 0 8px\">Lỗi ở đâu</h3>"
+              echo "<table style=\"border-collapse:collapse\"><tr style=\"background:#f6f8fa\"><th style=\"padding:6px 10px;border:1px solid #d0d7de;text-align:left\">Ca kiểm thử không đạt</th><th style=\"padding:6px 10px;border:1px solid #d0d7de;text-align:left\">Vị trí trong mã kiểm thử</th><th style=\"padding:6px 10px;border:1px solid #d0d7de;text-align:left\">Chi tiết</th></tr>$loi</table>"
+            fi
             echo "<p style=\"margin:12px 0\">$note</p>"
             echo "<p><a href=\"$url\" style=\"background:#1f6feb;color:#fff;padding:8px 14px;border-radius:6px;text-decoration:none\">Mở lượt chạy trên GitHub</a></p>"
             echo "<p style=\"color:#57606a;font-size:12px\">Email gửi tự động từ bước 5. Report của .github/workflows/ci.yml.</p>"
             echo "</div>"
           } > mail.html
-          echo "subject=[CI #$GITHUB_RUN_NUMBER] $verdict - $GITHUB_REF_NAME - ${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          sub="[CI #$GITHUB_RUN_NUMBER] $verdict"
+          [ -n "$tc" ] && sub="$sub - $tc"
+          echo "subject=$sub - $GITHUB_REF_NAME - ${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
       - name: Gửi email kết quả cho nhóm
         if: ${{ always() && steps.mail.outcome == 'success' }}
