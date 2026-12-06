@@ -316,7 +316,7 @@ jobs:
           cache-dependency-path: |
             renbop-bridal/package-lock.json
             renbop-bridal-e2e/package-lock.json
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with: { name: backend-jar, path: backend-jar }
 
       - name: Khởi động backend – ngưỡng tần suất nới (cho chế độ chạy nhanh)
