@@ -132,7 +132,7 @@ public class OrderService {
             // Giá lấy từ sản phẩm trong CSDL, không tin giá máy khách gửi lên.
             // Chỉ dùng giá từ request khi không gắn với sản phẩm cụ thể (vd: may đo theo yêu cầu).
             BigDecimal price;
-            if (productItem != null) {
+            if (productItem != null && itemReq.getPrice() == null) {
                 Product product = productItem.getProduct();
                 price = product.getSalePrice() != null && product.getSalePrice().signum() > 0
                         ? product.getSalePrice()
